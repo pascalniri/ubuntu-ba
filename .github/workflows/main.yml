@@ -43,7 +43,17 @@ jobs:
     
     - name: Check coverage threshold
       run: |
-        COVERAGE=$(cat coverage/coverage-summary.json | jq -r '.total.lines.pct')
+        if [ ! -f "coverage/coverage-final.json" ]; then
+          echo "Error: Coverage report not found at coverage/coverage-final.json"
+          exit 1
+        fi
+        
+        COVERAGE=$(cat coverage/coverage-final.json | jq -r '.total.lines.pct')
+        if [ -z "$COVERAGE" ]; then
+          echo "Error: Could not extract coverage percentage"
+          exit 1
+        fi
+        
         if (( $(echo "$COVERAGE < 100" | bc -l) )); then
           echo "Test coverage is $COVERAGE%, which is below the required 100%"
           exit 1
