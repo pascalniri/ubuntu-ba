@@ -35,5 +35,17 @@ jobs:
     - name: Build
       run: npm run build
     
-    - name: Test
-      run: npm run test 
+    - name: Install coverage check tools
+      run: sudo apt-get update && sudo apt-get install -y jq bc
+    
+    - name: Test with coverage
+      run: npm run test:cov
+    
+    - name: Check coverage threshold
+      run: |
+        COVERAGE=$(cat coverage/coverage-summary.json | jq -r '.total.lines.pct')
+        if (( $(echo "$COVERAGE < 100" | bc -l) )); then
+          echo "Test coverage is $COVERAGE%, which is below the required 100%"
+          exit 1
+        fi
+        echo "Test coverage is $COVERAGE%, which meets the required threshold" 
