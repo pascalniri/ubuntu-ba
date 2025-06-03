@@ -41,14 +41,20 @@ jobs:
     - name: Test with coverage
       run: npm run test:cov
     
+    - name: Upload coverage reports
+      uses: actions/upload-artifact@v4
+      with:
+        name: coverage-report
+        path: coverage/
+    
     - name: Check coverage threshold
       run: |
-        if [ ! -f "coverage/coverage-final.json" ]; then
-          echo "Error: Coverage report not found at coverage/coverage-final.json"
+        if [ ! -f "coverage/lcov-report/index.html" ]; then
+          echo "Error: Coverage report not found"
           exit 1
         fi
         
-        COVERAGE=$(cat coverage/coverage-final.json | jq -r '.total.lines.pct')
+        COVERAGE=$(cat coverage/lcov.info | grep "TOTAL" | awk -F'|' '{print $3}' | tr -d ' %')
         if [ -z "$COVERAGE" ]; then
           echo "Error: Could not extract coverage percentage"
           exit 1
