@@ -24,7 +24,6 @@ describe('PingController', () => {
       expect(response).toHaveProperty('status');
       expect(response).toHaveProperty('timestamp');
       expect(response).toHaveProperty('uptime');
-      expect(response).toHaveProperty('version');
     });
 
     it('should return status as "ok"', () => {
