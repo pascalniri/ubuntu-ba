@@ -8,12 +8,11 @@ export class PingController {
   ping() {
     const uptime = process.uptime();
     const uptimeFormatted = this.formatUptime(uptime);
-    
+
     return {
       status: 'ok',
       timestamp: new Date().toISOString(),
       uptime: uptimeFormatted,
-      version: process.env.npm_package_version || '0.0.1'
     };
   }
 
