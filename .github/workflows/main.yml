@@ -49,16 +49,29 @@ jobs:
     
     - name: Check coverage threshold
       run: |
-        if [ ! -f "coverage/lcov-report/index.html" ]; then
+        if [ ! -f "coverage/lcov.info" ]; then
           echo "Error: Coverage report not found"
           exit 1
         fi
         
-        COVERAGE=$(cat coverage/lcov.info | grep "TOTAL" | awk -F'|' '{print $3}' | tr -d ' %')
-        if [ -z "$COVERAGE" ]; then
-          echo "Error: Could not extract coverage percentage"
+        # Calculate total coverage from lcov.info
+        TOTAL_LINES=0
+        COVERED_LINES=0
+        
+        while IFS= read -r line; do
+          if [[ $line =~ ^LF:([0-9]+) ]]; then
+            TOTAL_LINES=$((TOTAL_LINES + ${BASH_REMATCH[1]}))
+          elif [[ $line =~ ^LH:([0-9]+) ]]; then
+            COVERED_LINES=$((COVERED_LINES + ${BASH_REMATCH[1]}))
+          fi
+        done < coverage/lcov.info
+        
+        if [ $TOTAL_LINES -eq 0 ]; then
+          echo "Error: No lines found in coverage report"
           exit 1
         fi
+        
+        COVERAGE=$(echo "scale=2; ($COVERED_LINES / $TOTAL_LINES) * 100" | bc)
         
         if (( $(echo "$COVERAGE < 100" | bc -l) )); then
           echo "Test coverage is $COVERAGE%, which is below the required 100%"
