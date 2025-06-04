@@ -1,0 +1,44 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  Admin
+  HospitalDataManager
+  HospitalME
+  PeerTrainerDoctor
+  PeerTrainerNurse
+  CHWRepresentative
+  Doctor
+  Nurse
+}
+
+enum Gender {
+  Male
+  Female
+  Other
+}
+
+model User {
+  id             String    @id @default(uuid())
+  email          String    @unique
+  first_name     String
+  last_name      String
+  password       String
+  phone_number   String
+  gender         Gender
+  facility_name  String
+  facility_id    Int
+  facility_type  String
+  role           UserRole
+  is_active      Boolean   @default(true)
+  is_superuser   Boolean   @default(false)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+}
