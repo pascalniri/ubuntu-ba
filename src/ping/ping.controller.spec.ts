@@ -19,7 +19,7 @@ describe('PingController', () => {
   describe('ping', () => {
     it('should return a valid health check response', () => {
       const response = controller.ping();
-      
+
       expect(response).toBeDefined();
       expect(response).toHaveProperty('status');
       expect(response).toHaveProperty('timestamp');
