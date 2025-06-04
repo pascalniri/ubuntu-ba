@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+    branches: [ develop ]
+  pull_request:
+    branches: [ develop ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        node-version: [20.x]
+
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Use Node.js ${{ matrix.node-version }}
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ matrix.node-version }}
+        cache: 'npm'
+    
+    - name: Install dependencies
+      run: npm ci
+    
+    - name: Build Docker image
+      run: docker build -t ubuntu-health-backend .
+    
+    - name: Lint
+      run: npm run lint
+    
+    - name: Build
+      run: npm run build
+    
+    - name: Install coverage check tools
+      run: sudo apt-get update && sudo apt-get install -y jq bc
+    
+    - name: Test with coverage
+      run: npm run test:cov
+    
+    - name: Upload coverage reports
+      uses: actions/upload-artifact@v4
+      with:
+        name: coverage-report
+        path: coverage/
+    
+    - name: Check coverage threshold
+      run: |
+        if [ ! -f "coverage/lcov.info" ]; then
+          echo "Error: Coverage report not found"
+          exit 1
+        fi
+        
+        # Calculate total coverage from lcov.info
+        TOTAL_LINES=0
+        COVERED_LINES=0
+        
+        while IFS= read -r line; do
+          if [[ $line =~ ^LF:([0-9]+) ]]; then
+            TOTAL_LINES=$((TOTAL_LINES + ${BASH_REMATCH[1]}))
+          elif [[ $line =~ ^LH:([0-9]+) ]]; then
+            COVERED_LINES=$((COVERED_LINES + ${BASH_REMATCH[1]}))
+          fi
+        done < coverage/lcov.info
+        
+        if [ $TOTAL_LINES -eq 0 ]; then
+          echo "Error: No lines found in coverage report"
+          exit 1
+        fi
+        
+        COVERAGE=$(echo "scale=2; ($COVERED_LINES / $TOTAL_LINES) * 100" | bc)
+        
+        if (( $(echo "$COVERAGE < 100" | bc -l) )); then
+          echo "Test coverage is $COVERAGE%, which is below the required 100%"
+          exit 1
+        fi
+        echo "Test coverage is $COVERAGE%, which meets the required threshold" 
