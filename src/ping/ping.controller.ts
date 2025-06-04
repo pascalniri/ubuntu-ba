@@ -12,8 +12,7 @@ export class PingController {
     return {
       status: 'ok',
       timestamp: new Date().toISOString(),
-      uptime: uptimeFormatted,
-      version: process.env.npm_package_version || '0.0.1'
+      uptime: uptimeFormatted
     };
   }
 
