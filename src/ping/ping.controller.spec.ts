@@ -16,32 +16,17 @@ describe('PingController', () => {
     expect(controller).toBeDefined();
   });
 
-  describe('ping', () => {
-    it('should return a valid health check response', () => {
-      const response = controller.ping();
-
-      expect(response).toBeDefined();
-      expect(response).toHaveProperty('status');
-      expect(response).toHaveProperty('timestamp');
-      expect(response).toHaveProperty('uptime');
-    });
-
-    it('should return status as "ok"', () => {
-      const response = controller.ping();
-      expect(response.status).toBe('ok');
-    });
-
-    it('should return a valid ISO timestamp', () => {
-      const response = controller.ping();
-      const timestamp = new Date(response.timestamp);
-      expect(timestamp instanceof Date).toBe(true);
-      expect(timestamp.toString()).not.toBe('Invalid Date');
-    });
-
-    it('should return uptime in the correct format', () => {
-      const response = controller.ping();
-      const uptimeRegex = /^\d+d \d+h \d+m \d+s$/;
-      expect(response.uptime).toMatch(uptimeRegex);
-    });
+  it('should return ping response with correct format', () => {
+    const response = controller.ping();
+    
+    expect(response).toHaveProperty('status', 'ok');
+    expect(response).toHaveProperty('timestamp');
+    expect(response).toHaveProperty('uptime');
+    
+    // Verify timestamp is a valid ISO string
+    expect(new Date(response.timestamp).toISOString()).toBe(response.timestamp);
+    
+    // Verify uptime format (e.g., "0d 0h 0m 0s")
+    expect(response.uptime).toMatch(/^\d+d \d+h \d+m \d+s$/);
   });
 });
