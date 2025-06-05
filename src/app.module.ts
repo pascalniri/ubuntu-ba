@@ -5,6 +5,7 @@ import { AppService } from './app.service';
 import { PingController } from './ping/ping.controller';
 import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './auth/auth.module';
+import { LookupsModule } from './lookups/lookups.module';
 
 @Module({
   imports: [
@@ -14,6 +15,7 @@ import { AuthModule } from './auth/auth.module';
     }),
     PrismaModule,
     AuthModule,
+    LookupsModule,
   ],
   controllers: [AppController, PingController],
   providers: [AppService],
