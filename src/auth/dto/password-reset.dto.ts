@@ -11,5 +11,5 @@ export class ConfirmPasswordResetDto {
 
   @IsString()
   @MinLength(6)
-  newPassword: string;
+  new_password: string;
 }

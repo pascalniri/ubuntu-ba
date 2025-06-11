@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../prisma/prisma.service';
+import { ConfigService } from '@nestjs/config';
 import { LoginDto } from './dto/login.dto';
 import { CreateUserDto } from './dto/create-user.dto';
 import {
@@ -14,12 +15,14 @@ import {
   ConfirmPasswordResetDto,
 } from './dto/password-reset.dto';
 import * as bcrypt from 'bcrypt';
+import { randomBytes } from 'crypto';
 
 @Injectable()
 export class AuthService {
   constructor(
     private prisma: PrismaService,
     private jwtService: JwtService,
+    private configService: ConfigService,
   ) {}
 
   async login(loginDto: LoginDto) {
@@ -260,21 +263,91 @@ export class AuthService {
   }
 
   async requestPasswordReset(requestPasswordResetDto: RequestPasswordResetDto) {
-    // TODO: Implement password reset request
-    // 1. Find user by email
-    // 2. Generate reset token
-    // 3. Store token in database with expiration
-    // 4. Send reset email
-    throw new UnauthorizedException('Not implemented');
+    const user = await this.prisma.user.findFirst({
+      where: {
+        email: requestPasswordResetDto.email,
+        deletedAt: null,
+      },
+    });
+
+    if (!user) {
+      // Don't reveal if user exists or not for security
+      return { message: 'If your email is registered, you will receive a password reset link' };
+    }
+
+    const resetToken = randomBytes(32).toString('hex');
+    const tokenExpiry = new Date();
+    tokenExpiry.setHours(tokenExpiry.getHours() + 1); // Token valid for 1 hour
+
+    await this.prisma.passwordReset.create({
+      data: {
+        token: resetToken,
+        userId: user.id,
+        expiresAt: tokenExpiry,
+      },
+    });
+
+    // TODO: Implement email sending functionality
+    // 1. Set up @nestjs-modules/mailer
+    // 2. Create email templates for password reset
+    // 3. Configure SMTP settings in environment variables
+    // 4. Send email with reset link
+    // Example:
+    // await this.mailerService.sendMail({
+    //   to: user.email,
+    //   subject: 'Password Reset Request',
+    //   template: 'password-reset',
+    //   context: {
+    //     name: user.first_name,
+    //     resetUrl: `${this.configService.get('FRONTEND_URL')}/reset-password?token=${resetToken}`,
+    //   },
+    // });
+
+    // TODO: Remove token from response once email functionality is implemented
+    return { 
+      message: 'Password reset token generated',
+      token: resetToken // TODO:Remove this in production after implementing email
+    };
   }
 
   async confirmPasswordReset(confirmPasswordResetDto: ConfirmPasswordResetDto) {
-    // TODO: Implement password reset confirmation
-    // 1. Verify reset token
-    // 2. Check token expiration
-    // 3. Hash new password
-    // 4. Update user password
-    // 5. Invalidate reset token
-    throw new UnauthorizedException('Not implemented');
+    const resetRequest = await this.prisma.passwordReset.findFirst({
+      where: {
+        token: confirmPasswordResetDto.token,
+        expiresAt: {
+          gt: new Date(),
+        },
+      },
+      include: {
+        user: true,
+      },
+    });
+
+    if (!resetRequest) {
+      throw new UnauthorizedException('Invalid or expired reset token');
+    }
+
+    const hashedPassword = await bcrypt.hash(confirmPasswordResetDto.new_password, 10);
+    await this.prisma.user.update({
+      where: { id: resetRequest.userId },
+      data: { password: hashedPassword },
+    });
+
+    await this.prisma.passwordReset.delete({
+      where: { id: resetRequest.id },
+    });
+
+    // TODO: Send confirmation email after password reset
+    // Example:
+    // await this.mailerService.sendMail({
+    //   to: resetRequest.user.email,
+    //   subject: 'Password Reset Successful',
+    //   template: 'password-reset-confirmation',
+    //   context: {
+    //     name: resetRequest.user.first_name,
+    //   },
+    // });
+
+    return { message: 'Password has been reset successfully' };
   }
 }
