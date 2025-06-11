@@ -17,7 +17,11 @@ export class LookupsService {
     return countries
       .map((country, index) => {
         // Skip countries without required data
-        if (!country.alpha2 || !country.alpha3 || !country.countryCallingCodes?.length) {
+        if (
+          !country.alpha2 ||
+          !country.alpha3 ||
+          !country.countryCallingCodes?.length
+        ) {
           return null;
         }
 
@@ -49,4 +53,4 @@ export class LookupsService {
     });
     return facilities;
   }
-} 
+}

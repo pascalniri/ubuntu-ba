@@ -6,34 +6,34 @@ export const FACILITIES: FacilityDto[] = [
     name: 'Kigali Central Hospital',
     code: 'KCH001',
     type: 'Hospital',
-    province: 'Kigali'
+    province: 'Kigali',
   },
   {
     id: '2',
     name: 'Butare Teaching Hospital',
     code: 'BTH001',
     type: 'Hospital',
-    province: 'Southern'
+    province: 'Southern',
   },
   {
     id: '3',
     name: 'Gisenyi District Hospital',
     code: 'GDH001',
     type: 'Hospital',
-    province: 'Western'
+    province: 'Western',
   },
   {
     id: '4',
     name: 'Kibungo Health Center',
     code: 'KHC001',
     type: 'Health Center',
-    province: 'Eastern'
+    province: 'Eastern',
   },
   {
     id: '5',
     name: 'Ruhengeri Referral Hospital',
     code: 'RRH001',
     type: 'Hospital',
-    province: 'Northern'
-  }
-]; 
+    province: 'Northern',
+  },
+];

@@ -20,7 +20,7 @@ export class LookupsController {
   getCountries(): CountryDto[] {
     return this.lookupsService.getCountries();
   }
-  
+
   @Get('roles')
   @ApiOperation({ summary: 'Get list of all roles' })
   @ApiResponse({
@@ -31,7 +31,7 @@ export class LookupsController {
   getRoles(): RoleDto[] {
     return this.lookupsService.getRoles();
   }
-  
+
   @Get('facilities')
   @ApiOperation({ summary: 'Get list of all facilities' })
   @ApiResponse({
@@ -42,4 +42,4 @@ export class LookupsController {
   async getFacilities(): Promise<FacilityDto[]> {
     return this.lookupsService.getFacilities();
   }
-} 
+}

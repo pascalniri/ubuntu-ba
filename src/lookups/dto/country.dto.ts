@@ -15,4 +15,4 @@ export class CountryDto {
 
   @ApiProperty({ description: 'URL to the country flag image' })
   flag_url: string;
-} 
+}

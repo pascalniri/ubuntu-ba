@@ -9,4 +9,4 @@ export class RoleDto {
 
   @ApiProperty({ description: 'Description of the role' })
   description: string;
-} 
+}

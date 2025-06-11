@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  ConflictException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateFacilityDto } from './dto/create-facility.dto';
 import { UpdateFacilityDto } from './dto/update-facility.dto';
@@ -10,18 +14,20 @@ export class FacilitiesService {
   async create(createFacilityDto: CreateFacilityDto) {
     // Check if facility with same code exists (including soft-deleted ones)
     const existingFacility = await this.prisma.facility.findFirst({
-      where: { 
-        code: createFacilityDto.code
+      where: {
+        code: createFacilityDto.code,
       },
     });
 
     if (existingFacility) {
       if (existingFacility.deletedAt) {
         throw new ConflictException(
-          `A facility with code ${createFacilityDto.code} was previously deleted. Please use a different code or restore the existing facility.`
+          `A facility with code ${createFacilityDto.code} was previously deleted. Please use a different code or restore the existing facility.`,
         );
       }
-      throw new ConflictException(`Facility with code ${createFacilityDto.code} already exists`);
+      throw new ConflictException(
+        `Facility with code ${createFacilityDto.code} already exists`,
+      );
     }
 
     return this.prisma.facility.create({
@@ -32,7 +38,7 @@ export class FacilitiesService {
   async findAll() {
     return this.prisma.facility.findMany({
       where: {
-        deletedAt: null
+        deletedAt: null,
       },
       orderBy: {
         name: 'asc',
@@ -42,9 +48,9 @@ export class FacilitiesService {
 
   async findOne(id: string) {
     const facility = await this.prisma.facility.findFirst({
-      where: { 
+      where: {
         id,
-        deletedAt: null
+        deletedAt: null,
       },
     });
 
@@ -62,17 +68,19 @@ export class FacilitiesService {
       const existingFacility = await this.prisma.facility.findFirst({
         where: {
           code: updateFacilityDto.code,
-          id: { not: id }
+          id: { not: id },
         },
       });
 
       if (existingFacility) {
         if (existingFacility.deletedAt) {
           throw new ConflictException(
-            `A facility with code ${updateFacilityDto.code} was previously deleted. Please use a different code or restore the existing facility.`
+            `A facility with code ${updateFacilityDto.code} was previously deleted. Please use a different code or restore the existing facility.`,
           );
         }
-        throw new ConflictException(`Facility with code ${updateFacilityDto.code} already exists`);
+        throw new ConflictException(
+          `Facility with code ${updateFacilityDto.code} already exists`,
+        );
       }
     }
 
@@ -86,9 +94,9 @@ export class FacilitiesService {
     await this.findOne(id);
 
     const facilityWithUsers = await this.prisma.facility.findFirst({
-      where: { 
+      where: {
         id,
-        deletedAt: null
+        deletedAt: null,
       },
       include: {
         users: true,
@@ -100,7 +108,9 @@ export class FacilitiesService {
     }
 
     if (facilityWithUsers.users.length > 0) {
-      throw new ConflictException('Cannot delete facility with associated users');
+      throw new ConflictException(
+        'Cannot delete facility with associated users',
+      );
     }
 
     return this.prisma.facility.update({
@@ -113,9 +123,9 @@ export class FacilitiesService {
 
   async restore(id: string) {
     const facility = await this.prisma.facility.findFirst({
-      where: { 
+      where: {
         id,
-        deletedAt: { not: null }
+        deletedAt: { not: null },
       },
     });
 
@@ -130,4 +140,4 @@ export class FacilitiesService {
       },
     });
   }
-} 
+}

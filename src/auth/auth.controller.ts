@@ -9,7 +9,12 @@ import {
   Param,
   Delete,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { CreateUserDto } from './dto/create-user.dto';
@@ -59,7 +64,10 @@ export class AuthController {
   @Delete('users/:id')
   @ApiOperation({ summary: 'Soft delete a user (Admin only)' })
   @ApiResponse({ status: 200, description: 'User soft deleted successfully' })
-  @ApiResponse({ status: 403, description: 'Forbidden - Admin access required' })
+  @ApiResponse({
+    status: 403,
+    description: 'Forbidden - Admin access required',
+  })
   @ApiResponse({ status: 404, description: 'User not found' })
   async softDeleteUser(@Request() req, @Param('id') id: string) {
     if (!isAdmin(req.user)) {
@@ -72,7 +80,10 @@ export class AuthController {
   @Post('users/:id/restore')
   @ApiOperation({ summary: 'Restore a soft-deleted user (Admin only)' })
   @ApiResponse({ status: 200, description: 'User restored successfully' })
-  @ApiResponse({ status: 403, description: 'Forbidden - Admin access required' })
+  @ApiResponse({
+    status: 403,
+    description: 'Forbidden - Admin access required',
+  })
   @ApiResponse({ status: 404, description: 'User not found' })
   async restoreUser(@Request() req, @Param('id') id: string) {
     if (!isAdmin(req.user)) {

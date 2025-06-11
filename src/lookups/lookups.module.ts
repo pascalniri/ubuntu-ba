@@ -6,4 +6,4 @@ import { LookupsService } from './lookups.service';
   controllers: [LookupsController],
   providers: [LookupsService],
 })
-export class LookupsModule {} 
+export class LookupsModule {}

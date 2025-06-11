@@ -24,16 +24,19 @@ export class AuthService {
 
   async login(loginDto: LoginDto) {
     const user = await this.prisma.user.findFirst({
-      where: { 
+      where: {
         email: loginDto.email,
-        deletedAt: null
+        deletedAt: null,
       },
     });
     if (!user) {
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    const isPasswordValid = await bcrypt.compare(loginDto.password, user.password);
+    const isPasswordValid = await bcrypt.compare(
+      loginDto.password,
+      user.password,
+    );
     if (!isPasswordValid) {
       throw new UnauthorizedException('Invalid credentials');
     }
@@ -50,19 +53,21 @@ export class AuthService {
 
   async createUser(createUserDto: CreateUserDto) {
     const existing = await this.prisma.user.findFirst({
-      where: { 
+      where: {
         email: createUserDto.email,
-        deletedAt: null
+        deletedAt: null,
       },
     });
     if (existing) {
-      throw new ConflictException(`User with email ${createUserDto.email} already exists`);
+      throw new ConflictException(
+        `User with email ${createUserDto.email} already exists`,
+      );
     }
 
     const facility = await this.prisma.facility.findFirst({
-      where: { 
+      where: {
         id: createUserDto.facility_id,
-        deletedAt: null
+        deletedAt: null,
       },
     });
     if (!facility) {
@@ -106,7 +111,11 @@ export class AuthService {
     return user;
   }
 
-  async getUsers(page: string | number = 1, limit: string | number = 10, user: any) {
+  async getUsers(
+    page: string | number = 1,
+    limit: string | number = 10,
+    user: any,
+  ) {
     const pageNumber = typeof page === 'string' ? parseInt(page, 10) : page;
     if (isNaN(pageNumber) || pageNumber < 1) {
       throw new BadRequestException('Invalid page number');
@@ -121,7 +130,7 @@ export class AuthService {
     const [users, total] = await Promise.all([
       this.prisma.user.findMany({
         where: {
-          deletedAt: null
+          deletedAt: null,
         },
         skip,
         take: limitNumber,
@@ -152,8 +161,8 @@ export class AuthService {
       }),
       this.prisma.user.count({
         where: {
-          deletedAt: null
-        }
+          deletedAt: null,
+        },
       }),
     ]);
 
@@ -170,9 +179,9 @@ export class AuthService {
 
   async getCurrentUser(user: any) {
     const dbUser = await this.prisma.user.findFirst({
-      where: { 
+      where: {
         id: user.sub,
-        deletedAt: null
+        deletedAt: null,
       },
       select: {
         id: true,
@@ -210,9 +219,9 @@ export class AuthService {
 
   async softDeleteUser(id: string) {
     const user = await this.prisma.user.findFirst({
-      where: { 
+      where: {
         id,
-        deletedAt: null
+        deletedAt: null,
       },
     });
 
@@ -231,9 +240,9 @@ export class AuthService {
 
   async restoreUser(id: string) {
     const user = await this.prisma.user.findFirst({
-      where: { 
+      where: {
         id,
-        deletedAt: { not: null }
+        deletedAt: { not: null },
       },
     });
 

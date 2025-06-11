@@ -15,4 +15,4 @@ export class FacilityDto {
 
   @ApiProperty({ description: 'Province where the facility is located' })
   province: string;
-} 
+}

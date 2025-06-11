@@ -14,7 +14,9 @@ export class CreateFacilityDto {
   @MinLength(3)
   code: string;
 
-  @ApiProperty({ description: 'Type of the facility (e.g., Hospital, Health Center)' })
+  @ApiProperty({
+    description: 'Type of the facility (e.g., Hospital, Health Center)',
+  })
   @IsString()
   @IsNotEmpty()
   type: string;
@@ -23,4 +25,4 @@ export class CreateFacilityDto {
   @IsString()
   @IsNotEmpty()
   province: string;
-} 
+}

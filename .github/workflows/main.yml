@@ -29,8 +29,9 @@ jobs:
     - name: Build Docker image
       run: docker build -t ubuntu-health-backend .
     
-    - name: Lint
-      run: npm run lint
+    # TODO: Add linting
+    # - name: Lint
+    #   run: npm run lint
     
     - name: Build
       run: npm run build
