@@ -1,7 +1,9 @@
 import {
   Injectable,
   UnauthorizedException,
-  ForbiddenException,
+  ConflictException,
+  NotFoundException,
+  BadRequestException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../prisma/prisma.service';
@@ -11,6 +13,7 @@ import {
   RequestPasswordResetDto,
   ConfirmPasswordResetDto,
 } from './dto/password-reset.dto';
+import * as bcrypt from 'bcrypt';
 
 @Injectable()
 export class AuthService {
@@ -20,38 +23,231 @@ export class AuthService {
   ) {}
 
   async login(loginDto: LoginDto) {
-    // TODO: Implement user authentication
-    // 1. Find user by email
-    // 2. Verify password
-    // 3. Generate JWT token
-    // 4. Return token and user info
-    throw new UnauthorizedException('Not implemented');
+    const user = await this.prisma.user.findFirst({
+      where: { 
+        email: loginDto.email,
+        deletedAt: null
+      },
+    });
+    if (!user) {
+      throw new UnauthorizedException('Invalid credentials');
+    }
+
+    const isPasswordValid = await bcrypt.compare(loginDto.password, user.password);
+    if (!isPasswordValid) {
+      throw new UnauthorizedException('Invalid credentials');
+    }
+
+    const payload = { sub: user.id, email: user.email, role: user.role };
+    const token = this.jwtService.sign(payload);
+
+    return {
+      access_token: token,
+      token_type: 'Bearer',
+      expires_in: 3600,
+    };
   }
 
   async createUser(createUserDto: CreateUserDto) {
-    // TODO: Implement user creation
-    // 1. Check if user has admin privileges
-    // 2. Generate password if not provided
-    // 3. Hash password
-    // 4. Create user in database
-    // 5. Return created user (without password)
-    throw new ForbiddenException('Not implemented');
+    const existing = await this.prisma.user.findFirst({
+      where: { 
+        email: createUserDto.email,
+        deletedAt: null
+      },
+    });
+    if (existing) {
+      throw new ConflictException(`User with email ${createUserDto.email} already exists`);
+    }
+
+    const facility = await this.prisma.facility.findFirst({
+      where: { 
+        id: createUserDto.facility_id,
+        deletedAt: null
+      },
+    });
+    if (!facility) {
+      throw new NotFoundException('Facility not found');
+    }
+
+    let password = createUserDto.password;
+    if (!password) {
+      password = Math.random().toString(36).slice(-8); // simple random password
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    const user = await this.prisma.user.create({
+      data: {
+        email: createUserDto.email,
+        password: hashedPassword,
+        first_name: createUserDto.first_name,
+        last_name: createUserDto.last_name,
+        phone_number: createUserDto.phone_number,
+        gender: createUserDto.gender,
+        facility_id: createUserDto.facility_id,
+        role: createUserDto.role,
+      },
+      select: {
+        id: true,
+        email: true,
+        first_name: true,
+        last_name: true,
+        phone_number: true,
+        gender: true,
+        facility_id: true,
+        role: true,
+        is_active: true,
+        is_superuser: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+
+    return user;
   }
 
-  async getUsers(page = 1, limit = 10) {
-    // TODO: Implement paginated user list
-    // 1. Check if user has admin privileges
-    // 2. Get paginated users from database
-    // 3. Return users (without passwords)
-    throw new ForbiddenException('Not implemented');
+  async getUsers(page: string | number = 1, limit: string | number = 10, user: any) {
+    const pageNumber = typeof page === 'string' ? parseInt(page, 10) : page;
+    if (isNaN(pageNumber) || pageNumber < 1) {
+      throw new BadRequestException('Invalid page number');
+    }
+
+    const limitNumber = typeof limit === 'string' ? parseInt(limit, 10) : limit;
+    if (isNaN(limitNumber) || limitNumber < 1 || limitNumber > 100) {
+      throw new BadRequestException('Invalid limit. Must be between 1 and 100');
+    }
+
+    const skip = (pageNumber - 1) * limitNumber;
+    const [users, total] = await Promise.all([
+      this.prisma.user.findMany({
+        where: {
+          deletedAt: null
+        },
+        skip,
+        take: limitNumber,
+        select: {
+          id: true,
+          email: true,
+          first_name: true,
+          last_name: true,
+          phone_number: true,
+          gender: true,
+          facility_id: true,
+          facility: {
+            select: {
+              id: true,
+              name: true,
+              type: true,
+            },
+          },
+          role: true,
+          is_active: true,
+          is_superuser: true,
+          createdAt: true,
+          updatedAt: true,
+        },
+        orderBy: {
+          createdAt: 'desc',
+        },
+      }),
+      this.prisma.user.count({
+        where: {
+          deletedAt: null
+        }
+      }),
+    ]);
+
+    return {
+      data: users,
+      meta: {
+        total,
+        page: pageNumber,
+        limit: limitNumber,
+        totalPages: Math.ceil(total / limitNumber),
+      },
+    };
   }
 
-  async getCurrentUser(userId: string) {
-    // TODO: Implement current user profile
-    // 1. Get user from database
-    // 2. Check if user is active
-    // 3. Return user profile (without password)
-    throw new UnauthorizedException('Not implemented');
+  async getCurrentUser(user: any) {
+    const dbUser = await this.prisma.user.findFirst({
+      where: { 
+        id: user.sub,
+        deletedAt: null
+      },
+      select: {
+        id: true,
+        email: true,
+        first_name: true,
+        last_name: true,
+        phone_number: true,
+        gender: true,
+        facility_id: true,
+        facility: {
+          select: {
+            id: true,
+            name: true,
+            type: true,
+          },
+        },
+        role: true,
+        is_active: true,
+        is_superuser: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+
+    if (!dbUser) {
+      throw new UnauthorizedException('User not found');
+    }
+
+    if (!dbUser.is_active) {
+      throw new UnauthorizedException('User is not active');
+    }
+
+    return dbUser;
+  }
+
+  async softDeleteUser(id: string) {
+    const user = await this.prisma.user.findFirst({
+      where: { 
+        id,
+        deletedAt: null
+      },
+    });
+
+    if (!user) {
+      throw new NotFoundException(`User with ID ${id} not found`);
+    }
+
+    return this.prisma.user.update({
+      where: { id },
+      data: {
+        deletedAt: new Date(),
+        is_active: false,
+      },
+    });
+  }
+
+  async restoreUser(id: string) {
+    const user = await this.prisma.user.findFirst({
+      where: { 
+        id,
+        deletedAt: { not: null }
+      },
+    });
+
+    if (!user) {
+      throw new NotFoundException(`No deleted user found with ID ${id}`);
+    }
+
+    return this.prisma.user.update({
+      where: { id },
+      data: {
+        deletedAt: null,
+        is_active: true,
+      },
+    });
   }
 
   async requestPasswordReset(requestPasswordResetDto: RequestPasswordResetDto) {

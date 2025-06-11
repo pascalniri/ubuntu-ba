@@ -1,6 +1,5 @@
 generator client {
   provider = "prisma-client-js"
-  output   = "../generated/prisma"
 }
 
 datasource db {
@@ -25,6 +24,18 @@ enum Gender {
   Other
 }
 
+model Facility {
+  id        String   @id @default(uuid())
+  name      String
+  code      String   @unique
+  type      String
+  province  String
+  deletedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  users     User[]
+}
+
 model User {
   id             String    @id @default(uuid())
   email          String    @unique
@@ -33,12 +44,12 @@ model User {
   password       String
   phone_number   String
   gender         Gender
-  facility_name  String
-  facility_id    Int
-  facility_type  String
+  facility_id    String
   role           UserRole
   is_active      Boolean   @default(true)
   is_superuser   Boolean   @default(false)
+  deletedAt      DateTime?
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
+  facility       Facility  @relation(fields: [facility_id], references: [id])
 }

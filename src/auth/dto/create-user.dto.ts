@@ -5,7 +5,23 @@ import {
   IsOptional,
   MinLength,
 } from 'class-validator';
-import { UserRole, Gender } from '../../../generated/prisma';
+
+export enum Gender {
+  Male = 'Male',
+  Female = 'Female',
+  Other = 'Other',
+}
+
+export enum UserRole {
+  Admin = 'Admin',
+  HospitalDataManager = 'HospitalDataManager',
+  HospitalME = 'HospitalME',
+  PeerTrainerDoctor = 'PeerTrainerDoctor',
+  PeerTrainerNurse = 'PeerTrainerNurse',
+  CHWRepresentative = 'CHWRepresentative',
+  Doctor = 'Doctor',
+  Nurse = 'Nurse',
+}
 
 export class CreateUserDto {
   @IsEmail()
@@ -29,13 +45,7 @@ export class CreateUserDto {
   gender: Gender;
 
   @IsString()
-  facility_name: string;
-
-  @IsString()
   facility_id: string;
-
-  @IsString()
-  facility_type: string;
 
   @IsEnum(UserRole)
   role: UserRole;

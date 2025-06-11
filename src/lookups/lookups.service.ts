@@ -1,9 +1,16 @@
 import { Injectable } from '@nestjs/common';
 import * as countryData from 'country-data';
 import { CountryDto } from './dto/country.dto';
+import { RoleDto } from './dto/role.dto';
+import { ROLES } from './constants/roles.constants';
+import { FACILITIES } from './constants/facilities.constants';
+import { FacilityDto } from './dto/facility.dto';
+import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
 export class LookupsService {
+  constructor(private prisma: PrismaService) {}
+
   getCountries(): CountryDto[] {
     const countries = countryData.countries.all;
 
@@ -24,5 +31,22 @@ export class LookupsService {
       })
       .filter((country): country is CountryDto => country !== null)
       .sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  getRoles(): RoleDto[] {
+    return ROLES;
+  }
+
+  async getFacilities(): Promise<FacilityDto[]> {
+    const facilities = await this.prisma.facility.findMany({
+      select: {
+        id: true,
+        name: true,
+        code: true,
+        type: true,
+        province: true,
+      },
+    });
+    return facilities;
   }
 } 

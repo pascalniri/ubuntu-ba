@@ -11,8 +11,8 @@ import { PrismaModule } from '../prisma/prisma.module';
     JwtModule.registerAsync({
       imports: [ConfigModule],
       useFactory: async (configService: ConfigService) => ({
-        secret: configService.get<string>('JWT_SECRET'),
-        signOptions: { expiresIn: '1d' },
+        secret: configService.get<string>('SECRET_KEY'),
+        signOptions: { expiresIn: '1h' },
       }),
       inject: [ConfigService],
     }),

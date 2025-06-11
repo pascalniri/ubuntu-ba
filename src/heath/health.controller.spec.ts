@@ -1,25 +1,25 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { PingController } from './ping.controller';
+import { HealthController } from './health.controller';
 
-describe('PingController', () => {
-  let controller: PingController;
+describe('HealthController', () => {
+  let controller: HealthController;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [PingController],
+      controllers: [HealthController],
     }).compile();
 
-    controller = module.get<PingController>(PingController);
+    controller = module.get<HealthController>(HealthController);
   });
 
   it('should be defined', () => {
     expect(controller).toBeDefined();
   });
 
-  it('should return ping response with correct format', () => {
-    const response = controller.ping();
+  it('should return health response with correct format', () => {
+    const response = controller.health();
 
-    expect(response).toHaveProperty('status', 'ok');
+    expect(response).toHaveProperty('status', 'healthy');
     expect(response).toHaveProperty('timestamp');
     expect(response).toHaveProperty('uptime');
 
