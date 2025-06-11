@@ -33,10 +33,21 @@ jobs:
     - name: Set up Docker Buildx
       uses: docker/setup-buildx-action@v3
 
+    - name: Start PostgreSQL
+      run: |
+        docker run -d \
+          --name postgres \
+          -e POSTGRES_USER=postgres \
+          -e POSTGRES_PASSWORD=postgres \
+          -e POSTGRES_DB=test_db \
+          -p 5432:5432 \
+          postgres:15-alpine
+        sleep 10  # Wait for PostgreSQL to be ready
+
     - name: Run tests in Docker
       run: |
         docker build -t ubuntu-health-backend-test -f Dockerfile.ci .
-        docker run --rm ubuntu-health-backend-test npm run test:cov
+        docker run --rm --network host -e DATABASE_URL=postgresql://postgres:postgres@localhost:5432/test_db ubuntu-health-backend-test npm run test:cov
     
     - name: Install coverage check tools
       run: sudo apt-get update && sudo apt-get install -y jq bc
@@ -77,4 +88,8 @@ jobs:
           echo "Test coverage is $COVERAGE%, which is below the required 100%"
           exit 1
         fi
-        echo "Test coverage is $COVERAGE%, which meets the required threshold" 
+        echo "Test coverage is $COVERAGE%, which meets the required threshold"
+
+    - name: Cleanup PostgreSQL
+      if: always()
+      run: docker rm -f postgres || true 
