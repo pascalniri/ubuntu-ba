@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { LookupsService } from './lookups.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { PrismaModule } from '../prisma/prisma.module';
 
 describe('LookupsService', () => {
   let service: LookupsService;
@@ -8,21 +9,21 @@ describe('LookupsService', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      providers: [
-        LookupsService,
-        {
-          provide: PrismaService,
-          useValue: {
-            facility: {
-              findMany: jest.fn(),
-            },
-          },
-        },
-      ],
+      imports: [PrismaModule],
+      providers: [LookupsService],
     }).compile();
 
     service = module.get<LookupsService>(LookupsService);
     prismaService = module.get<PrismaService>(PrismaService);
+
+    // Clean up the database before each test
+    await prismaService.passwordReset.deleteMany();
+    await prismaService.user.deleteMany();
+    await prismaService.facility.deleteMany();
+  });
+
+  afterAll(async () => {
+    await prismaService.$disconnect();
   });
 
   it('should be defined', () => {
@@ -31,32 +32,47 @@ describe('LookupsService', () => {
 
   describe('getFacilities', () => {
     it('should return an array of facilities', async () => {
-      const mockFacilities = [
-        {
-          id: '1',
-          name: 'Test Facility',
-          code: 'TF001',
-          type: 'Hospital',
-          province: 'Test Province',
-          deletedAt: null,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        },
-      ];
-
-      jest.spyOn(prismaService.facility, 'findMany').mockResolvedValue(mockFacilities);
+      // Create test facilities
+      const facilities = await Promise.all([
+        prismaService.facility.create({
+          data: {
+            name: 'Test Facility 1',
+            code: 'TF001',
+            type: 'Hospital',
+            province: 'Test Province 1',
+          },
+        }),
+        prismaService.facility.create({
+          data: {
+            name: 'Test Facility 2',
+            code: 'TF002',
+            type: 'Clinic',
+            province: 'Test Province 2',
+          },
+        }),
+      ]);
 
       const result = await service.getFacilities();
-      expect(result).toEqual(mockFacilities);
-      expect(prismaService.facility.findMany).toHaveBeenCalledWith({
-        select: {
-          id: true,
-          name: true,
-          code: true,
-          type: true,
-          province: true
-        },
-      });
+      
+      expect(Array.isArray(result)).toBe(true);
+      expect(result).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            id: facilities[0].id,
+            name: facilities[0].name,
+            code: facilities[0].code,
+            type: facilities[0].type,
+            province: facilities[0].province,
+          }),
+          expect.objectContaining({
+            id: facilities[1].id,
+            name: facilities[1].name,
+            code: facilities[1].code,
+            type: facilities[1].type,
+            province: facilities[1].province,
+          }),
+        ]),
+      );
     });
   });
 

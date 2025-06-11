@@ -25,23 +25,24 @@ FROM node:20-alpine
 WORKDIR /app
 
 # Set environment variables
+ENV NODE_ENV=development
 ENV DATABASE_URL=${DATABASE_URL}
 
 # Copy package files and prisma schema
 COPY package*.json ./
 COPY prisma ./prisma/
 
-# Install production dependencies only
-RUN npm ci --only=production
+# Install all dependencies (including dev dependencies)
+RUN npm ci
 
-# Generate Prisma Client in production
+# Generate Prisma Client
 RUN npx prisma generate
 
-# Copy built application from builder stage
-COPY --from=builder /app/dist ./dist
+# Copy source code
+COPY . .
 
 # Expose the port the app runs on
 EXPOSE 3000
 
-# Command to run the application
-CMD ["npm", "run", "start:prod"] 
+# Command to run the application in development mode
+CMD ["npm", "run", "start:dev"] 

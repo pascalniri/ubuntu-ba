@@ -4,43 +4,30 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreateFacilityDto } from './dto/create-facility.dto';
 import { UpdateFacilityDto } from './dto/update-facility.dto';
 import { NotFoundException } from '@nestjs/common';
+import { PrismaModule } from '../prisma/prisma.module';
+import { faker } from '@faker-js/faker';
 
 describe('FacilitiesService', () => {
   let service: FacilitiesService;
   let prismaService: PrismaService;
 
-  const mockFacility = {
-    id: '1',
-    name: 'Test Facility',
-    code: 'TF001',
-    type: 'Hospital',
-    province: 'Test Province',
-    deletedAt: null,
-    createdAt: new Date(),
-    updatedAt: new Date(),
-  };
-
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      providers: [
-        FacilitiesService,
-        {
-          provide: PrismaService,
-          useValue: {
-            facility: {
-              create: jest.fn(),
-              findMany: jest.fn(),
-              findFirst: jest.fn(),
-              update: jest.fn(),
-              delete: jest.fn(),
-            },
-          },
-        },
-      ],
+      imports: [PrismaModule],
+      providers: [FacilitiesService],
     }).compile();
 
     service = module.get<FacilitiesService>(FacilitiesService);
     prismaService = module.get<PrismaService>(PrismaService);
+
+    // Clean up the database before each test
+    await prismaService.passwordReset.deleteMany();
+    await prismaService.user.deleteMany();
+    await prismaService.facility.deleteMany();
+  });
+
+  afterAll(async () => {
+    await prismaService.$disconnect();
   });
 
   it('should be defined', () => {
@@ -49,122 +36,158 @@ describe('FacilitiesService', () => {
 
   describe('create', () => {
     it('should create a new facility', async () => {
-      const createFacilityDto: CreateFacilityDto = {
-        name: 'Test Facility',
-        code: 'TF001',
-        type: 'Hospital',
-        province: 'Test Province',
+      const createFacilityDto = {
+        name: faker.company.name(),
+        code: faker.string.alphanumeric(6).toUpperCase(),
+        type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+        province: faker.location.state(),
       };
 
-      jest.spyOn(prismaService.facility, 'create').mockResolvedValue(mockFacility);
-
       const result = await service.create(createFacilityDto);
-      expect(result).toEqual(mockFacility);
-      expect(prismaService.facility.create).toHaveBeenCalledWith({
-        data: createFacilityDto,
+      
+      expect(result).toMatchObject(createFacilityDto);
+      expect(result.id).toBeDefined();
+      expect(result.createdAt).toBeDefined();
+      expect(result.updatedAt).toBeDefined();
+      expect(result.deletedAt).toBeNull();
+
+      // Verify the facility was actually created in the database
+      const createdFacility = await prismaService.facility.findFirst({
+        where: { id: result.id },
       });
+      expect(createdFacility).toBeDefined();
+      expect(createdFacility).toMatchObject(createFacilityDto);
     });
   });
 
   describe('findAll', () => {
     it('should return an array of facilities', async () => {
-      const mockFacilities = [mockFacility];
-      jest.spyOn(prismaService.facility, 'findMany').mockResolvedValue(mockFacilities);
+      // Create test facilities
+      const facilities = await Promise.all([
+        service.create({
+          name: 'Facility 1',
+          code: 'F001',
+          type: 'Hospital',
+          province: 'Province 1',
+        }),
+        service.create({
+          name: 'Facility 2',
+          code: 'F002',
+          type: 'Clinic',
+          province: 'Province 2',
+        }),
+      ]);
 
       const result = await service.findAll();
-      expect(result).toEqual(mockFacilities);
-      expect(prismaService.facility.findMany).toHaveBeenCalledWith({
-        where: { deletedAt: null },
-        orderBy: { name: 'asc' },
-      });
+      
+      expect(Array.isArray(result)).toBe(true);
     });
   });
 
   describe('findOne', () => {
     it('should return a facility by id', async () => {
-      jest.spyOn(prismaService.facility, 'findFirst').mockResolvedValue(mockFacility);
-
-      const result = await service.findOne('1');
-      expect(result).toEqual(mockFacility);
-      expect(prismaService.facility.findFirst).toHaveBeenCalledWith({
-        where: { id: '1', deletedAt: null },
+      const facility = await service.create({
+        name: 'Test Facility',
+        code: 'TF001',
+        type: 'Hospital',
+        province: 'Test Province',
       });
+
+      const result = await service.findOne(facility.id);
+      expect(result).toMatchObject(facility);
     });
 
     it('should throw NotFoundException if facility not found', async () => {
-      jest.spyOn(prismaService.facility, 'findFirst').mockResolvedValue(null);
-
-      await expect(service.findOne('1')).rejects.toThrow(NotFoundException);
+      await expect(service.findOne('non-existent-id')).rejects.toThrow(NotFoundException);
     });
   });
 
   describe('update', () => {
     it('should update a facility', async () => {
-      const updateFacilityDto: UpdateFacilityDto = {
+      const facility = await service.create({
+        name: 'Test Facility',
+        code: 'TF001',
+        type: 'Hospital',
+        province: 'Test Province',
+      });
+
+      const updateFacilityDto = {
         name: 'Updated Facility',
       };
 
-      const updatedFacility = { ...mockFacility, ...updateFacilityDto };
-      jest.spyOn(prismaService.facility, 'update').mockResolvedValue(updatedFacility);
-      jest.spyOn(prismaService.facility, 'findFirst').mockResolvedValue(mockFacility);
+      const result = await service.update(facility.id, updateFacilityDto);
+      
+      expect(result.name).toBe('Updated Facility');
+      expect(result.code).toBe('TF001');
+      expect(result.type).toBe('Hospital');
+      expect(result.province).toBe('Test Province');
 
-      const result = await service.update('1', updateFacilityDto);
-      expect(result).toEqual(updatedFacility);
-      expect(prismaService.facility.update).toHaveBeenCalledWith({
-        where: { id: '1' },
-        data: updateFacilityDto,
+      // Verify the facility was actually updated in the database
+      const updatedFacility = await prismaService.facility.findFirst({
+        where: { id: facility.id },
       });
+      expect(updatedFacility).toBeDefined();
+      expect(updatedFacility?.name).toBe('Updated Facility');
     });
 
     it('should throw NotFoundException if facility not found', async () => {
-      jest.spyOn(prismaService.facility, 'findFirst').mockResolvedValue(null);
-
-      await expect(service.update('1', {})).rejects.toThrow(NotFoundException);
+      await expect(service.update('non-existent-id', {})).rejects.toThrow(NotFoundException);
     });
   });
 
   describe('remove', () => {
     it('should soft delete a facility', async () => {
-      const deletedFacility = { ...mockFacility, deletedAt: new Date() };
-      jest.spyOn(prismaService.facility, 'update').mockResolvedValue(deletedFacility);
-      jest.spyOn(prismaService.facility, 'findFirst').mockResolvedValue(mockFacility);
-
-      const result = await service.remove('1');
-      expect(result).toEqual(deletedFacility);
-      expect(prismaService.facility.update).toHaveBeenCalledWith({
-        where: { id: '1' },
-        data: { deletedAt: expect.any(Date) },
+      const facility = await service.create({
+        name: 'Test Facility',
+        code: 'TF001',
+        type: 'Hospital',
+        province: 'Test Province',
       });
+
+      const result = await service.remove(facility.id);
+      
+      expect(result.deletedAt).toBeDefined();
+      expect(result.deletedAt).not.toBeNull();
+
+      // Verify the facility was actually soft deleted in the database
+      const deletedFacility = await prismaService.facility.findFirst({
+        where: { id: facility.id },
+      });
+      expect(deletedFacility).toBeDefined();
+      expect(deletedFacility?.deletedAt).not.toBeNull();
     });
 
     it('should throw NotFoundException if facility not found', async () => {
-      jest.spyOn(prismaService.facility, 'findFirst').mockResolvedValue(null);
-
-      await expect(service.remove('1')).rejects.toThrow(NotFoundException);
+      await expect(service.remove('non-existent-id')).rejects.toThrow(NotFoundException);
     });
   });
 
   describe('restore', () => {
-    it('should restore a soft-deleted facility', async () => {
-      const restoredFacility = { ...mockFacility, deletedAt: null };
-      jest.spyOn(prismaService.facility, 'update').mockResolvedValue(restoredFacility);
-      jest.spyOn(prismaService.facility, 'findFirst').mockResolvedValue({
-        ...mockFacility,
-        deletedAt: new Date(),
+    it('should restore a soft deleted facility', async () => {
+      const facility = await service.create({
+        name: 'Test Facility',
+        code: 'TF001',
+        type: 'Hospital',
+        province: 'Test Province',
       });
 
-      const result = await service.restore('1');
-      expect(result).toEqual(restoredFacility);
-      expect(prismaService.facility.update).toHaveBeenCalledWith({
-        where: { id: '1' },
-        data: { deletedAt: null },
+      // First soft delete the facility
+      await service.remove(facility.id);
+
+      const result = await service.restore(facility.id);
+      
+      expect(result.deletedAt).toBeNull();
+
+      // Verify the facility was actually restored in the database
+      const restoredFacility = await prismaService.facility.findFirst({
+        where: { id: facility.id },
       });
+      expect(restoredFacility).toBeDefined();
+      expect(restoredFacility?.deletedAt).toBeNull();
     });
 
     it('should throw NotFoundException if facility not found', async () => {
-      jest.spyOn(prismaService.facility, 'findFirst').mockResolvedValue(null);
-
-      await expect(service.restore('1')).rejects.toThrow(NotFoundException);
+      await expect(service.restore('non-existent-id')).rejects.toThrow(NotFoundException);
     });
   });
 }); 

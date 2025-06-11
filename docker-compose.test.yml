@@ -4,7 +4,8 @@ services:
   test:
     build:
       context: .
-      dockerfile: Dockerfile.ci
+      dockerfile: Dockerfile
+      target: development
     environment:
       - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/test_db
       - NODE_ENV=test
