@@ -1,45 +1,100 @@
-# Ubuntu Health Backend API
+# Ubuntu Health Backend
 
-## Description
+A NestJS-based backend service for the Ubuntu Health platform.
 
-Ubuntu Health Backend API is a comprehensive healthcare management system built with [NestJS](https://github.com/nestjs/nest) framework. This API provides robust functionality for managing patient records, medical visits, and user authentication for the Ubuntu Health system.
+## Prerequisites
 
-## Project Setup
+- Node.js (v20 or later)
+- Docker and Docker Compose
+- Git
 
+## Local Development Setup
+
+1. Clone the repository:
 ```bash
-# Install dependencies
-$ npm install
-
-# Set up environment variables
-$ cp .env.example .env
+git clone <repository-url>
+cd ubuntu-health-backend
 ```
 
-## Running the Application
-
+2. Create a `.env` file in the root directory:
 ```bash
-# Development mode
-$ npm run start
-
-# Watch mode (with hot-reload)
-$ npm run start:dev
-
-# Production mode
-$ npm run start:prod
+cp .env.example .env
 ```
 
-## API Documentation
-
-The API documentation is available at `/api` endpoint when running the application. It provides detailed information about all available endpoints, request/response formats, and authentication requirements.
-
-## Testing
-
+3. Start the development environment:
 ```bash
-# Unit tests
-$ npm run test
-
-# End-to-end tests
-$ npm run test:e2e
-
-# Test coverage
-$ npm run test:cov
+docker-compose -f docker-compose.dev.yml up --build
 ```
+
+This will:
+- Start a PostgreSQL database
+- Build and start the API service
+- Enable hot-reloading for development
+- Set up the database with the correct schema
+
+The application will be available at `http://localhost:3000`
+
+## Development Workflow
+
+- The application runs in development mode with hot-reloading enabled
+- Any changes to the source code will automatically trigger a rebuild
+- The database is persisted between restarts using a Docker volume
+- API documentation is available at `http://localhost:3000/api`
+
+## Database Management
+
+The development database is accessible at:
+- Host: localhost
+- Port: 5432
+- Database: dev_db
+- Username: postgres
+- Password: postgres
+
+To run database migrations:
+```bash
+# Inside the container
+docker-compose -f docker-compose.dev.yml exec api npx prisma migrate dev
+
+# Or locally (if you have prisma installed)
+npx prisma migrate dev
+```
+
+## Running Tests
+
+To run tests in a containerized environment:
+```bash
+docker-compose -f docker-compose.test.yml up --build
+```
+
+## Available Scripts
+
+- `npm run start:dev` - Start the application in development mode
+- `npm run build` - Build the application
+- `npm run test` - Run tests
+- `npm run test:cov` - Run tests with coverage
+- `npm run test:debug` - Run tests in debug mode
+- `npm run test:e2e` - Run end-to-end tests
+- `npm run lint` - Run linting
+- `npm run format` - Format code using Prettier
+
+## Project Structure
+
+```
+src/
+├── auth/           # Authentication and authorization
+├── facilities/     # Facility management
+├── lookups/        # Lookup data (countries, etc.)
+├── prisma/         # Database configuration and migrations
+└── main.ts         # Application entry point
+```
+
+## Contributing
+
+1. Create a new branch for your feature
+2. Make your changes
+3. Run tests and ensure they pass
+4. Submit a pull request
+
+## License
+
+[Your License Here]

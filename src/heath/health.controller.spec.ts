@@ -1,31 +1,31 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { PingController } from './ping.controller';
+import { HealthController } from './health.controller';
 
-describe('PingController', () => {
-  let controller: PingController;
+describe('HealthController', () => {
+  let controller: HealthController;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [PingController],
+      controllers: [HealthController],
     }).compile();
 
-    controller = module.get<PingController>(PingController);
+    controller = module.get<HealthController>(HealthController);
   });
 
   it('should be defined', () => {
     expect(controller).toBeDefined();
   });
 
-  it('should return ping response with correct format', () => {
-    const response = controller.ping();
-    
-    expect(response).toHaveProperty('status', 'ok');
+  it('should return health response with correct format', () => {
+    const response = controller.health();
+
+    expect(response).toHaveProperty('status', 'healthy');
     expect(response).toHaveProperty('timestamp');
     expect(response).toHaveProperty('uptime');
-    
+
     // Verify timestamp is a valid ISO string
     expect(new Date(response.timestamp).toISOString()).toBe(response.timestamp);
-    
+
     // Verify uptime format (e.g., "0d 0h 0m 0s")
     expect(response.uptime).toMatch(/^\d+d \d+h \d+m \d+s$/);
   });
