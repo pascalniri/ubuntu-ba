@@ -89,9 +89,35 @@ describe('AuthController', () => {
 
   describe('login', () => {
     it('should return login response', async () => {
+      // Create a test user with hashed password
+      const password = 'password123';
+      const hashedPassword = await bcrypt.hash(password, 10);
+      
+      const testUser = await prismaService.user.create({
+        data: {
+          email: faker.internet.email(),
+          password: hashedPassword,
+          first_name: faker.person.firstName(),
+          last_name: faker.person.lastName(),
+          phone_number: faker.phone.number(),
+          gender: faker.helpers.arrayElement(['Male', 'Female']),
+          role: 'Admin',
+          is_active: true,
+          is_superuser: false,
+          facility: {
+            create: {
+              name: faker.company.name(),
+              code: faker.string.alphanumeric(6).toUpperCase(),
+              type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+              province: faker.location.state(),
+            },
+          },
+        },
+      });
+
       const loginDto = {
         email: testUser.email,
-        password: 'password123',
+        password: password,
       };
 
       const result = await controller.login(loginDto);
@@ -104,7 +130,7 @@ describe('AuthController', () => {
 
     it('should throw UnauthorizedException on invalid credentials', async () => {
       const loginDto = {
-        email: testUser.email,
+        email: 'nonexistent@example.com',
         password: 'wrongpassword',
       };
 
