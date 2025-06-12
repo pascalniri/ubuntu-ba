@@ -19,11 +19,6 @@ describe('FacilitiesService', () => {
 
     service = module.get<FacilitiesService>(FacilitiesService);
     prismaService = module.get<PrismaService>(PrismaService);
-
-    // Clean up the database before each test
-    await prismaService.passwordReset.deleteMany();
-    await prismaService.user.deleteMany();
-    await prismaService.facility.deleteMany();
   });
 
   afterAll(async () => {
@@ -63,18 +58,18 @@ describe('FacilitiesService', () => {
   describe('findAll', () => {
     it('should return an array of facilities', async () => {
       // Create test facilities
-      const facilities = await Promise.all([
+      await Promise.all([
         service.create({
-          name: 'Facility 1',
-          code: 'F001',
-          type: 'Hospital',
-          province: 'Province 1',
+          name: faker.company.name(),
+          code: faker.string.alphanumeric(6).toUpperCase(),
+          type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+          province: faker.location.state(),
         }),
         service.create({
-          name: 'Facility 2',
-          code: 'F002',
-          type: 'Clinic',
-          province: 'Province 2',
+          name: faker.company.name(),
+          code: faker.string.alphanumeric(6).toUpperCase(),
+          type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+          province: faker.location.state(),
         }),
       ]);
 
@@ -87,10 +82,10 @@ describe('FacilitiesService', () => {
   describe('findOne', () => {
     it('should return a facility by id', async () => {
       const facility = await service.create({
-        name: 'Test Facility',
-        code: 'TF001',
-        type: 'Hospital',
-        province: 'Test Province',
+        name: faker.company.name(),
+        code: faker.string.alphanumeric(6).toUpperCase(),
+        type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+        province: faker.location.state(),
       });
 
       const result = await service.findOne(facility.id);
@@ -105,29 +100,29 @@ describe('FacilitiesService', () => {
   describe('update', () => {
     it('should update a facility', async () => {
       const facility = await service.create({
-        name: 'Test Facility',
-        code: 'TF001',
-        type: 'Hospital',
-        province: 'Test Province',
+        name: faker.company.name(),
+        code: faker.string.alphanumeric(6).toUpperCase(),
+        type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+        province: faker.location.state(),
       });
-
+          
       const updateFacilityDto = {
-        name: 'Updated Facility',
+        name: faker.company.name(),
       };
 
       const result = await service.update(facility.id, updateFacilityDto);
       
-      expect(result.name).toBe('Updated Facility');
-      expect(result.code).toBe('TF001');
-      expect(result.type).toBe('Hospital');
-      expect(result.province).toBe('Test Province');
+      expect(result.name).toBe(updateFacilityDto.name);
+      expect(result.code).toBe(facility.code);
+      expect(result.type).toBe(facility.type);
+      expect(result.province).toBe(facility.province);
 
       // Verify the facility was actually updated in the database
       const updatedFacility = await prismaService.facility.findFirst({
         where: { id: facility.id },
       });
       expect(updatedFacility).toBeDefined();
-      expect(updatedFacility?.name).toBe('Updated Facility');
+      expect(updatedFacility?.name).toBe(updateFacilityDto.name);
     });
 
     it('should throw NotFoundException if facility not found', async () => {
@@ -138,10 +133,10 @@ describe('FacilitiesService', () => {
   describe('remove', () => {
     it('should soft delete a facility', async () => {
       const facility = await service.create({
-        name: 'Test Facility',
-        code: 'TF001',
-        type: 'Hospital',
-        province: 'Test Province',
+        name: faker.company.name(),
+        code: faker.string.alphanumeric(6).toUpperCase(),
+        type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+        province: faker.location.state(),
       });
 
       const result = await service.remove(facility.id);
@@ -165,10 +160,10 @@ describe('FacilitiesService', () => {
   describe('restore', () => {
     it('should restore a soft deleted facility', async () => {
       const facility = await service.create({
-        name: 'Test Facility',
-        code: 'TF001',
-        type: 'Hospital',
-        province: 'Test Province',
+        name: faker.company.name(),
+        code: faker.string.alphanumeric(6).toUpperCase(),
+        type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+        province: faker.location.state(),
       });
 
       // First soft delete the facility

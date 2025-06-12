@@ -51,11 +51,6 @@ describe('AuthController', () => {
     authService = module.get<AuthService>(AuthService);
     prismaService = module.get<PrismaService>(PrismaService);
 
-    // Clean up the database before each test
-    await prismaService.passwordReset.deleteMany();
-    await prismaService.user.deleteMany();
-    await prismaService.facility.deleteMany();
-
     // Create a test user
     const hashedPassword = await bcrypt.hash('password123', 10);
     testUser = await prismaService.user.create({
@@ -93,9 +88,9 @@ describe('AuthController', () => {
   });
 
   describe('login', () => {
-    it.skip('should return login response', async () => {
+    it('should return login response', async () => {
       const loginDto = {
-        email: 'test@example.com',
+        email: testUser.email,
         password: 'password123',
       };
 
@@ -109,7 +104,7 @@ describe('AuthController', () => {
 
     it('should throw UnauthorizedException on invalid credentials', async () => {
       const loginDto = {
-        email: 'test@example.com',
+        email: testUser.email,
         password: 'wrongpassword',
       };
 
@@ -230,18 +225,19 @@ describe('AuthController', () => {
   });
 
   describe('confirmPasswordReset', () => {
-    it.skip('should return success message on password reset', async () => {
+    it('should return success message on password reset', async () => {
       // Create a reset token
+      const token = faker.string.alphanumeric(32);
       const resetToken = await prismaService.passwordReset.create({
         data: {
-          token: 'validToken',
+          token: token,
           userId: testUser.id,
           expiresAt: new Date(Date.now() + 3600000), // 1 hour from now
         },
       });
 
       const result = await controller.confirmPasswordReset({
-        token: 'validToken',
+        token: token,
         new_password: 'newPassword123',
       });
 

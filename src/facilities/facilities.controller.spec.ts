@@ -26,11 +26,6 @@ describe('FacilitiesController', () => {
     facilitiesService = module.get<FacilitiesService>(FacilitiesService);
     prismaService = module.get<PrismaService>(PrismaService);
 
-    // Clean up the database before each test
-    await prismaService.passwordReset.deleteMany();
-    await prismaService.user.deleteMany();
-    await prismaService.facility.deleteMany();
-
     // Create a test user
     const hashedPassword = await bcrypt.hash('password123', 10);
     testUser = await prismaService.user.create({
@@ -68,7 +63,7 @@ describe('FacilitiesController', () => {
   });
 
   describe('create', () => {
-    it('should create a new facility', async () => {
+    it('should create a new facility when user is admin', async () => {
       const createFacilityDto = {
         name: faker.company.name(),
         code: faker.string.alphanumeric(6).toUpperCase(),
@@ -90,6 +85,42 @@ describe('FacilitiesController', () => {
       });
       expect(createdFacility).toBeDefined();
       expect(createdFacility).toMatchObject(createFacilityDto);
+    });
+
+    it('should throw error when non-admin user tries to create facility', async () => {
+      // Create a non-admin user
+      const nonAdminUser = await prismaService.user.create({
+        data: {
+          email: faker.internet.email(),
+          password: await bcrypt.hash('password123', 10),
+          first_name: faker.person.firstName(),
+          last_name: faker.person.lastName(),
+          phone_number: faker.phone.number(),
+          gender: faker.helpers.arrayElement(['Male', 'Female', 'Other']),
+          role: UserRole.Doctor, // Non-admin role
+          is_active: true,
+          is_superuser: false,
+          facility: {
+            create: {
+              name: faker.company.name(),
+              code: faker.string.alphanumeric(6).toUpperCase(),
+              type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+              province: faker.location.state(),
+            },
+          },
+        },
+      });
+
+      const createFacilityDto = {
+        name: faker.company.name(),
+        code: faker.string.alphanumeric(6).toUpperCase(),
+        type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+        province: faker.location.state(),
+      };
+
+      await expect(
+        controller.create({ user: nonAdminUser }, createFacilityDto),
+      ).rejects.toThrow('Admin access required');
     });
   });
 
@@ -181,6 +212,49 @@ describe('FacilitiesController', () => {
       expect(updatedFacility).toBeDefined();
       expect(updatedFacility?.name).toBe(updateFacilityDto.name);
     });
+
+    it('should throw error when non-admin user tries to update facility', async () => {
+      // Create a non-admin user
+      const nonAdminUser = await prismaService.user.create({
+        data: {
+          email: faker.internet.email(),
+          password: await bcrypt.hash('password123', 10),
+          first_name: faker.person.firstName(),
+          last_name: faker.person.lastName(),
+          phone_number: faker.phone.number(),
+          gender: faker.helpers.arrayElement(['Male', 'Female', 'Other']),
+          role: UserRole.Doctor, // Non-admin role
+          is_active: true,
+          is_superuser: false,
+          facility: {
+            create: {
+              name: faker.company.name(),
+              code: faker.string.alphanumeric(6).toUpperCase(),
+              type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+              province: faker.location.state(),
+            },
+          },
+        },
+      });
+
+      const facility = await controller.create(
+        { user: testUser },
+        {
+          name: faker.company.name(),
+          code: faker.string.alphanumeric(6).toUpperCase(),
+          type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+          province: faker.location.state(),
+        },
+      );
+
+      const updateFacilityDto = {
+        name: faker.company.name(),
+      };
+
+      await expect(
+        controller.update({ user: nonAdminUser }, facility.id, updateFacilityDto),
+      ).rejects.toThrow('Admin access required');
+    });
   });
 
   describe('remove', () => {
@@ -206,6 +280,45 @@ describe('FacilitiesController', () => {
       });
       expect(deletedFacility).toBeDefined();
       expect(deletedFacility?.deletedAt).not.toBeNull();
+    });
+
+    it('should throw error when non-admin user tries to delete facility', async () => {
+      // Create a non-admin user
+      const nonAdminUser = await prismaService.user.create({
+        data: {
+          email: faker.internet.email(),
+          password: await bcrypt.hash('password123', 10),
+          first_name: faker.person.firstName(),
+          last_name: faker.person.lastName(),
+          phone_number: faker.phone.number(),
+          gender: faker.helpers.arrayElement(['Male', 'Female', 'Other']),
+          role: UserRole.Doctor, // Non-admin role
+          is_active: true,
+          is_superuser: false,
+          facility: {
+            create: {
+              name: faker.company.name(),
+              code: faker.string.alphanumeric(6).toUpperCase(),
+              type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+              province: faker.location.state(),
+            },
+          },
+        },
+      });
+
+      const facility = await controller.create(
+        { user: testUser },
+        {
+          name: faker.company.name(),
+          code: faker.string.alphanumeric(6).toUpperCase(),
+          type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+          province: faker.location.state(),
+        },
+      );
+
+      await expect(
+        controller.remove({ user: nonAdminUser }, facility.id),
+      ).rejects.toThrow('Admin access required');
     });
   });
 
@@ -234,6 +347,48 @@ describe('FacilitiesController', () => {
       });
       expect(restoredFacility).toBeDefined();
       expect(restoredFacility?.deletedAt).toBeNull();
+    });
+
+    it('should throw error when non-admin user tries to restore facility', async () => {
+      // Create a non-admin user
+      const nonAdminUser = await prismaService.user.create({
+        data: {
+          email: faker.internet.email(),
+          password: await bcrypt.hash('password123', 10),
+          first_name: faker.person.firstName(),
+          last_name: faker.person.lastName(),
+          phone_number: faker.phone.number(),
+          gender: faker.helpers.arrayElement(['Male', 'Female', 'Other']),
+          role: UserRole.Doctor, // Non-admin role
+          is_active: true,
+          is_superuser: false,
+          facility: {
+            create: {
+              name: faker.company.name(),
+              code: faker.string.alphanumeric(6).toUpperCase(),
+              type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+              province: faker.location.state(),
+            },
+          },
+        },
+      });
+
+      const facility = await controller.create(
+        { user: testUser },
+        {
+          name: faker.company.name(),
+          code: faker.string.alphanumeric(6).toUpperCase(),
+          type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+          province: faker.location.state(),
+        },
+      );
+
+      // First soft delete the facility
+      await controller.remove({ user: testUser }, facility.id);
+
+      await expect(
+        controller.restore({ user: nonAdminUser }, facility.id),
+      ).rejects.toThrow('Admin access required');
     });
   });
 }); 
