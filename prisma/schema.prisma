@@ -88,6 +88,7 @@ model User {
   updatedAt      DateTime  @updatedAt
   facility       Facility  @relation(fields: [facility_id], references: [id])
   passwordResets PasswordReset[]
+  patients       Patient[]
 }
 
 model PasswordReset {
@@ -137,6 +138,8 @@ model Patient {
   nextOfKinRelation    String?
   nextOfKinPhoneNumber String?
   hivStatus            HIVStatus?
+  createdBy            String
+  createdByUser        User           @relation(fields: [createdBy], references: [id])
   deletedAt            DateTime?
   createdAt            DateTime       @default(now())
   updatedAt            DateTime       @updatedAt
