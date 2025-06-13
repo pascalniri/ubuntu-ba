@@ -321,7 +321,7 @@ describe('AuthController', () => {
       const expiredToken = await prismaService.passwordReset.create({
         data: {
           userId: testUser.id,
-          token: 'expired-token',
+          token: faker.string.alphanumeric(32),
           expiresAt: new Date(Date.now() - 3600000), // 1 hour ago
         },
       });
