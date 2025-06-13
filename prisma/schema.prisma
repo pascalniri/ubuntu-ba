@@ -22,6 +22,41 @@ enum Gender {
   Male
   Female
   Other
+  PreferNotToSay
+}
+
+enum IdType {
+  NationalId
+  Passport
+  ForeignId
+  RefugeeId
+  ApplicationNumber
+  NoDocument
+}
+
+enum MaritalStatus {
+  Single
+  Married
+  Divorced
+  Widowed
+  Other
+}
+
+enum SettlementArea {
+  Urban
+  Rural
+}
+
+enum HIVStatus {
+  Negative
+  Positive
+  PreferNotToSay
+  Unknown
+}
+
+enum ElectricityAccess {
+  Yes
+  No
 }
 
 model Facility {
@@ -63,4 +98,46 @@ model PasswordReset {
   expiresAt DateTime
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+model Patient {
+  id                   String         @id @default(uuid())
+  idType               IdType?
+  idNumber             String?
+  passportNumber       String?
+  applicationNumber    String?
+  refugeeNumber        String?
+  refugeeCamp          String?
+  ubuntuHealthId       String?        @unique
+  firstname            String
+  lastname             String
+  dateOfBirth          DateTime
+  gender               Gender
+  maritalStatus        MaritalStatus?
+  primaryPhoneNumber   String?
+  secondaryPhoneNumber String?
+  emailAddress         String?
+  nationality          String?
+  province             String?
+  district             String?
+  sector               String?
+  cell                 String?
+  village              String?
+  livingAddress        String?
+  settlementArea       SettlementArea?
+  accessToElectricity  ElectricityAccess?
+  latitude             Float?
+  longitude            Float?
+  modeOfTransport      String?
+  occupation           String?
+  occupationOther      String?
+  income               String?
+  familySize           Int?
+  nextOfKinNames       String?
+  nextOfKinRelation    String?
+  nextOfKinPhoneNumber String?
+  hivStatus            HIVStatus?
+  deletedAt            DateTime?
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
 }
