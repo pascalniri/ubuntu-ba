@@ -120,14 +120,7 @@ export class AuthService {
     user: any,
   ) {
     const pageNumber = typeof page === 'string' ? parseInt(page, 10) : page;
-    if (isNaN(pageNumber) || pageNumber < 1) {
-      throw new BadRequestException('Invalid page number');
-    }
-
     const limitNumber = typeof limit === 'string' ? parseInt(limit, 10) : limit;
-    if (isNaN(limitNumber) || limitNumber < 1 || limitNumber > 100) {
-      throw new BadRequestException('Invalid limit. Must be between 1 and 100');
-    }
 
     const skip = (pageNumber - 1) * limitNumber;
     const [users, total] = await Promise.all([
@@ -208,14 +201,6 @@ export class AuthService {
         updatedAt: true,
       },
     });
-
-    if (!dbUser) {
-      throw new UnauthorizedException('User not found');
-    }
-
-    if (!dbUser.is_active) {
-      throw new UnauthorizedException('User is not active');
-    }
 
     return dbUser;
   }

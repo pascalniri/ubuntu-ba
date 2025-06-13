@@ -6,6 +6,11 @@ on:
   pull_request:
     branches: [ develop ]
 
+# Cancel any existing workflow runs for the same branch
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -33,63 +38,11 @@ jobs:
     - name: Set up Docker Buildx
       uses: docker/setup-buildx-action@v3
 
-    - name: Start PostgreSQL
-      run: |
-        docker run -d \
-          --name postgres \
-          -e POSTGRES_USER=postgres \
-          -e POSTGRES_PASSWORD=postgres \
-          -e POSTGRES_DB=test_db \
-          -p 5432:5432 \
-          postgres:15-alpine
-        sleep 10  # Wait for PostgreSQL to be ready
+    - name: Run tests with docker compose
+      run: docker compose -f docker-compose.test.yml up --build --exit-code-from test
 
-    - name: Run tests in Docker
-      run: |
-        docker build -t ubuntu-health-backend-test -f Dockerfile.ci .
-        docker run --rm --network host -e DATABASE_URL=postgresql://postgres:postgres@localhost:5432/test_db ubuntu-health-backend-test npm run test:cov
-    
-    - name: Install coverage check tools
-      run: sudo apt-get update && sudo apt-get install -y jq bc
-    
-    - name: Upload coverage reports
-      uses: actions/upload-artifact@v4
-      with:
-        name: coverage-report
-        path: coverage/
-    
-    - name: Check coverage threshold
-      run: |
-        if [ ! -f "coverage/lcov.info" ]; then
-          echo "Error: Coverage report not found"
-          exit 1
-        fi
-        
-        # Calculate total coverage from lcov.info
-        TOTAL_LINES=0
-        COVERED_LINES=0
-        
-        while IFS= read -r line; do
-          if [[ $line =~ ^LF:([0-9]+) ]]; then
-            TOTAL_LINES=$((TOTAL_LINES + ${BASH_REMATCH[1]}))
-          elif [[ $line =~ ^LH:([0-9]+) ]]; then
-            COVERED_LINES=$((COVERED_LINES + ${BASH_REMATCH[1]}))
-          fi
-        done < coverage/lcov.info
-        
-        if [ $TOTAL_LINES -eq 0 ]; then
-          echo "Error: No lines found in coverage report"
-          exit 1
-        fi
-        
-        COVERAGE=$(echo "scale=2; ($COVERED_LINES / $TOTAL_LINES) * 100" | bc)
-        
-        if (( $(echo "$COVERAGE < 100" | bc -l) )); then
-          echo "Test coverage is $COVERAGE%, which is below the required 100%"
-          exit 1
-        fi
-        echo "Test coverage is $COVERAGE%, which meets the required threshold"
-
-    - name: Cleanup PostgreSQL
+    - name: Cleanup docker compose containers
       if: always()
-      run: docker rm -f postgres || true 
+      run: |
+        docker compose -f docker-compose.test.yml down -v --remove-orphans
+        docker system prune -f

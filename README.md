@@ -32,7 +32,7 @@ This will:
 - Enable hot-reloading for development
 - Set up the database with the correct schema
 
-The application will be available at `http://localhost:3000`
+The application will be available at `http://localhost:3000` by default or at the port specified in .env
 
 ## Development Workflow
 

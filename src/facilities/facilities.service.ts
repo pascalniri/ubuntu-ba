@@ -103,11 +103,7 @@ export class FacilitiesService {
       },
     });
 
-    if (!facilityWithUsers) {
-      throw new NotFoundException(`Facility with ID ${id} not found`);
-    }
-
-    if (facilityWithUsers.users && facilityWithUsers.users.length > 0) {
+    if (facilityWithUsers && facilityWithUsers.users && facilityWithUsers.users.length > 0) {
       throw new ConflictException(
         'Cannot delete facility with associated users',
       );

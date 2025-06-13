@@ -4,15 +4,16 @@ services:
   test:
     build:
       context: .
-      dockerfile: Dockerfile
-      target: development
+      dockerfile: Dockerfile.ci
     environment:
       - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/test_db
       - NODE_ENV=test
     depends_on:
       postgres:
         condition: service_healthy
-    command: npm run test:cov
+    command: >
+      sh -c "npx prisma migrate deploy &&
+             npm run test:cov"
 
   postgres:
     image: postgres:15-alpine

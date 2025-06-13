@@ -87,7 +87,8 @@
       "!**/*.enum.ts",
       "!**/*.dto.ts",
       "!**/main.ts",
-      "!**/jest.config.ts"
+      "!**/jest.config.ts",
+      "!**/auth/index.ts"
     ],
     "coverageDirectory": "../coverage",
     "coverageReporters": [

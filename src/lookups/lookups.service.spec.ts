@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { LookupsService } from './lookups.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { PrismaModule } from '../prisma/prisma.module';
+import { faker } from '@faker-js/faker';
 
 describe('LookupsService', () => {
   let service: LookupsService;
@@ -14,12 +15,7 @@ describe('LookupsService', () => {
     }).compile();
 
     service = module.get<LookupsService>(LookupsService);
-    prismaService = module.get<PrismaService>(PrismaService);
-
-    // Clean up the database before each test
-    await prismaService.passwordReset.deleteMany();
-    await prismaService.user.deleteMany();
-    await prismaService.facility.deleteMany();
+    prismaService = module.get<PrismaService>(PrismaService); 
   });
 
   afterAll(async () => {
@@ -36,18 +32,18 @@ describe('LookupsService', () => {
       const facilities = await Promise.all([
         prismaService.facility.create({
           data: {
-            name: 'Test Facility 1',
-            code: 'TF001',
-            type: 'Hospital',
-            province: 'Test Province 1',
+            name: faker.company.name(),
+            code: faker.string.alphanumeric(6).toUpperCase(),
+            type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+            province: faker.location.state(),
           },
         }),
         prismaService.facility.create({
           data: {
-            name: 'Test Facility 2',
-            code: 'TF002',
-            type: 'Clinic',
-            province: 'Test Province 2',
+            name: faker.company.name(),
+            code: faker.string.alphanumeric(6).toUpperCase(),
+            type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+            province: faker.location.state(),
           },
         }),
       ]);
