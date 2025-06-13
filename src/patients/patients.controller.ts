@@ -1,17 +1,18 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Request } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Request, Query } from '@nestjs/common';
 import { PatientsService } from './patients.service';
 import { CreatePatientDto } from './dto/create-patient.dto';
 import { UpdatePatientDto } from './dto/update-patient.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { FindAllPatientsDto } from './dto/find-all-patients.dto';
 
 @ApiTags('patients')
-@Controller('v1/patients/register/basic')
+@Controller('v1/patients')
 @UseGuards(JwtAuthGuard)
 export class PatientsController {
   constructor(private readonly patientsService: PatientsService) {}
 
-  @Post()
+  @Post('register/basic')
   @ApiOperation({ summary: 'Create a new patient' })
   @ApiResponse({ status: 201, description: 'Patient successfully created.' })
   create(@Body() createPatientDto: CreatePatientDto, @Request() req) {
@@ -21,8 +22,8 @@ export class PatientsController {
   @Get()
   @ApiOperation({ summary: 'Get all patients' })
   @ApiResponse({ status: 200, description: 'Return all patients.' })
-  findAll() {
-    return this.patientsService.findAll();
+  findAll(@Query() query: FindAllPatientsDto) {
+    return this.patientsService.findAll(query);
   }
 
   @Get(':id')
@@ -47,5 +48,13 @@ export class PatientsController {
   @ApiResponse({ status: 404, description: 'Patient not found.' })
   remove(@Param('id') id: string) {
     return this.patientsService.remove(id);
+  }
+
+  @Patch(':id/restore')
+  @ApiOperation({ summary: 'Restore a deleted patient' })
+  @ApiResponse({ status: 200, description: 'Patient successfully restored.' })
+  @ApiResponse({ status: 404, description: 'Patient not found.' })
+  restore(@Param('id') id: string) {
+    return this.patientsService.restore(id);
   }
 } 

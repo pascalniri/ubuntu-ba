@@ -1,0 +1,789 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { PatientsController } from './patients.controller';
+import { PatientsService } from './patients.service';
+import { PrismaService } from '../prisma/prisma.service';
+import { faker } from '@faker-js/faker';
+import { IdType, Gender, UserRole, SettlementArea, ElectricityAccess } from '@prisma/client';
+import { PrismaModule } from '../prisma/prisma.module';
+import { PatientsModule } from './patients.module';
+
+describe('PatientsController (Integration)', () => {
+  let controller: PatientsController;
+  let prisma: PrismaService;
+  let realUser: any;
+
+  beforeAll(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      imports: [PrismaModule, PatientsModule],
+      controllers: [PatientsController],
+      providers: [PatientsService, PrismaService],
+    }).compile();
+
+    controller = module.get<PatientsController>(PatientsController);
+    prisma = module.get<PrismaService>(PrismaService);
+
+    // Create a real user for testing
+    realUser = await prisma.user.create({
+      data: {
+        email: faker.internet.email(),
+        password: faker.internet.password(),
+        first_name: faker.person.firstName(),
+        last_name: faker.person.lastName(),
+        phone_number: faker.phone.number(),
+        gender: Gender.Male,
+        role: UserRole.Admin,
+        is_active: true,
+        facility: {
+          create: {
+            name: faker.company.name(),
+            code: faker.string.alphanumeric(6).toUpperCase(),
+            type: 'Hospital',
+            province: faker.location.state(),
+          }
+        }
+      },
+    });
+  });
+
+  afterAll(async () => {
+    await prisma.$disconnect();
+  });
+
+  describe('create', () => {
+    it('should create a patient with NationalId successfully', async () => {
+      const createPatientDto = {
+        idType: IdType.NationalId,
+        idNumber: faker.string.numeric(13),
+        ubuntuHealthId: `UB-${faker.string.alphanumeric(6).toUpperCase()}`,
+        firstname: faker.person.firstName(),
+        lastname: faker.person.lastName(),
+        dateOfBirth: faker.date.birthdate({ min: 0, max: 100, mode: 'age' }),
+        gender: Gender.Male,
+        nationality: 'Rwanda',
+        province: faker.location.state(),
+        district: faker.location.city(),
+        sector: faker.location.street(),
+        cell: faker.location.street(),
+        village: faker.location.street(),
+      };
+
+      const result = await controller.create(createPatientDto, { user: realUser });
+
+      expect(result).toBeDefined();
+      expect(result.id).toBeDefined();
+      expect(result.idType).toBe(IdType.NationalId);
+      expect(result.idNumber).toBe(createPatientDto.idNumber);
+      expect(result.createdBy).toBe(realUser.id);
+
+      // Verify the record exists in the database
+      const savedPatient = await prisma.patient.findUnique({
+        where: { id: result.id },
+      });
+      expect(savedPatient).not.toBeNull();
+      expect(savedPatient?.idNumber).toBe(createPatientDto.idNumber);
+    });
+
+    it('should create a patient with Passport successfully', async () => {
+      const createPatientDto = {
+        idType: IdType.Passport,
+        passportNumber: faker.string.alphanumeric(8).toUpperCase(),
+        ubuntuHealthId: `UB-${faker.string.alphanumeric(6).toUpperCase()}`,
+        firstname: faker.person.firstName(),
+        lastname: faker.person.lastName(),
+        dateOfBirth: faker.date.birthdate({ min: 0, max: 100, mode: 'age' }),
+        gender: Gender.Female,
+        nationality: 'Uganda',
+        livingAddress: faker.location.streetAddress(),
+      };
+
+      const result = await controller.create(createPatientDto, { user: realUser });
+
+      expect(result).toBeDefined();
+      expect(result.id).toBeDefined();
+      expect(result.idType).toBe(IdType.Passport);
+      expect(result.passportNumber).toBe(createPatientDto.passportNumber);
+      expect(result.createdBy).toBe(realUser.id);
+
+      // Verify the record exists in the database
+      const savedPatient = await prisma.patient.findUnique({
+        where: { id: result.id },
+      });
+      expect(savedPatient).not.toBeNull();
+      expect(savedPatient?.passportNumber).toBe(createPatientDto.passportNumber);
+    });
+
+    it('should create a refugee patient successfully', async () => {
+      const createPatientDto = {
+        idType: IdType.RefugeeId,
+        refugeeNumber: faker.string.alphanumeric(8).toUpperCase(),
+        refugeeCamp: faker.location.city(),
+        ubuntuHealthId: `UB-${faker.string.alphanumeric(6).toUpperCase()}`,
+        firstname: faker.person.firstName(),
+        lastname: faker.person.lastName(),
+        dateOfBirth: faker.date.birthdate({ min: 0, max: 100, mode: 'age' }),
+        gender: Gender.Male,
+        nationality: 'DRC',
+        livingAddress: faker.location.streetAddress(),
+      };
+
+      const result = await controller.create(createPatientDto, { user: realUser });
+
+      expect(result).toBeDefined();
+      expect(result.id).toBeDefined();
+      expect(result.idType).toBe(IdType.RefugeeId);
+      expect(result.refugeeNumber).toBe(createPatientDto.refugeeNumber);
+      expect(result.refugeeCamp).toBe(createPatientDto.refugeeCamp);
+      expect(result.createdBy).toBe(realUser.id);
+
+      // Verify the record exists in the database
+      const savedPatient = await prisma.patient.findUnique({
+        where: { id: result.id },
+      });
+      expect(savedPatient).not.toBeNull();
+      expect(savedPatient?.refugeeNumber).toBe(createPatientDto.refugeeNumber);
+    });
+
+    it('should create a patient with ApplicationNumber for under 16', async () => {
+      const createPatientDto = {
+        idType: IdType.ApplicationNumber,
+        applicationNumber: faker.string.alphanumeric(8).toUpperCase(),
+        ubuntuHealthId: `UB-${faker.string.alphanumeric(6).toUpperCase()}`,
+        firstname: faker.person.firstName(),
+        lastname: faker.person.lastName(),
+        dateOfBirth: faker.date.birthdate({ min: 0, max: 15, mode: 'age' }),
+        gender: Gender.Female,
+        nationality: 'Rwanda',
+        province: faker.location.state(),
+        district: faker.location.city(),
+        sector: faker.location.street(),
+        cell: faker.location.street(),
+        village: faker.location.street(),
+      };
+
+      const result = await controller.create(createPatientDto, { user: realUser });
+
+      expect(result).toBeDefined();
+      expect(result.id).toBeDefined();
+      expect(result.idType).toBe(IdType.ApplicationNumber);
+      expect(result.applicationNumber).toBe(createPatientDto.applicationNumber);
+      expect(result.createdBy).toBe(realUser.id);
+
+      // Verify the record exists in the database
+      const savedPatient = await prisma.patient.findUnique({
+        where: { id: result.id },
+      });
+      expect(savedPatient).not.toBeNull();
+      expect(savedPatient?.applicationNumber).toBe(createPatientDto.applicationNumber);
+    });
+
+    it('should create a patient with NoDocument type', async () => {
+      const createPatientDto = {
+        idType: IdType.NoDocument,
+        ubuntuHealthId: `UB-${faker.string.alphanumeric(6).toUpperCase()}`,
+        firstname: faker.person.firstName(),
+        lastname: faker.person.lastName(),
+        dateOfBirth: faker.date.birthdate({ min: 0, max: 100, mode: 'age' }),
+        gender: Gender.Male,
+        nationality: 'Rwanda',
+        province: faker.location.state(),
+        district: faker.location.city(),
+        sector: faker.location.street(),
+        cell: faker.location.street(),
+        village: faker.location.street(),
+      };
+
+      const result = await controller.create(createPatientDto, { user: realUser });
+
+      expect(result).toBeDefined();
+      expect(result.id).toBeDefined();
+      expect(result.idType).toBe(IdType.NoDocument);
+      expect(result.createdBy).toBe(realUser.id);
+
+      // Verify the record exists in the database
+      const savedPatient = await prisma.patient.findUnique({
+        where: { id: result.id },
+      });
+      expect(savedPatient).not.toBeNull();
+      expect(savedPatient?.idType).toBe(IdType.NoDocument);
+    });
+  });
+
+  describe('update', () => {
+    let createdPatient: any;
+
+    beforeEach(async () => {
+      // Create a patient to update
+      const createPatientDto = {
+        idType: IdType.NationalId,
+        idNumber: faker.string.numeric(13),
+        ubuntuHealthId: `UB-${faker.string.alphanumeric(6).toUpperCase()}`,
+        firstname: faker.person.firstName(),
+        lastname: faker.person.lastName(),
+        dateOfBirth: faker.date.birthdate({ min: 0, max: 100, mode: 'age' }),
+        gender: Gender.Male,
+        nationality: 'Rwanda',
+        province: faker.location.state(),
+        district: faker.location.city(),
+        sector: faker.location.street(),
+        cell: faker.location.street(),
+        village: faker.location.street(),
+      };
+
+      createdPatient = await controller.create(createPatientDto, { user: realUser });
+    });
+
+    it('should update patient basic information', async () => {
+      const updatePatientDto = {
+        firstname: faker.person.firstName(),
+        lastname: faker.person.lastName(),
+        primaryPhoneNumber: faker.phone.number(),
+        emailAddress: faker.internet.email(),
+      };
+
+      const result = await controller.update(createdPatient.id, updatePatientDto);
+
+      expect(result).toBeDefined();
+      expect(result.id).toBe(createdPatient.id);
+      expect(result.firstname).toBe(updatePatientDto.firstname);
+      expect(result.lastname).toBe(updatePatientDto.lastname);
+      expect(result.primaryPhoneNumber).toBe(updatePatientDto.primaryPhoneNumber);
+      expect(result.emailAddress).toBe(updatePatientDto.emailAddress);
+
+      // Verify the record was updated in the database
+      const updatedPatient = await prisma.patient.findUnique({
+        where: { id: createdPatient.id },
+      });
+      expect(updatedPatient).not.toBeNull();
+      expect(updatedPatient?.firstname).toBe(updatePatientDto.firstname);
+      expect(updatedPatient?.lastname).toBe(updatePatientDto.lastname);
+    });
+
+    it('should update patient address information', async () => {
+      const updatePatientDto = {
+        province: faker.location.state(),
+        district: faker.location.city(),
+        sector: faker.location.street(),
+        cell: faker.location.street(),
+        village: faker.location.street(),
+        livingAddress: faker.location.streetAddress(),
+        settlementArea: SettlementArea.Urban,
+        accessToElectricity: ElectricityAccess.Yes,
+      };
+
+      const result = await controller.update(createdPatient.id, updatePatientDto);
+
+      expect(result).toBeDefined();
+      expect(result.id).toBe(createdPatient.id);
+      expect(result.province).toBe(updatePatientDto.province);
+      expect(result.district).toBe(updatePatientDto.district);
+      expect(result.sector).toBe(updatePatientDto.sector);
+      expect(result.cell).toBe(updatePatientDto.cell);
+      expect(result.village).toBe(updatePatientDto.village);
+      expect(result.livingAddress).toBe(updatePatientDto.livingAddress);
+      expect(result.settlementArea).toBe(updatePatientDto.settlementArea);
+      expect(result.accessToElectricity).toBe(updatePatientDto.accessToElectricity);
+
+      // Verify the record was updated in the database
+      const updatedPatient = await prisma.patient.findUnique({
+        where: { id: createdPatient.id },
+      });
+      expect(updatedPatient).not.toBeNull();
+      expect(updatedPatient?.province).toBe(updatePatientDto.province);
+      expect(updatedPatient?.district).toBe(updatePatientDto.district);
+    });
+
+    it('should update patient next of kin information', async () => {
+      const updatePatientDto = {
+        nextOfKinNames: faker.person.fullName(),
+        nextOfKinRelation: 'Spouse',
+        nextOfKinPhoneNumber: faker.phone.number(),
+      };
+
+      const result = await controller.update(createdPatient.id, updatePatientDto);
+
+      expect(result).toBeDefined();
+      expect(result.id).toBe(createdPatient.id);
+      expect(result.nextOfKinNames).toBe(updatePatientDto.nextOfKinNames);
+      expect(result.nextOfKinRelation).toBe(updatePatientDto.nextOfKinRelation);
+      expect(result.nextOfKinPhoneNumber).toBe(updatePatientDto.nextOfKinPhoneNumber);
+
+      // Verify the record was updated in the database
+      const updatedPatient = await prisma.patient.findUnique({
+        where: { id: createdPatient.id },
+      });
+      expect(updatedPatient).not.toBeNull();
+      expect(updatedPatient?.nextOfKinNames).toBe(updatePatientDto.nextOfKinNames);
+      expect(updatedPatient?.nextOfKinRelation).toBe(updatePatientDto.nextOfKinRelation);
+    });
+
+    it('should update patient ID information', async () => {
+      const updatePatientDto = {
+        idType: IdType.Passport,
+        passportNumber: faker.string.alphanumeric(8).toUpperCase(),
+        idNumber: undefined,
+      };
+
+      const result = await controller.update(createdPatient.id, updatePatientDto);
+
+      expect(result).toBeDefined();
+      expect(result.id).toBe(createdPatient.id);
+      expect(result.idType).toBe(IdType.Passport);
+      expect(result.passportNumber).toBe(updatePatientDto.passportNumber);
+      expect(result.idNumber).toBeNull();
+
+      // Verify the record was updated in the database
+      const updatedPatient = await prisma.patient.findUnique({
+        where: { id: createdPatient.id },
+      });
+      expect(updatedPatient).not.toBeNull();
+      expect(updatedPatient?.idType).toBe(IdType.Passport);
+      expect(updatedPatient?.passportNumber).toBe(updatePatientDto.passportNumber);
+      expect(updatedPatient?.idNumber).toBeNull();
+    });
+
+    it('should return 404 when updating non-existent patient', async () => {
+      const updatePatientDto = {
+        firstname: faker.person.firstName(),
+      };
+
+      await expect(controller.update(faker.string.uuid(), updatePatientDto))
+        .rejects
+        .toThrow('Patient not found');
+    });
+  });
+
+  describe('delete and restore', () => {
+    let createdPatient: any;
+
+    beforeEach(async () => {
+      // Create a patient to delete/restore
+      const createPatientDto = {
+        idType: IdType.NationalId,
+        idNumber: faker.string.numeric(13),
+        ubuntuHealthId: `UB-${faker.string.alphanumeric(6).toUpperCase()}`,
+        firstname: faker.person.firstName(),
+        lastname: faker.person.lastName(),
+        dateOfBirth: faker.date.birthdate({ min: 0, max: 100, mode: 'age' }),
+        gender: Gender.Male,
+        nationality: 'Rwanda',
+        province: faker.location.state(),
+        district: faker.location.city(),
+        sector: faker.location.street(),
+        cell: faker.location.street(),
+        village: faker.location.street(),
+      };
+
+      createdPatient = await controller.create(createPatientDto, { user: realUser });
+    });
+
+    it('should soft delete a patient', async () => {
+      const result = await controller.remove(createdPatient.id);
+
+      expect(result).toBeDefined();
+      expect(result.id).toBe(createdPatient.id);
+      expect(result.deletedAt).not.toBeNull();
+
+      // Verify the record is soft deleted in the database
+      const deletedPatient = await prisma.patient.findUnique({
+        where: { id: createdPatient.id },
+      });
+      expect(deletedPatient).not.toBeNull();
+      expect(deletedPatient?.deletedAt).not.toBeNull();
+
+      // Verify the patient is not found by findOne
+      await expect(controller.findOne(createdPatient.id))
+        .rejects
+        .toThrow('Patient not found');
+    });
+
+    it('should restore a deleted patient', async () => {
+      // First delete the patient
+      await controller.remove(createdPatient.id);
+
+      // Then restore it
+      const result = await controller.restore(createdPatient.id);
+
+      expect(result).toBeDefined();
+      expect(result.id).toBe(createdPatient.id);
+      expect(result.deletedAt).toBeNull();
+
+      // Verify the record is restored in the database
+      const restoredPatient = await prisma.patient.findUnique({
+        where: { id: createdPatient.id },
+      });
+      expect(restoredPatient).not.toBeNull();
+      expect(restoredPatient?.deletedAt).toBeNull();
+
+      // Verify the patient can be found by findOne
+      const foundPatient = await controller.findOne(createdPatient.id);
+      expect(foundPatient).toBeDefined();
+      expect(foundPatient.id).toBe(createdPatient.id);
+    });
+
+    it('should return 404 when deleting non-existent patient', async () => {
+      await expect(controller.remove(faker.string.uuid()))
+        .rejects
+        .toThrow('Patient not found');
+    });
+
+    it('should return 404 when restoring non-existent patient', async () => {
+      await expect(controller.restore(faker.string.uuid()))
+        .rejects
+        .toThrow('Patient not found or not deleted');
+    });
+
+    it('should return 404 when restoring non-deleted patient', async () => {
+      await expect(controller.restore(createdPatient.id))
+        .rejects
+        .toThrow('Patient not found or not deleted');
+    });
+  });
+
+  describe('findOne', () => {
+    let createdPatient: any;
+
+    beforeEach(async () => {
+      // Create a patient to find
+      const createPatientDto = {
+        idType: IdType.NationalId,
+        idNumber: faker.string.numeric(13),
+        ubuntuHealthId: `UB-${faker.string.alphanumeric(6).toUpperCase()}`,
+        firstname: faker.person.firstName(),
+        lastname: faker.person.lastName(),
+        dateOfBirth: faker.date.birthdate({ min: 0, max: 100, mode: 'age' }),
+        gender: Gender.Male,
+        nationality: 'Rwanda',
+        province: faker.location.state(),
+        district: faker.location.city(),
+        sector: faker.location.street(),
+        cell: faker.location.street(),
+        village: faker.location.street(),
+      };
+
+      createdPatient = await controller.create(createPatientDto, { user: realUser });
+    });
+
+    it('should find a patient by id', async () => {
+      const result = await controller.findOne(createdPatient.id);
+
+      expect(result).toBeDefined();
+      expect(result.id).toBe(createdPatient.id);
+      expect(result.firstname).toBe(createdPatient.firstname);
+      expect(result.lastname).toBe(createdPatient.lastname);
+      expect(result.idType).toBe(createdPatient.idType);
+      expect(result.idNumber).toBe(createdPatient.idNumber);
+      expect(result.createdBy).toBe(realUser.id);
+      expect(result.deletedAt).toBeNull();
+    });
+
+    it('should return 404 when patient is not found', async () => {
+      await expect(controller.findOne(faker.string.uuid()))
+        .rejects
+        .toThrow('Patient not found');
+    });
+
+    it('should return 404 when patient is soft deleted', async () => {
+      // First delete the patient
+      await controller.remove(createdPatient.id);
+
+      // Then try to find it
+      await expect(controller.findOne(createdPatient.id))
+        .rejects
+        .toThrow('Patient not found');
+    });
+
+    it('should find a restored patient', async () => {
+      // First delete the patient
+      await controller.remove(createdPatient.id);
+
+      // Then restore it
+      await controller.restore(createdPatient.id);
+
+      // Then find it
+      const result = await controller.findOne(createdPatient.id);
+
+      expect(result).toBeDefined();
+      expect(result.id).toBe(createdPatient.id);
+      expect(result.firstname).toBe(createdPatient.firstname);
+      expect(result.lastname).toBe(createdPatient.lastname);
+      expect(result.deletedAt).toBeNull();
+    });
+  });
+
+  describe('findAll', () => {
+    beforeEach(async () => {
+      // Create multiple patients with different characteristics
+      const patients = [
+        {
+          firstname: 'John',
+          lastname: 'Doe',
+          ubuntuHealthId: `UB-${faker.string.alphanumeric(6).toUpperCase()}`,
+          idType: IdType.NationalId,
+          idNumber: faker.string.numeric(13),
+          gender: Gender.Male,
+          nationality: 'Kenya',
+          dateOfBirth: faker.date.birthdate({ min: 0, max: 100, mode: 'age' }),
+          primaryPhoneNumber: faker.phone.number(),
+          emailAddress: faker.internet.email(),
+          livingAddress: faker.location.streetAddress()
+        },
+        {
+          firstname: 'Jane',
+          lastname: 'Doe',
+          ubuntuHealthId: `UB-${faker.string.alphanumeric(6).toUpperCase()}`,
+          idType: IdType.Passport,
+          passportNumber: faker.string.alphanumeric(8).toUpperCase(),
+          gender: Gender.Female,
+          nationality: 'Uganda',
+          dateOfBirth: faker.date.birthdate({ min: 0, max: 100, mode: 'age' }),
+          primaryPhoneNumber: faker.phone.number(),
+          emailAddress: faker.internet.email(),
+          livingAddress: faker.location.streetAddress()
+        },
+        {
+          firstname: 'Jack',
+          lastname: 'Doe',
+          ubuntuHealthId: `UB-${faker.string.alphanumeric(6).toUpperCase()}`,
+          idType: IdType.RefugeeId,
+          refugeeNumber: faker.string.alphanumeric(8).toUpperCase(),
+          gender: Gender.Male,
+          nationality: 'DRC',
+          dateOfBirth: faker.date.birthdate({ min: 0, max: 100, mode: 'age' }),
+          primaryPhoneNumber: faker.phone.number(),
+          emailAddress: faker.internet.email(),
+          livingAddress: faker.location.streetAddress()
+        },
+      ];
+
+      for (const patient of patients) {
+        await controller.create(patient, { user: realUser });
+      }
+    });
+
+    it('should return paginated results with default values', async () => {
+      const result = await controller.findAll({});
+
+      expect(result.data).toBeDefined();
+      expect(result.meta).toBeDefined();
+      expect(result.meta.total).toBeGreaterThanOrEqual(3);
+      expect(result.meta.page).toBe(1);
+      expect(result.meta.limit).toBe(10);
+      expect(result.meta.totalPages).toBe(Math.ceil(result.meta.total / result.meta.limit));
+      expect(result.data.length).toBeGreaterThanOrEqual(3);
+    });
+
+    it('should filter by search term across multiple fields', async () => {
+      // Search by firstname
+      const result1 = await controller.findAll({ search: 'John' });
+      expect(result1.data[0].firstname).toBe('John');
+
+      // Search by lastname
+      const result2 = await controller.findAll({ search: 'Doe' });
+      expect(result2.data.length).toBeGreaterThanOrEqual(3);
+
+      // Search by ubuntuHealthId
+      const result3 = await controller.findAll({ search: 'UB-' });
+      expect(result3.data.length).toBeGreaterThanOrEqual(3);
+
+      // Search by idNumber if it exists
+      const patient = result1.data[0];
+      if (patient.idNumber) {
+        const result4 = await controller.findAll({ search: patient.idNumber });
+        expect(result4.data[0].idNumber).toBe(patient.idNumber);
+      }
+    });
+
+    it('should perform case-insensitive search', async () => {
+      // Search with lowercase
+      const result1 = await controller.findAll({ search: 'john' });
+      expect(result1.data[0].firstname).toBe('John');
+
+      // Search with uppercase
+      const result2 = await controller.findAll({ search: 'JOHN' });
+      expect(result2.data[0].firstname).toBe('John');
+
+      // Search with mixed case
+      const result3 = await controller.findAll({ search: 'JoHn' });
+      expect(result3.data[0].firstname).toBe('John');
+    });
+
+    it('should filter by specific fields with case-insensitive mode', async () => {
+      // Filter by firstname
+      const result1 = await controller.findAll({ firstname: 'jane' });
+      expect(result1.data[0].firstname).toBe('Jane');
+
+      // Filter by lastname
+      const result2 = await controller.findAll({ lastname: 'doe' });
+      expect(result2.data.length).toBeGreaterThanOrEqual(3);
+
+      // Filter by ubuntuHealthId
+      const result3 = await controller.findAll({ ubuntuHealthId: 'UB-' });
+      expect(result3.data.length).toBeGreaterThanOrEqual(3);
+
+      // Filter by nationality
+      const result4 = await controller.findAll({ nationality: 'kenya' });
+      expect(result4.data[0].nationality).toBe('Kenya');
+    });
+
+    it('should handle pagination correctly', async () => {
+      const page = 1;
+      const limit = 2;
+      const result = await controller.findAll({
+        page,
+        limit,
+      });
+
+      expect(result.data.length).toBe(2);
+      expect(result.meta.total).toBeGreaterThanOrEqual(3);
+      expect(result.meta.page).toBe(page);
+      expect(result.meta.limit).toBe(limit);
+      expect(result.meta.totalPages).toBe(Math.ceil(result.meta.total / limit));
+    });
+
+    it('should return empty results when no matches found', async () => {
+      const result = await controller.findAll({
+        search: 'NonExistentPatient',
+      });
+
+      expect(result.data.length).toBe(0);
+      expect(result.meta.total).toBe(0);
+      expect(result.meta.page).toBe(1);
+      expect(result.meta.limit).toBe(10);
+      expect(result.meta.totalPages).toBe(0);
+    });
+
+    it('should exclude soft deleted patients', async () => {
+      // Get all patients
+      const allPatients = await controller.findAll({});
+      const patientToDelete = allPatients.data[0];
+
+      // Delete a patient
+      await controller.remove(patientToDelete.id);
+
+      // Get patients again
+      const result = await controller.findAll({});
+
+      expect(result.data.length).toBeGreaterThanOrEqual(2);
+      expect(result.meta.total).toBeGreaterThanOrEqual(2);
+      expect(result.data.find(p => p.id === patientToDelete.id)).toBeUndefined();
+    });
+
+    it('should include restored patients', async () => {
+      // Get all patients
+      const allPatients = await controller.findAll({});
+      const patientToDelete = allPatients.data[0];
+
+      // Delete and restore a patient
+      await controller.remove(patientToDelete.id);
+      await controller.restore(patientToDelete.id);
+
+      // Get patients again
+      const result = await controller.findAll({});
+
+      expect(result.data.length).toBeGreaterThanOrEqual(3);
+      expect(result.meta.total).toBeGreaterThanOrEqual(3);
+      expect(result.data.find(p => p.id === patientToDelete.id)).toBeDefined();
+    });
+
+    it('should filter by ID type and number fields', async () => {
+      // Get all patients first to have their IDs
+      const allPatients = await controller.findAll({});
+      
+      // Find a patient with NationalId
+      const nationalIdPatient = allPatients.data.find(p => p.idType === IdType.NationalId);
+      if (nationalIdPatient?.idNumber) {
+        const result1 = await controller.findAll({ 
+          idType: IdType.NationalId,
+          idNumber: nationalIdPatient.idNumber
+        });
+        expect(result1.data[0].idType).toBe(IdType.NationalId);
+        expect(result1.data[0].idNumber).toBe(nationalIdPatient.idNumber);
+      }
+
+      // Find a patient with Passport
+      const passportPatient = allPatients.data.find(p => p.idType === IdType.Passport);
+      if (passportPatient?.passportNumber) {
+        const result2 = await controller.findAll({ 
+          idType: IdType.Passport,
+          passportNumber: passportPatient.passportNumber
+        });
+        expect(result2.data[0].idType).toBe(IdType.Passport);
+        expect(result2.data[0].passportNumber).toBe(passportPatient.passportNumber);
+      }
+
+      // Find a patient with RefugeeId
+      const refugeePatient = allPatients.data.find(p => p.idType === IdType.RefugeeId);
+      if (refugeePatient?.refugeeNumber) {
+        const result3 = await controller.findAll({ 
+          idType: IdType.RefugeeId,
+          refugeeNumber: refugeePatient.refugeeNumber
+        });
+        expect(result3.data[0].idType).toBe(IdType.RefugeeId);
+        expect(result3.data[0].refugeeNumber).toBe(refugeePatient.refugeeNumber);
+      }
+    });
+
+    it('should filter by gender', async () => {
+      // Filter by male gender
+      const maleResult = await controller.findAll({ gender: Gender.Male });
+      expect(maleResult.data.every(p => p.gender === Gender.Male)).toBe(true);
+
+      // Filter by female gender
+      const femaleResult = await controller.findAll({ gender: Gender.Female });
+      expect(femaleResult.data.every(p => p.gender === Gender.Female)).toBe(true);
+    });
+
+    it('should handle case-insensitive ID number searches', async () => {
+      // Get all patients first to have their IDs
+      const allPatients = await controller.findAll({});
+      
+      // Find a patient with NationalId
+      const nationalIdPatient = allPatients.data.find(p => p.idType === IdType.NationalId);
+      if (nationalIdPatient?.idNumber) {
+        // Test with lowercase
+        const result1 = await controller.findAll({ 
+          idNumber: nationalIdPatient.idNumber.toLowerCase()
+        });
+        expect(result1.data[0].idNumber).toBe(nationalIdPatient.idNumber);
+
+        // Test with uppercase
+        const result2 = await controller.findAll({ 
+          idNumber: nationalIdPatient.idNumber.toUpperCase()
+        });
+        expect(result2.data[0].idNumber).toBe(nationalIdPatient.idNumber);
+      }
+
+      // Find a patient with Passport
+      const passportPatient = allPatients.data.find(p => p.idType === IdType.Passport);
+      if (passportPatient?.passportNumber) {
+        // Test with lowercase
+        const result3 = await controller.findAll({ 
+          passportNumber: passportPatient.passportNumber.toLowerCase()
+        });
+        expect(result3.data[0].passportNumber).toBe(passportPatient.passportNumber);
+
+        // Test with uppercase
+        const result4 = await controller.findAll({ 
+          passportNumber: passportPatient.passportNumber.toUpperCase()
+        });
+        expect(result4.data[0].passportNumber).toBe(passportPatient.passportNumber);
+      }
+
+      // Find a patient with RefugeeId
+      const refugeePatient = allPatients.data.find(p => p.idType === IdType.RefugeeId);
+      if (refugeePatient?.refugeeNumber) {
+        // Test with lowercase
+        const result5 = await controller.findAll({ 
+          refugeeNumber: refugeePatient.refugeeNumber.toLowerCase()
+        });
+        expect(result5.data[0].refugeeNumber).toBe(refugeePatient.refugeeNumber);
+
+        // Test with uppercase
+        const result6 = await controller.findAll({ 
+          refugeeNumber: refugeePatient.refugeeNumber.toUpperCase()
+        });
+        expect(result6.data[0].refugeeNumber).toBe(refugeePatient.refugeeNumber);
+      }
+    });
+  });
+}); 
