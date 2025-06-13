@@ -3,10 +3,11 @@ import { PatientsService } from './patients.service';
 import { CreatePatientDto } from './dto/create-patient.dto';
 import { UpdatePatientDto } from './dto/update-patient.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { FindAllPatientsDto } from './dto/find-all-patients.dto';
 
-@ApiTags('patients')
+@ApiTags('Patients Management')
+@ApiBearerAuth()
 @Controller('v1/patients')
 @UseGuards(JwtAuthGuard)
 export class PatientsController {
