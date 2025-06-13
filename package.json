@@ -87,7 +87,8 @@
       "!**/*.enum.ts",
       "!**/*.dto.ts",
       "!**/main.ts",
-      "!**/jest.config.ts"
+      "!**/jest.config.ts",
+      "!**/auth/index.ts"
     ],
     "coverageDirectory": "../coverage",
     "coverageReporters": [
@@ -97,10 +98,10 @@
     ],
     "coverageThreshold": {
       "global": {
-        "branches": 85,
+        "branches": 100,
         "functions": 100,
-        "lines": 95,
-        "statements": 95
+        "lines": 100,
+        "statements": 100
       }
     },
     "testEnvironment": "node"

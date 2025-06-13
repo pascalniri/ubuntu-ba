@@ -3,7 +3,6 @@ import * as countryData from 'country-data';
 import { CountryDto } from './dto/country.dto';
 import { RoleDto } from './dto/role.dto';
 import { ROLES } from './constants/roles.constants';
-import { FACILITIES } from './constants/facilities.constants';
 import { FacilityDto } from './dto/facility.dto';
 import { PrismaService } from '../prisma/prisma.service';
 

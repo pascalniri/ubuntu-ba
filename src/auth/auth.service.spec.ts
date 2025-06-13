@@ -249,6 +249,158 @@ describe('AuthService', () => {
       const result = await service.getUsers(2, 1, users[0]);
       expect(typeof result).toBe('object');
     });
+
+    it('should handle string pagination parameters', async () => {
+      const facility = await prismaService.facility.create({
+        data: {
+          name: faker.company.name(),
+          code: faker.string.alphanumeric(6).toUpperCase(),
+          type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+          province: faker.location.state(),
+        },
+      });
+
+      const newUsers = Array(15).fill(null).map(() => ({
+        id: faker.string.uuid(),
+        email: faker.internet.email(),
+        first_name: faker.person.firstName(),
+        last_name: faker.person.lastName(),
+        password: faker.internet.password(),
+        phone_number: faker.phone.number(),
+        gender: faker.helpers.arrayElement(['Male', 'Female', 'Other']),
+        role: faker.helpers.arrayElement(Object.values(UserRole)),
+        facility_id: facility.id,
+        is_active: true,
+        is_superuser: false,
+        deletedAt: null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      }));
+      
+      await prismaService.user.createMany({
+        data: newUsers,
+      });
+      const result = await service.getUsers('2', '5', { role: UserRole.Admin });
+      expect(result).toBeDefined();
+      expect(result.data).toHaveLength(5);
+    });
+
+    it('should handle number pagination parameters', async () => {
+      const facility = await prismaService.facility.create({
+        data: {
+          name: faker.company.name(),
+          code: faker.string.alphanumeric(6).toUpperCase(),
+          type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+          province: faker.location.state(),
+        },
+      });
+
+      const newUsers = Array(15).fill(null).map(() => ({
+        id: faker.string.uuid(),
+        email: faker.internet.email(),
+        first_name: faker.person.firstName(),
+        last_name: faker.person.lastName(),
+        password: faker.internet.password(),
+        phone_number: faker.phone.number(),
+        gender: faker.helpers.arrayElement(['Male', 'Female', 'Other']),
+        role: faker.helpers.arrayElement(Object.values(UserRole)),
+        facility_id: facility.id,
+        is_active: true,
+        is_superuser: false,
+        deletedAt: null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      }));
+      
+      await prismaService.user.createMany({
+        data: newUsers,
+      });
+
+      const result = await service.getUsers(2, 5, { role: UserRole.Admin });
+
+      expect(result).toBeDefined();
+      expect(result.data).toHaveLength(5);
+      expect(result.meta.page).toBe(2);
+      expect(result.meta.limit).toBe(5);
+    });
+
+    it('should handle mixed pagination parameters', async () => {
+      const facility = await prismaService.facility.create({
+        data: {
+          name: faker.company.name(),
+          code: faker.string.alphanumeric(6).toUpperCase(),
+          type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+          province: faker.location.state(),
+        },
+      });
+      
+      const newUsers = Array(15).fill(null).map(() => ({
+        id: faker.string.uuid(),
+        email: faker.internet.email(),
+        first_name: faker.person.firstName(),
+        last_name: faker.person.lastName(),
+        password: faker.internet.password(),
+        phone_number: faker.phone.number(),
+        gender: faker.helpers.arrayElement(['Male', 'Female', 'Other']),
+        role: faker.helpers.arrayElement(Object.values(UserRole)),
+        facility_id: facility.id,
+        is_active: true,
+        is_superuser: false,
+        deletedAt: null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      }));
+      
+      await prismaService.user.createMany({
+        data: newUsers,
+      });
+
+      const result = await service.getUsers('2', 5, { role: UserRole.Admin });
+
+      expect(result).toBeDefined();
+      expect(result.data).toHaveLength(5);
+      expect(result.meta.page).toBe(2);
+      expect(result.meta.limit).toBe(5);
+    });
+
+    it('should use default pagination values when not provided', async () => {
+      const facility = await prismaService.facility.create({
+        data: {
+          name: faker.company.name(),
+          code: faker.string.alphanumeric(6).toUpperCase(),
+          type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+          province: faker.location.state(),
+        },
+      });
+  
+      const newUsers = Array(15).fill(null).map(() => ({
+        id: faker.string.uuid(),
+        email: faker.internet.email(),
+        first_name: faker.person.firstName(),
+        last_name: faker.person.lastName(),
+        password: faker.internet.password(),
+        phone_number: faker.phone.number(),
+        gender: faker.helpers.arrayElement(['Male', 'Female', 'Other']),
+        role: faker.helpers.arrayElement(Object.values(UserRole)),
+        facility_id: facility.id,
+        is_active: true,
+        is_superuser: false,
+        deletedAt: null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      }));
+      
+      await prismaService.user.createMany({
+        data: newUsers,
+      });
+
+      const result = await service.getUsers(undefined, undefined, { role: UserRole.Admin });
+
+      expect(result).toBeDefined();
+      expect(result.data).toHaveLength(10); // Default limit is 10
+      expect(result.meta.page).toBe(1); // Default page is 1
+      expect(result.meta.limit).toBe(10); // Default limit is 10
+    });
   });
 
   describe('requestPasswordReset', () => {
