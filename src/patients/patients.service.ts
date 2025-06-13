@@ -8,11 +8,16 @@ import { FindAllPatientsDto } from './dto/find-all-patients.dto';
 export class PatientsService {
   constructor(private prisma: PrismaService) {}
 
-  async create(createPatientDto: CreatePatientDto, userId: string) {
+  async create(createPatientDto: CreatePatientDto, user: any) {
+    const { sub: userId } = user;
     return this.prisma.patient.create({
       data: {
         ...createPatientDto,
-        createdBy: userId,
+        createdByUser: {
+          connect: {
+            id: userId
+          }
+        }
       },
     });
   }
@@ -70,7 +75,7 @@ export class PatientsService {
     const patients = await this.prisma.patient.findMany({
       where,
       skip,
-      take: limit,
+      take: Number(limit),
       orderBy: { createdAt: 'desc' },
     });
 

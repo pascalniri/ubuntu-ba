@@ -17,7 +17,7 @@ export class PatientsController {
   @ApiOperation({ summary: 'Create a new patient' })
   @ApiResponse({ status: 201, description: 'Patient successfully created.' })
   create(@Body() createPatientDto: CreatePatientDto, @Request() req) {
-    return this.patientsService.create(createPatientDto, req.user.id);
+    return this.patientsService.create(createPatientDto, req.user);
   }
 
   @Get()
