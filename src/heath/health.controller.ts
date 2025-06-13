@@ -1,16 +1,16 @@
 import { Controller, Get } from '@nestjs/common';
 
-@Controller('ping')
-export class PingController {
+@Controller('health')
+export class HealthController {
   private readonly startTime = Date.now();
 
   @Get()
-  ping() {
+  health() {
     const uptime = process.uptime();
     const uptimeFormatted = this.formatUptime(uptime);
 
     return {
-      status: 'ok',
+      status: 'healthy',
       timestamp: new Date().toISOString(),
       uptime: uptimeFormatted,
     };
