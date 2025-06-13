@@ -10,6 +10,7 @@ export enum Gender {
   Male = 'Male',
   Female = 'Female',
   Other = 'Other',
+  PreferNotToSay = 'PreferNotToSay',
 }
 
 export enum UserRole {
