@@ -21,7 +21,7 @@ import { UpdateFacilityDto } from './dto/update-facility.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { isAdmin } from '../auth/helpers/role.helper';
 
-@ApiTags('Facilities')
+@ApiTags('Facilities Management')
 @ApiBearerAuth()
 @Controller('v1/facilities')
 @UseGuards(JwtAuthGuard)

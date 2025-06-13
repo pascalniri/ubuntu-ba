@@ -47,10 +47,6 @@ describe('AuthService', () => {
     service = module.get<AuthService>(AuthService);
     prismaService = module.get<PrismaService>(PrismaService);
     jwtService = module.get<JwtService>(JwtService);
-
-    // Clean up the database before each test
-    await prismaService.passwordReset.deleteMany();
-    await prismaService.user.deleteMany();
   });
 
   afterAll(async () => {

@@ -23,7 +23,7 @@ cp .env.example .env
 
 3. Start the development environment:
 ```bash
-docker-compose -f docker-compose.dev.yml up --build
+docker compose -f docker-compose.dev.yml up --build
 ```
 
 This will:
@@ -53,7 +53,7 @@ The development database is accessible at:
 To run database migrations:
 ```bash
 # Inside the container
-docker-compose -f docker-compose.dev.yml exec api npx prisma migrate dev
+docker compose -f docker-compose.dev.yml exec api npx prisma migrate dev
 
 # Or locally (if you have prisma installed)
 npx prisma migrate dev
@@ -63,7 +63,7 @@ npx prisma migrate dev
 
 To run tests in a containerized environment:
 ```bash
-docker-compose -f docker-compose.test.yml up --build
+docker compose -f docker-compose.test.yml up --build --exit-code-from test
 ```
 
 ## Available Scripts

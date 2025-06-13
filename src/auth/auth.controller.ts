@@ -25,7 +25,7 @@ import {
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { isAdmin } from './helpers/role.helper';
 
-@ApiTags('Auth')
+@ApiTags('Authentication & User Management')
 @ApiBearerAuth()
 @Controller('v1/auth')
 export class AuthController {
