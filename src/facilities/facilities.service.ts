@@ -20,7 +20,7 @@ export class FacilitiesService {
     });
 
     if (existingFacility) {
-      if (existingFacility.deletedAt) {
+      if (existingFacility.deleted_at) {
         throw new ConflictException(
           `A facility with code ${createFacilityDto.code} was previously deleted. Please use a different code or restore the existing facility.`,
         );
@@ -38,7 +38,7 @@ export class FacilitiesService {
   async findAll() {
     return this.prisma.facility.findMany({
       where: {
-        deletedAt: null,
+        deleted_at: null,
       },
       orderBy: {
         name: 'asc',
@@ -50,7 +50,7 @@ export class FacilitiesService {
     const facility = await this.prisma.facility.findFirst({
       where: {
         id,
-        deletedAt: null,
+        deleted_at: null,
       },
     });
 
@@ -73,7 +73,7 @@ export class FacilitiesService {
       });
 
       if (existingFacility) {
-        if (existingFacility.deletedAt) {
+        if (existingFacility.deleted_at) {
           throw new ConflictException(
             `A facility with code ${updateFacilityDto.code} was previously deleted. Please use a different code or restore the existing facility.`,
           );
@@ -96,7 +96,7 @@ export class FacilitiesService {
     const facilityWithUsers = await this.prisma.facility.findFirst({
       where: {
         id,
-        deletedAt: null,
+        deleted_at: null,
       },
       include: {
         users: true,
@@ -112,7 +112,7 @@ export class FacilitiesService {
     return this.prisma.facility.update({
       where: { id },
       data: {
-        deletedAt: new Date(),
+        deleted_at: new Date(),
       },
     });
   }
@@ -121,7 +121,7 @@ export class FacilitiesService {
     const facility = await this.prisma.facility.findFirst({
       where: {
         id,
-        deletedAt: { not: null },
+        deleted_at: { not: null },
       },
     });
 
@@ -132,7 +132,7 @@ export class FacilitiesService {
     return this.prisma.facility.update({
       where: { id },
       data: {
-        deletedAt: null,
+        deleted_at: null,
       },
     });
   }

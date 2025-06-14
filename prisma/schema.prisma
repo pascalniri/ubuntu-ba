@@ -59,15 +59,23 @@ enum ElectricityAccess {
   No
 }
 
+enum VisitType {
+  OPD
+  IPD
+  Emergency
+  FollowUp
+  Other
+}
+
 model Facility {
   id        String   @id @default(uuid())
   name      String
   code      String   @unique
   type      String
   province  String
-  deletedAt DateTime?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  deleted_at DateTime?
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now()) @updatedAt
   users     User[]
 }
 
@@ -83,12 +91,13 @@ model User {
   role           UserRole
   is_active      Boolean   @default(true)
   is_superuser   Boolean   @default(false)
-  deletedAt      DateTime?
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
+  deleted_at     DateTime?
+  created_at     DateTime  @default(now())
+  updated_at     DateTime  @default(now()) @updatedAt
   facility       Facility  @relation(fields: [facility_id], references: [id])
   passwordResets PasswordReset[]
   patients       Patient[]
+  patientVisits  PatientVisit[]
 }
 
 model PasswordReset {
@@ -96,18 +105,18 @@ model PasswordReset {
   token     String   @unique
   userId    String
   user      User     @relation(fields: [userId], references: [id])
-  expiresAt DateTime
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  expires_at DateTime
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now()) @updatedAt
 }
 
 model Patient {
   id                   String         @id @default(uuid())
   idType               IdType?
-  idNumber             String?
-  passportNumber       String?
-  applicationNumber    String?
-  refugeeNumber        String?
+  idNumber             String?        @unique(map: "patient_id_number_unique")
+  passportNumber       String?        @unique(map: "patient_passport_number_unique")
+  applicationNumber    String?        @unique(map: "patient_application_number_unique")
+  refugeeNumber        String?        @unique(map: "patient_refugee_number_unique")
   refugeeCamp          String?
   ubuntuHealthId       String?        @unique
   firstname            String
@@ -140,7 +149,26 @@ model Patient {
   hivStatus            HIVStatus?
   createdBy            String
   createdByUser        User           @relation(fields: [createdBy], references: [id])
-  deletedAt            DateTime?
-  createdAt            DateTime       @default(now())
-  updatedAt            DateTime       @updatedAt
+  deleted_at           DateTime?
+  created_at           DateTime       @default(now())
+  updated_at           DateTime       @default(now()) @updatedAt
+  visits               PatientVisit[]
+}
+
+model PatientVisit {
+  id                  String    @id @default(uuid())
+  visit_type          VisitType
+  visit_date          DateTime  @default(now())
+  next_follow_up_date DateTime?
+  notes               String?
+  attending_user_id   String
+  visit_sequence_id   Int
+  patient_id          String
+  created_at          DateTime  @default(now())
+  updated_at          DateTime  @default(now()) @updatedAt
+  deleted_at          DateTime?
+  
+  // Relations
+  patient             Patient   @relation(fields: [patient_id], references: [id])
+  attending_user      User      @relation(fields: [attending_user_id], references: [id])
 }

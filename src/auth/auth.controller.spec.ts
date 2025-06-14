@@ -322,7 +322,7 @@ describe('AuthController', () => {
         data: {
           userId: testUser.id,
           token: faker.string.alphanumeric(32),
-          expiresAt: new Date(Date.now() - 3600000), // 1 hour ago
+          expires_at: new Date(Date.now() - 3600000), // 1 hour ago
         },
       });
 
@@ -368,13 +368,13 @@ describe('AuthController', () => {
       );
 
       expect(result).toBeDefined();
-      expect(result.deletedAt).not.toBeNull();
+      expect(result.deleted_at).not.toBeNull();
 
       // Verify the user is soft deleted in the database
       const deletedUser = await prismaService.user.findUnique({
         where: { id: userToDelete.id },
       });
-      expect(deletedUser?.deletedAt).not.toBeNull();
+      expect(deletedUser?.deleted_at).not.toBeNull();
     });
 
     it('should throw error when non-admin user tries to soft delete', async () => {
@@ -451,7 +451,7 @@ describe('AuthController', () => {
           role: 'Doctor',
           is_active: false,
           is_superuser: false,
-          deletedAt: new Date(),
+          deleted_at: new Date(),
           facility: {
             create: {
               name: faker.company.name(),
@@ -469,14 +469,14 @@ describe('AuthController', () => {
       );
 
       expect(result).toBeDefined();
-      expect(result.deletedAt).toBeNull();
+      expect(result.deleted_at).toBeNull();
       expect(result.is_active).toBe(true);
 
       // Verify the user is restored in the database
       const restoredUser = await prismaService.user.findUnique({
         where: { id: userToRestore.id },
       });
-      expect(restoredUser?.deletedAt).toBeNull();
+      expect(restoredUser?.deleted_at).toBeNull();
       expect(restoredUser?.is_active).toBe(true);
     });
 
@@ -516,7 +516,7 @@ describe('AuthController', () => {
           role: 'Doctor',
           is_active: false,
           is_superuser: false,
-          deletedAt: new Date(),
+          deleted_at: new Date(),
           facility: {
             create: {
               name: faker.company.name(),
