@@ -1,20 +1,53 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreatePatientDto } from './dto/create-patient.dto';
 import { UpdatePatientDto } from './dto/update-patient.dto';
 import { FindAllPatientsDto } from './dto/find-all-patients.dto';
+import { Prisma } from '@prisma/client';
+import { CreateVisitDto } from './dto/create-visit.dto';
+import { UpdateVisitDto } from './dto/update-visit.dto';
 
 @Injectable()
 export class PatientsService {
   constructor(private prisma: PrismaService) {}
 
-  async create(createPatientDto: CreatePatientDto, userId: string) {
-    return this.prisma.patient.create({
-      data: {
-        ...createPatientDto,
-        createdBy: userId,
-      },
-    });
+  async create(createPatientDto: CreatePatientDto, user: any) {
+    const { sub: userId } = user;
+    const data = {
+      ...createPatientDto,
+      dateOfBirth: new Date(createPatientDto.dateOfBirth),
+      createdByUser: {
+        connect: {
+          id: userId
+        }
+      }
+    };
+
+    try {
+      return await this.prisma.patient.create({
+        data
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError) {
+        if (error.code === 'P2002') {
+          const field = error.meta?.target?.[0];
+          let message = 'A record with this value already exists.';
+          
+          if (field === 'ubuntuHealthId') {
+            message = 'A patient with this Ubuntu Health ID already exists.';
+          } else if (field === 'idNumber') {
+            message = 'A patient with this ID number already exists.';
+          } else if (field === 'passportNumber') {
+            message = 'A patient with this passport number already exists.';
+          } else if (field === 'refugeeNumber') {
+            message = 'A patient with this refugee number already exists.';
+          }
+          
+          throw new ConflictException(message);
+        }
+      }
+      throw error;
+    }
   }
 
   async findAll(query: FindAllPatientsDto) {
@@ -37,7 +70,7 @@ export class PatientsService {
 
     // Build the where clause
     const where: any = {
-      deletedAt: null,
+      deleted_at: null,
     };
 
     // Add search condition if provided
@@ -70,8 +103,8 @@ export class PatientsService {
     const patients = await this.prisma.patient.findMany({
       where,
       skip,
-      take: limit,
-      orderBy: { createdAt: 'desc' },
+      take: Number(limit),
+      orderBy: { created_at: 'desc' },
     });
 
     return {
@@ -89,7 +122,7 @@ export class PatientsService {
     const patient = await this.prisma.patient.findFirst({
       where: {
         id,
-        deletedAt: null,
+        deleted_at: null,
       },
     });
 
@@ -123,13 +156,13 @@ export class PatientsService {
     const patient = await this.findOne(id);
     return this.prisma.patient.update({
       where: { id },
-      data: { deletedAt: new Date() },
+      data: { deleted_at: new Date() },
     });
   }
 
   async restore(id: string) {
     const patient = await this.prisma.patient.findFirst({
-      where: { id, deletedAt: { not: null } },
+      where: { id, deleted_at: { not: null } },
     });
 
     if (!patient) {
@@ -138,7 +171,88 @@ export class PatientsService {
 
     return this.prisma.patient.update({
       where: { id },
-      data: { deletedAt: null },
+      data: { deleted_at: null },
+    });
+  }
+
+  async createVisit(patientId: string, createVisitDto: CreateVisitDto, userId: string) {
+    return this.prisma.patientVisit.create({
+      data: {
+        ...createVisitDto,
+        next_follow_up_date: createVisitDto.next_follow_up_date ? new Date(createVisitDto.next_follow_up_date) : undefined,
+        patient_id: patientId,
+        attending_user_id: userId,
+      }
+    });
+  }
+
+  async findAllVisits(patientId: string) {
+    return this.prisma.patientVisit.findMany({
+      where: {
+        patient_id: patientId,
+        deleted_at: null,
+      },
+      orderBy: {
+        visit_date: 'desc',
+      },
+    });
+  }
+
+  async findOneVisit(visitId: string) {
+    const visit = await this.prisma.patientVisit.findFirst({
+      where: {
+        id: visitId,
+        deleted_at: null,
+      }
+    });
+
+    if (!visit) {
+      throw new NotFoundException('Visit not found');
+    }
+
+    return visit;
+  }
+
+  async updateVisit(visitId: string, updateVisitDto: UpdateVisitDto) {
+    await this.findOneVisit(visitId);
+
+    if (updateVisitDto.next_follow_up_date) {
+      updateVisitDto.next_follow_up_date = new Date(updateVisitDto.next_follow_up_date) 
+    }
+    return this.prisma.patientVisit.update({
+      where: {
+        id: visitId
+      },
+      data: updateVisitDto
+      
+    });
+  }
+
+  async removeVisit(visitId: string) {
+    await this.findOneVisit(visitId);
+
+    return this.prisma.patientVisit.update({
+      where: {
+        id: visitId
+      },
+      data: {
+        deleted_at: new Date(),
+      },
+    });
+  }
+  
+  async restoreVisit(visitId: string) {
+    const visit = await this.prisma.patientVisit.findFirst({
+      where: { id: visitId, deleted_at: { not: null } },
+    });
+
+    if (!visit) {
+      throw new NotFoundException('Patient visit not found or not deleted');
+    }
+
+    return this.prisma.patientVisit.update({
+      where: { id: visitId },
+      data: { deleted_at: null },
     });
   }
 } 

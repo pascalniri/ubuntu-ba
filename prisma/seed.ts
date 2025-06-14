@@ -1,4 +1,5 @@
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient, UserRole, Gender, IdType, MaritalStatus, SettlementArea, ElectricityAccess, HIVStatus } from '@prisma/client';
+import * as bcrypt from 'bcrypt';
 
 const prisma = new PrismaClient();
 
@@ -65,17 +66,208 @@ async function main() {
       province: 'Kigali',
     },
   ];
-
-  console.log('Deleting existing facilities...');
-  await prisma.facility.deleteMany({});
   
   console.log('Start seeding facilities...');
   
   for (const facility of facilities) {
-    const created = await prisma.facility.create({
-      data: facility,
+    try {
+      const existingFacility = await prisma.facility.findUnique({
+        where: { code: facility.code }
+      });
+
+      if (existingFacility) {
+        console.log(`Skipping facility with code ${facility.code} as it already exists`);
+        continue;
+      }
+
+      const created = await prisma.facility.create({
+        data: facility,
+      });
+      console.log(`Created facility with id: ${created.id}`);
+    } catch (error) {
+      console.error(`Error processing facility ${facility.code}:`, error);
+    }
+  }
+
+  // Seed admin user
+  console.log('Seeding admin user...');
+  const adminPassword = await bcrypt.hash('Admin@123', 10);
+  const adminUser = {
+    email: 'admin@ubuntuhealth.org',
+    first_name: 'System',
+    last_name: 'Administrator',
+    password: adminPassword,
+    phone_number: '+250788123456',
+    gender: Gender.Male,
+    role: UserRole.Admin,
+    is_active: true,
+    is_superuser: true,
+    facility_id: '', // Will be updated after getting a facility
+  };
+
+  try {
+    const existingAdmin = await prisma.user.findUnique({
+      where: { email: adminUser.email }
     });
-    console.log(`Created facility with id: ${created.id}`);
+
+    if (!existingAdmin) {
+      // Get the first facility for admin
+      const firstFacility = await prisma.facility.findFirst();
+      if (firstFacility) {
+        adminUser.facility_id = firstFacility.id;
+        const createdAdmin = await prisma.user.create({
+          data: adminUser,
+        });
+        console.log(`Created admin user with id: ${createdAdmin.id}`);
+      } else {
+        console.log('No facility found for admin user');
+      }
+    } else {
+      console.log('Admin user already exists');
+    }
+  } catch (error) {
+    console.error('Error creating admin user:', error);
+  }
+
+  // Seed sample patients
+  console.log('Seeding sample patients...');
+  const patients = [
+    {
+      idType: IdType.NationalId,
+      idNumber: '1234567890',
+      ubuntuHealthId: 'UBH001',
+      firstname: 'John',
+      lastname: 'Doe',
+      dateOfBirth: new Date('1990-01-01'),
+      gender: Gender.Male,
+      maritalStatus: MaritalStatus.Married,
+      primaryPhoneNumber: '+250788123456',
+      emailAddress: 'john.doe@example.com',
+      nationality: 'Rwanda',
+      province: 'Kigali',
+      district: 'Gasabo',
+      sector: 'Kinyinya',
+      cell: 'Gacuriro',
+      village: 'Kagugu',
+      settlementArea: SettlementArea.Urban,
+      accessToElectricity: ElectricityAccess.Yes,
+      latitude: 1.23456789,
+      longitude: 1.23456789,
+      modeOfTransport: 'Bicycle',
+      occupation: 'Teacher',
+      income: '30000-50000',
+      familySize: 4,
+      nextOfKinNames: 'Jane Doe',
+      nextOfKinRelation: 'Spouse',
+      nextOfKinPhoneNumber: '+250788123457',
+      hivStatus: HIVStatus.Negative,
+    },
+    {
+      idType: IdType.Passport,
+      passportNumber: 'P123456',
+      ubuntuHealthId: 'UBH002',
+      firstname: 'Marie',
+      lastname: 'Uwimana',
+      dateOfBirth: new Date('1985-05-15'),
+      gender: Gender.Female,
+      maritalStatus: MaritalStatus.Single,
+      primaryPhoneNumber: '+250788123458',
+      emailAddress: 'marie.uwimana@example.com',
+      nationality: 'Rwanda',
+      province: 'Kigali',
+      district: 'Kicukiro',
+      sector: 'Gatenga',
+      cell: 'Karambo',
+      village: 'Karambo',
+      settlementArea: SettlementArea.Urban,
+      accessToElectricity: ElectricityAccess.Yes,
+      latitude: 1.23456790,
+      longitude: 1.23456790,
+      modeOfTransport: 'Bus',
+      occupation: 'Nurse',
+      income: '50000-100000',
+      familySize: 2,
+      nextOfKinNames: 'Jean Uwimana',
+      nextOfKinRelation: 'Brother',
+      nextOfKinPhoneNumber: '+250788123459',
+      hivStatus: HIVStatus.Negative,
+    },
+    {
+      idType: IdType.RefugeeId,
+      refugeeNumber: 'REF123',
+      refugeeCamp: 'Mahama',
+      ubuntuHealthId: 'UBH003',
+      firstname: 'Ahmed',
+      lastname: 'Mohammed',
+      dateOfBirth: new Date('1995-08-20'),
+      gender: Gender.Male,
+      maritalStatus: MaritalStatus.Married,
+      primaryPhoneNumber: '+250788123460',
+      nationality: 'Burundi',
+      province: 'Eastern',
+      district: 'Kirehe',
+      sector: 'Mahama',
+      cell: 'Mahama',
+      village: 'Mahama',
+      settlementArea: SettlementArea.Rural,
+      accessToElectricity: ElectricityAccess.No,
+      latitude: 1.23456791,
+      longitude: 1.23456791,
+      modeOfTransport: 'Walking',
+      occupation: 'Farmer',
+      income: 'below_30000',
+      familySize: 6,
+      nextOfKinNames: 'Fatima Mohammed',
+      nextOfKinRelation: 'Spouse',
+      nextOfKinPhoneNumber: '+250788123461',
+      hivStatus: HIVStatus.Unknown,
+    }
+  ];
+
+  // Get the first facility for patients
+  const facility = await prisma.facility.findFirst();
+  if (!facility) {
+    console.log('No facility found for patients');
+    return;
+  }
+
+  // Get the admin user for createdBy
+  const admin = await prisma.user.findFirst({
+    where: { role: UserRole.Admin }
+  });
+  if (!admin) {
+    console.log('No admin user found for patients');
+    return;
+  }
+
+  for (const patient of patients) {
+    try {
+      const existingPatient = await prisma.patient.findFirst({
+        where: {
+          OR: [
+            { ubuntuHealthId: patient.ubuntuHealthId },
+            { idNumber: patient.idNumber },
+            { passportNumber: patient.passportNumber },
+            { refugeeNumber: patient.refugeeNumber }
+          ]
+        }
+      });
+
+      if (existingPatient) {
+        console.log(`Skipping patient with ID ${patient.ubuntuHealthId} as it already exists`);
+        continue;
+      }
+
+      const created = await prisma.patient.create({
+        data: {
+          ...patient,
+          createdBy: admin.id
+        },
+      });
+      console.log(`Created patient with id: ${created.id}`);
+    } catch (error) {
+      console.error(`Error processing patient ${patient.ubuntuHealthId}:`, error);
+    }
   }
 
   console.log('Seeding completed.');

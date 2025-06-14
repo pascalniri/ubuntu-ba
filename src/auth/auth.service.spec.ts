@@ -268,9 +268,9 @@ describe('AuthService', () => {
         facility_id: facility.id,
         is_active: true,
         is_superuser: false,
-        deletedAt: null,
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        deleted_at: null,
+        created_at: new Date(),
+        updated_at: new Date(),
       }));
       
       await prismaService.user.createMany({
@@ -303,9 +303,9 @@ describe('AuthService', () => {
         facility_id: facility.id,
         is_active: true,
         is_superuser: false,
-        deletedAt: null,
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        deleted_at: null,
+        created_at: new Date(),
+        updated_at: new Date(),
       }));
       
       await prismaService.user.createMany({
@@ -342,9 +342,9 @@ describe('AuthService', () => {
         facility_id: facility.id,
         is_active: true,
         is_superuser: false,
-        deletedAt: null,
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        deleted_at: null,
+        created_at: new Date(),
+        updated_at: new Date(),
       }));
       
       await prismaService.user.createMany({
@@ -381,9 +381,9 @@ describe('AuthService', () => {
         facility_id: facility.id,
         is_active: true,
         is_superuser: false,
-        deletedAt: null,
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        deleted_at: null,
+        created_at: new Date(),
+        updated_at: new Date(),
       }));
       
       await prismaService.user.createMany({
@@ -477,7 +477,7 @@ describe('AuthService', () => {
         data: {
           token: bcrypt.hashSync('validToken', 10),
           userId: user.id,
-          expiresAt: new Date(Date.now() + 3600000), // 1 hour from now
+          expires_at: new Date(Date.now() + 3600000), // 1 hour from now
         },
       });
 

@@ -5,6 +5,8 @@ import { UpdatePatientDto } from './dto/update-patient.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { FindAllPatientsDto } from './dto/find-all-patients.dto';
+import { CreateVisitDto } from './dto/create-visit.dto';
+import { UpdateVisitDto } from './dto/update-visit.dto';
 
 @ApiTags('Patients Management')
 @ApiBearerAuth()
@@ -17,7 +19,7 @@ export class PatientsController {
   @ApiOperation({ summary: 'Create a new patient' })
   @ApiResponse({ status: 201, description: 'Patient successfully created.' })
   create(@Body() createPatientDto: CreatePatientDto, @Request() req) {
-    return this.patientsService.create(createPatientDto, req.user.id);
+    return this.patientsService.create(createPatientDto, req.user);
   }
 
   @Get()
@@ -57,5 +59,47 @@ export class PatientsController {
   @ApiResponse({ status: 404, description: 'Patient not found.' })
   restore(@Param('id') id: string) {
     return this.patientsService.restore(id);
+  }
+
+  @Post(':id/visits')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  createVisit(
+    @Param('id') id: string,
+    @Body() createVisitDto: CreateVisitDto,
+    @Request() req,
+  ) {
+    return this.patientsService.createVisit(id, createVisitDto, req.user.sub);
+  }
+
+  @Get(':id/visits')
+  findAllVisits(@Param('id') id: string) {
+    return this.patientsService.findAllVisits(id);
+  }
+
+  @Get('visits/:visitId')
+  findOneVisit(@Param('visitId') visitId: string) {
+    return this.patientsService.findOneVisit(visitId);
+  }
+
+  @Patch('visits/:visitId')
+  updateVisit(
+    @Param('visitId') visitId: string,
+    @Body() updateVisitDto: UpdateVisitDto,
+  ) {
+    return this.patientsService.updateVisit(visitId, updateVisitDto);
+  }
+
+  @Delete('visits/:visitId')
+  removeVisit(@Param('visitId') visitId: string) {
+    return this.patientsService.removeVisit(visitId);
+  }
+  
+  @Patch('visits/:visitId/restore')
+  @ApiOperation({ summary: 'Restore a deleted patient visit' })
+  @ApiResponse({ status: 200, description: 'Patient visit successfully restored.' })
+  @ApiResponse({ status: 404, description: 'Patient visit not found.' })
+  restoreVisit(@Param('visitId') visitId: string) {
+    return this.patientsService.restoreVisit(visitId);
   }
 } 

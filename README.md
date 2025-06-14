@@ -59,6 +59,47 @@ docker compose -f docker-compose.dev.yml exec api npx prisma migrate dev
 npx prisma migrate dev
 ```
 
+### Seeded Data
+
+The database comes pre-seeded with the following data:
+
+#### Facilities
+10 healthcare facilities across Rwanda, including:
+- Kigali Central Hospital (Referral Hospital)
+- Butaro District Hospital
+- Kibagabaga Hospital
+- Ruhengeri Referral Hospital
+- And more...
+
+#### Admin User
+Default admin credentials:
+- Email: admin@ubuntuhealth.org
+- Password: Admin@123
+- Role: Admin
+- Assigned to the first facility
+
+#### Sample Patients
+Three sample patients with different scenarios:
+1. John Doe
+   - Rwandan citizen with National ID
+   - Urban resident in Kigali
+   - Teacher by profession
+
+2. Marie Uwimana
+   - Rwandan citizen with Passport
+   - Urban resident in Kigali
+   - Nurse by profession
+
+3. Ahmed Mohammed
+   - Refugee from Burundi
+   - Rural resident in Mahama camp
+   - Farmer by profession
+
+To seed the database:
+```bash
+npm run prisma:seed
+```
+
 ## Running Tests
 
 To run tests in a containerized environment:
@@ -98,3 +139,8 @@ src/
 ## License
 
 [Your License Here]
+
+
+### TODOS:
+- Add roles in the db
+- Seed the first superuser
