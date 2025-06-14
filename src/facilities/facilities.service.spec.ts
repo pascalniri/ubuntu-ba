@@ -42,9 +42,9 @@ describe('FacilitiesService', () => {
       
       expect(result).toMatchObject(createFacilityDto);
       expect(result.id).toBeDefined();
-      expect(result.createdAt).toBeDefined();
-      expect(result.updatedAt).toBeDefined();
-      expect(result.deletedAt).toBeNull();
+      expect(result.created_at).toBeDefined();
+      expect(result.updated_at).toBeDefined();
+      expect(result.deleted_at).toBeNull();
 
       // Verify the facility was actually created in the database
       const createdFacility = await prismaService.facility.findFirst({
@@ -141,15 +141,15 @@ describe('FacilitiesService', () => {
 
       const result = await service.remove(facility.id);
       
-      expect(result.deletedAt).toBeDefined();
-      expect(result.deletedAt).not.toBeNull();
+      expect(result.deleted_at).toBeDefined();
+      expect(result.deleted_at).not.toBeNull();
 
       // Verify the facility was actually soft deleted in the database
       const deletedFacility = await prismaService.facility.findFirst({
         where: { id: facility.id },
       });
       expect(deletedFacility).toBeDefined();
-      expect(deletedFacility?.deletedAt).not.toBeNull();
+      expect(deletedFacility?.deleted_at).not.toBeNull();
     });
 
     it('should throw NotFoundException if facility not found', async () => {
@@ -171,14 +171,14 @@ describe('FacilitiesService', () => {
 
       const result = await service.restore(facility.id);
       
-      expect(result.deletedAt).toBeNull();
+      expect(result.deleted_at).toBeNull();
 
       // Verify the facility was actually restored in the database
       const restoredFacility = await prismaService.facility.findFirst({
         where: { id: facility.id },
       });
       expect(restoredFacility).toBeDefined();
-      expect(restoredFacility?.deletedAt).toBeNull();
+      expect(restoredFacility?.deleted_at).toBeNull();
     });
 
     it('should throw NotFoundException if facility not found', async () => {

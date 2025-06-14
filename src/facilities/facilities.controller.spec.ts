@@ -74,9 +74,9 @@ describe('FacilitiesController', () => {
       
       expect(result).toMatchObject(createFacilityDto);
       expect(result.id).toBeDefined();
-      expect(result.createdAt).toBeDefined();
-      expect(result.updatedAt).toBeDefined();
-      expect(result.deletedAt).toBeNull();
+      expect(result.created_at).toBeDefined();
+      expect(result.updated_at).toBeDefined();
+      expect(result.deleted_at).toBeNull();
 
       // Verify the facility was actually created in the database
       const createdFacility = await prismaService.facility.findFirst({
@@ -159,7 +159,7 @@ describe('FacilitiesController', () => {
 
       await prismaService.facility.update({
         where: { id: deletedFacility.id },
-        data: { deletedAt: new Date() },
+        data: { deleted_at: new Date() },
       });
 
       // Try to create a new facility with the deleted facility's code
@@ -189,9 +189,9 @@ describe('FacilitiesController', () => {
 
       expect(result).toMatchObject(createFacilityDto);
       expect(result.id).toBeDefined();
-      expect(result.createdAt).toBeDefined();
-      expect(result.updatedAt).toBeDefined();
-      expect(result.deletedAt).toBeNull();
+      expect(result.created_at).toBeDefined();
+      expect(result.updated_at).toBeDefined();
+      expect(result.deleted_at).toBeNull();
     });
   });
 
@@ -371,7 +371,7 @@ describe('FacilitiesController', () => {
       // Soft delete the facility
       await prismaService.facility.update({
         where: { id: facility.id },
-        data: { deletedAt: new Date() },
+        data: { deleted_at: new Date() },
       });
 
       // Create another facility
@@ -463,14 +463,14 @@ describe('FacilitiesController', () => {
       const result = await controller.remove({ user: testUser }, facility.id);
 
       // Verify the facility is soft deleted
-      expect(result.deletedAt).toBeDefined();
+      expect(result.deleted_at).toBeDefined();
 
       // Verify the facility still exists in the database but is marked as deleted
       const deletedFacility = await prismaService.facility.findUnique({
         where: { id: facility.id },
       });
       expect(deletedFacility).toBeDefined();
-      expect(deletedFacility?.deletedAt).toBeDefined();
+      expect(deletedFacility?.deleted_at).toBeDefined();
     });
 
     it('should throw error when non-admin user tries to delete facility', async () => {
@@ -522,14 +522,14 @@ describe('FacilitiesController', () => {
 
       const result = await controller.restore({ user: testUser }, facility.id);
       
-      expect(result.deletedAt).toBeNull();
+      expect(result.deleted_at).toBeNull();
 
       // Verify the facility was actually restored in the database
       const restoredFacility = await prismaService.facility.findFirst({
         where: { id: facility.id },
       });
       expect(restoredFacility).toBeDefined();
-      expect(restoredFacility?.deletedAt).toBeNull();
+      expect(restoredFacility?.deleted_at).toBeNull();
     });
 
     it('should throw error when non-admin user tries to restore facility', async () => {

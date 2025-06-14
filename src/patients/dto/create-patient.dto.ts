@@ -2,6 +2,7 @@ import { IsString, IsOptional, IsEnum, IsDate, IsNumber, IsEmail, ValidateIf } f
 import { Type } from 'class-transformer';
 import { Gender, IdType, MaritalStatus, SettlementArea, ElectricityAccess, HIVStatus } from '@prisma/client';
 import { ApiProperty } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
 
 export class CreatePatientDto {
   @ApiProperty({
@@ -80,6 +81,12 @@ export class CreatePatientDto {
   })
   @Type(() => Date)
   @IsDate()
+  @Transform(({ value }) => {
+    if (typeof value === 'string') {
+      return new Date(value + 'T00:00:00.000Z');
+    }
+    return value;
+  })
   dateOfBirth: Date;
 
   @ApiProperty({
@@ -141,7 +148,7 @@ export class CreatePatientDto {
 
   @ApiProperty({
     description: 'District',
-    example: 'Kigali'
+    example: 'Gasabo'
   })
   @ValidateIf(o => o.nationality === 'Rwanda')
   @IsString()
@@ -149,7 +156,7 @@ export class CreatePatientDto {
 
   @ApiProperty({
     description: 'Sector',
-    example: 'Kigali'
+    example: 'Kinyinya'
   })
   @ValidateIf(o => o.nationality === 'Rwanda')
   @IsString()
@@ -157,7 +164,7 @@ export class CreatePatientDto {
 
   @ApiProperty({
     description: 'Cell',
-    example: 'Kigali'
+    example: 'Gacuriro'
   })
   @ValidateIf(o => o.nationality === 'Rwanda')
   @IsString()
@@ -165,7 +172,7 @@ export class CreatePatientDto {
 
   @ApiProperty({
     description: 'Village',
-    example: 'Kigali'
+    example: 'Kagugu'
   })
   @ValidateIf(o => o.nationality === 'Rwanda')
   @IsString()

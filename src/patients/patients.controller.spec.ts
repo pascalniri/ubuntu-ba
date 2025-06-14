@@ -381,14 +381,14 @@ describe('PatientsController (Integration)', () => {
 
       expect(result).toBeDefined();
       expect(result.id).toBe(createdPatient.id);
-      expect(result.deletedAt).not.toBeNull();
+      expect(result.deleted_at).not.toBeNull();
 
       // Verify the record is soft deleted in the database
       const deletedPatient = await prisma.patient.findUnique({
         where: { id: createdPatient.id },
       });
       expect(deletedPatient).not.toBeNull();
-      expect(deletedPatient?.deletedAt).not.toBeNull();
+      expect(deletedPatient?.deleted_at).not.toBeNull();
 
       // Verify the patient is not found by findOne
       await expect(controller.findOne(createdPatient.id))
@@ -405,14 +405,14 @@ describe('PatientsController (Integration)', () => {
 
       expect(result).toBeDefined();
       expect(result.id).toBe(createdPatient.id);
-      expect(result.deletedAt).toBeNull();
+      expect(result.deleted_at).toBeNull();
 
       // Verify the record is restored in the database
       const restoredPatient = await prisma.patient.findUnique({
         where: { id: createdPatient.id },
       });
       expect(restoredPatient).not.toBeNull();
-      expect(restoredPatient?.deletedAt).toBeNull();
+      expect(restoredPatient?.deleted_at).toBeNull();
 
       // Verify the patient can be found by findOne
       const foundPatient = await controller.findOne(createdPatient.id);
@@ -473,7 +473,7 @@ describe('PatientsController (Integration)', () => {
       expect(result.idType).toBe(createdPatient.idType);
       expect(result.idNumber).toBe(createdPatient.idNumber);
       expect(result.createdBy).toBe(realUser.id);
-      expect(result.deletedAt).toBeNull();
+      expect(result.deleted_at).toBeNull();
     });
 
     it('should return 404 when patient is not found', async () => {
@@ -506,7 +506,7 @@ describe('PatientsController (Integration)', () => {
       expect(result.id).toBe(createdPatient.id);
       expect(result.firstname).toBe(createdPatient.firstname);
       expect(result.lastname).toBe(createdPatient.lastname);
-      expect(result.deletedAt).toBeNull();
+      expect(result.deleted_at).toBeNull();
     });
   });
 

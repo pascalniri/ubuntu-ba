@@ -29,7 +29,7 @@ export class AuthService {
     const user = await this.prisma.user.findFirst({
       where: {
         email: loginDto.email,
-        deletedAt: null,
+        deleted_at: null,
       },
     });
     if (!user) {
@@ -58,7 +58,7 @@ export class AuthService {
     const existing = await this.prisma.user.findFirst({
       where: {
         email: createUserDto.email,
-        deletedAt: null,
+        deleted_at: null,
       },
     });
     if (existing) {
@@ -70,7 +70,7 @@ export class AuthService {
     const facility = await this.prisma.facility.findFirst({
       where: {
         id: createUserDto.facility_id,
-        deletedAt: null,
+        deleted_at: null,
       },
     });
     if (!facility) {
@@ -106,8 +106,8 @@ export class AuthService {
         role: true,
         is_active: true,
         is_superuser: true,
-        createdAt: true,
-        updatedAt: true,
+        created_at: true,
+        updated_at: true,
       },
     });
 
@@ -126,7 +126,7 @@ export class AuthService {
     const [users, total] = await Promise.all([
       this.prisma.user.findMany({
         where: {
-          deletedAt: null,
+          deleted_at: null,
         },
         skip,
         take: limitNumber,
@@ -148,16 +148,16 @@ export class AuthService {
           role: true,
           is_active: true,
           is_superuser: true,
-          createdAt: true,
-          updatedAt: true,
+          created_at: true,
+          updated_at: true,
         },
         orderBy: {
-          createdAt: 'desc',
+          created_at: 'desc',
         },
       }),
       this.prisma.user.count({
         where: {
-          deletedAt: null,
+          deleted_at: null,
         },
       }),
     ]);
@@ -177,7 +177,7 @@ export class AuthService {
     const dbUser = await this.prisma.user.findFirst({
       where: {
         id: user.sub,
-        deletedAt: null,
+        deleted_at: null,
       },
       select: {
         id: true,
@@ -197,8 +197,8 @@ export class AuthService {
         role: true,
         is_active: true,
         is_superuser: true,
-        createdAt: true,
-        updatedAt: true,
+        created_at: true,
+        updated_at: true,
       },
     });
 
@@ -209,7 +209,7 @@ export class AuthService {
     const user = await this.prisma.user.findFirst({
       where: {
         id,
-        deletedAt: null,
+        deleted_at: null,
       },
     });
 
@@ -220,7 +220,7 @@ export class AuthService {
     return this.prisma.user.update({
       where: { id },
       data: {
-        deletedAt: new Date(),
+        deleted_at: new Date(),
         is_active: false,
       },
     });
@@ -230,7 +230,7 @@ export class AuthService {
     const user = await this.prisma.user.findFirst({
       where: {
         id,
-        deletedAt: { not: null },
+        deleted_at: { not: null },
       },
     });
 
@@ -241,7 +241,7 @@ export class AuthService {
     return this.prisma.user.update({
       where: { id },
       data: {
-        deletedAt: null,
+        deleted_at: null,
         is_active: true,
       },
     });
@@ -251,7 +251,7 @@ export class AuthService {
     const user = await this.prisma.user.findFirst({
       where: {
         email: requestPasswordResetDto.email,
-        deletedAt: null,
+        deleted_at: null,
       },
     });
 
@@ -268,7 +268,7 @@ export class AuthService {
       data: {
         token: resetToken,
         userId: user.id,
-        expiresAt: tokenExpiry,
+        expires_at: tokenExpiry,
       },
     });
 
@@ -299,7 +299,7 @@ export class AuthService {
     const resetRequest = await this.prisma.passwordReset.findFirst({
       where: {
         token: confirmPasswordResetDto.token,
-        expiresAt: {
+        expires_at: {
           gt: new Date(),
         },
       },

@@ -1,6 +1,5 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { HealthController } from './heath/health.controller';
 import { PrismaModule } from './prisma/prisma.module';
@@ -21,7 +20,7 @@ import { PatientsModule } from './patients/patients.module';
     FacilitiesModule,
     PatientsModule,
   ],
-  controllers: [AppController, HealthController],
+  controllers: [HealthController],
   providers: [AppService],
 })
 export class AppModule {}

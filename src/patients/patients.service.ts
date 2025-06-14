@@ -1,8 +1,9 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreatePatientDto } from './dto/create-patient.dto';
 import { UpdatePatientDto } from './dto/update-patient.dto';
 import { FindAllPatientsDto } from './dto/find-all-patients.dto';
+import { Prisma } from '@prisma/client';
 
 @Injectable()
 export class PatientsService {
@@ -10,16 +11,41 @@ export class PatientsService {
 
   async create(createPatientDto: CreatePatientDto, user: any) {
     const { sub: userId } = user;
-    return this.prisma.patient.create({
-      data: {
-        ...createPatientDto,
-        createdByUser: {
-          connect: {
-            id: userId
-          }
+    const data = {
+      ...createPatientDto,
+      dateOfBirth: new Date(createPatientDto.dateOfBirth),
+      createdByUser: {
+        connect: {
+          id: userId
         }
-      },
-    });
+      }
+    };
+
+    try {
+      return await this.prisma.patient.create({
+        data
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError) {
+        if (error.code === 'P2002') {
+          const field = error.meta?.target?.[0];
+          let message = 'A record with this value already exists.';
+          
+          if (field === 'ubuntuHealthId') {
+            message = 'A patient with this Ubuntu Health ID already exists.';
+          } else if (field === 'idNumber') {
+            message = 'A patient with this ID number already exists.';
+          } else if (field === 'passportNumber') {
+            message = 'A patient with this passport number already exists.';
+          } else if (field === 'refugeeNumber') {
+            message = 'A patient with this refugee number already exists.';
+          }
+          
+          throw new ConflictException(message);
+        }
+      }
+      throw error;
+    }
   }
 
   async findAll(query: FindAllPatientsDto) {
@@ -42,7 +68,7 @@ export class PatientsService {
 
     // Build the where clause
     const where: any = {
-      deletedAt: null,
+      deleted_at: null,
     };
 
     // Add search condition if provided
@@ -76,7 +102,7 @@ export class PatientsService {
       where,
       skip,
       take: Number(limit),
-      orderBy: { createdAt: 'desc' },
+      orderBy: { created_at: 'desc' },
     });
 
     return {
@@ -94,7 +120,7 @@ export class PatientsService {
     const patient = await this.prisma.patient.findFirst({
       where: {
         id,
-        deletedAt: null,
+        deleted_at: null,
       },
     });
 
@@ -128,13 +154,13 @@ export class PatientsService {
     const patient = await this.findOne(id);
     return this.prisma.patient.update({
       where: { id },
-      data: { deletedAt: new Date() },
+      data: { deleted_at: new Date() },
     });
   }
 
   async restore(id: string) {
     const patient = await this.prisma.patient.findFirst({
-      where: { id, deletedAt: { not: null } },
+      where: { id, deleted_at: { not: null } },
     });
 
     if (!patient) {
@@ -143,7 +169,7 @@ export class PatientsService {
 
     return this.prisma.patient.update({
       where: { id },
-      data: { deletedAt: null },
+      data: { deleted_at: null },
     });
   }
 } 
