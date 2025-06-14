@@ -59,6 +59,14 @@ enum ElectricityAccess {
   No
 }
 
+enum VisitType {
+  OPD
+  IPD
+  Emergency
+  FollowUp
+  Other
+}
+
 model Facility {
   id        String   @id @default(uuid())
   name      String
@@ -89,6 +97,7 @@ model User {
   facility       Facility  @relation(fields: [facility_id], references: [id])
   passwordResets PasswordReset[]
   patients       Patient[]
+  patientVisits  PatientVisit[]
 }
 
 model PasswordReset {
@@ -143,4 +152,23 @@ model Patient {
   deleted_at           DateTime?
   created_at           DateTime       @default(now())
   updated_at           DateTime       @default(now()) @updatedAt
+  visits               PatientVisit[]
+}
+
+model PatientVisit {
+  id                  String    @id @default(uuid())
+  visit_type          VisitType
+  visit_date          DateTime  @default(now())
+  next_follow_up_date DateTime?
+  notes               String?
+  attending_user_id   String
+  visit_sequence_id   Int
+  patient_id          String
+  created_at          DateTime  @default(now())
+  updated_at          DateTime  @default(now()) @updatedAt
+  deleted_at          DateTime?
+  
+  // Relations
+  patient             Patient   @relation(fields: [patient_id], references: [id])
+  attending_user      User      @relation(fields: [attending_user_id], references: [id])
 }

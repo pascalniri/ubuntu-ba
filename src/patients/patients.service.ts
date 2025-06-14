@@ -4,6 +4,8 @@ import { CreatePatientDto } from './dto/create-patient.dto';
 import { UpdatePatientDto } from './dto/update-patient.dto';
 import { FindAllPatientsDto } from './dto/find-all-patients.dto';
 import { Prisma } from '@prisma/client';
+import { CreateVisitDto } from './dto/create-visit.dto';
+import { UpdateVisitDto } from './dto/update-visit.dto';
 
 @Injectable()
 export class PatientsService {
@@ -169,6 +171,87 @@ export class PatientsService {
 
     return this.prisma.patient.update({
       where: { id },
+      data: { deleted_at: null },
+    });
+  }
+
+  async createVisit(patientId: string, createVisitDto: CreateVisitDto, userId: string) {
+    return this.prisma.patientVisit.create({
+      data: {
+        ...createVisitDto,
+        next_follow_up_date: createVisitDto.next_follow_up_date ? new Date(createVisitDto.next_follow_up_date) : undefined,
+        patient_id: patientId,
+        attending_user_id: userId,
+      }
+    });
+  }
+
+  async findAllVisits(patientId: string) {
+    return this.prisma.patientVisit.findMany({
+      where: {
+        patient_id: patientId,
+        deleted_at: null,
+      },
+      orderBy: {
+        visit_date: 'desc',
+      },
+    });
+  }
+
+  async findOneVisit(visitId: string) {
+    const visit = await this.prisma.patientVisit.findFirst({
+      where: {
+        id: visitId,
+        deleted_at: null,
+      }
+    });
+
+    if (!visit) {
+      throw new NotFoundException('Visit not found');
+    }
+
+    return visit;
+  }
+
+  async updateVisit(visitId: string, updateVisitDto: UpdateVisitDto) {
+    await this.findOneVisit(visitId);
+
+    if (updateVisitDto.next_follow_up_date) {
+      updateVisitDto.next_follow_up_date = new Date(updateVisitDto.next_follow_up_date) 
+    }
+    return this.prisma.patientVisit.update({
+      where: {
+        id: visitId
+      },
+      data: updateVisitDto
+      
+    });
+  }
+
+  async removeVisit(visitId: string) {
+    await this.findOneVisit(visitId);
+
+    return this.prisma.patientVisit.update({
+      where: {
+        id: visitId
+      },
+      data: {
+        deleted_at: new Date(),
+      },
+    });
+  }
+  
+  async restoreVisit(visitId: string) {
+    const visit = await this.prisma.patientVisit.findFirst({
+      where: { id: visitId, deleted_at: { not: null } },
+    });
+
+    if (!visit) {
+      throw new NotFoundException('Patient visit not found or not deleted');
+    }
+
+    return this.prisma.patientVisit.update({
+      where: { id: visitId },
       data: { deleted_at: null },
     });
   }

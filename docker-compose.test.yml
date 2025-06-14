@@ -12,8 +12,7 @@ services:
       postgres:
         condition: service_healthy
     command: >
-      sh -c "npx prisma migrate deploy &&
-             npm run test:cov"
+      sh -c "npx prisma migrate reset --force && npx prisma migrate deploy && npm run test:cov"
 
   postgres:
     image: postgres:15-alpine
