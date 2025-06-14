@@ -97,7 +97,7 @@ Three sample patients with different scenarios:
 
 To seed the database:
 ```bash
-npx prisma db seed
+npm run prisma:seed
 ```
 
 ## Running Tests
