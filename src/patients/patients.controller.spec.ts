@@ -67,7 +67,7 @@ describe('PatientsController (Integration)', () => {
         village: faker.location.street(),
       };
 
-      const result = await controller.create(createPatientDto, { user: realUser });
+      const result = await controller.create(createPatientDto, { user: { sub: realUser.id, email: realUser.email, role: realUser.role } });
 
       expect(result).toBeDefined();
       expect(result.id).toBeDefined();
@@ -96,7 +96,7 @@ describe('PatientsController (Integration)', () => {
         livingAddress: faker.location.streetAddress(),
       };
 
-      const result = await controller.create(createPatientDto, { user: realUser });
+      const result = await controller.create(createPatientDto, { user: { sub: realUser.id, email: realUser.email, role: realUser.role } });
 
       expect(result).toBeDefined();
       expect(result.id).toBeDefined();
@@ -126,7 +126,7 @@ describe('PatientsController (Integration)', () => {
         livingAddress: faker.location.streetAddress(),
       };
 
-      const result = await controller.create(createPatientDto, { user: realUser });
+      const result = await controller.create(createPatientDto, { user: { sub: realUser.id, email: realUser.email, role: realUser.role } });
 
       expect(result).toBeDefined();
       expect(result.id).toBeDefined();
@@ -160,7 +160,7 @@ describe('PatientsController (Integration)', () => {
         village: faker.location.street(),
       };
 
-      const result = await controller.create(createPatientDto, { user: realUser });
+      const result = await controller.create(createPatientDto, { user: { sub: realUser.id, email: realUser.email, role: realUser.role } });
 
       expect(result).toBeDefined();
       expect(result.id).toBeDefined();
@@ -192,7 +192,7 @@ describe('PatientsController (Integration)', () => {
         village: faker.location.street(),
       };
 
-      const result = await controller.create(createPatientDto, { user: realUser });
+      const result = await controller.create(createPatientDto, { user: { sub: realUser.id, email: realUser.email, role: realUser.role } });
 
       expect(result).toBeDefined();
       expect(result.id).toBeDefined();
@@ -205,6 +205,147 @@ describe('PatientsController (Integration)', () => {
       });
       expect(savedPatient).not.toBeNull();
       expect(savedPatient?.idType).toBe(IdType.NoDocument);
+    });
+
+    describe('duplicate field handling', () => {
+      it('should throw ConflictException when creating patient with duplicate Ubuntu Health ID', async () => {
+        const ubuntuHealthId = `UB-${faker.string.alphanumeric(6).toUpperCase()}`;
+        
+        // Create first patient
+        await controller.create({
+          idType: IdType.NationalId,
+          idNumber: faker.string.numeric(13),
+          ubuntuHealthId,
+          firstname: faker.person.firstName(),
+          lastname: faker.person.lastName(),
+          dateOfBirth: faker.date.birthdate({ min: 0, max: 100, mode: 'age' }),
+          gender: Gender.Male,
+          nationality: 'Rwanda',
+        }, { user: { sub: realUser.id, email: realUser.email, role: realUser.role } });
+
+        // Try to create second patient with same Ubuntu Health ID
+        await expect(controller.create({
+          idType: IdType.NationalId,
+          idNumber: faker.string.numeric(13),
+          ubuntuHealthId,
+          firstname: faker.person.firstName(),
+          lastname: faker.person.lastName(),
+          dateOfBirth: faker.date.birthdate({ min: 0, max: 100, mode: 'age' }),
+          gender: Gender.Male,
+          nationality: 'Rwanda',
+        }, { user: { sub: realUser.id, email: realUser.email, role: realUser.role } }))
+          .rejects
+          .toThrow('A patient with this Ubuntu Health ID already exists.');
+      });
+
+      it('should throw ConflictException when creating patient with duplicate National ID number', async () => {
+        const idNumber = faker.string.numeric(13);
+        
+        // Create first patient
+        await controller.create({
+          idType: IdType.NationalId,
+          idNumber,
+          ubuntuHealthId: `UB-${faker.string.alphanumeric(6).toUpperCase()}`,
+          firstname: faker.person.firstName(),
+          lastname: faker.person.lastName(),
+          dateOfBirth: faker.date.birthdate({ min: 0, max: 100, mode: 'age' }),
+          gender: Gender.Male,
+          nationality: 'Rwanda',
+        }, { user: { sub: realUser.id, email: realUser.email, role: realUser.role } });
+
+        // Try to create second patient with same National ID
+        await expect(controller.create({
+          idType: IdType.NationalId,
+          idNumber,
+          ubuntuHealthId: `UB-${faker.string.alphanumeric(6).toUpperCase()}`,
+          firstname: faker.person.firstName(),
+          lastname: faker.person.lastName(),
+          dateOfBirth: faker.date.birthdate({ min: 0, max: 100, mode: 'age' }),
+          gender: Gender.Male,
+          nationality: 'Rwanda',
+        }, { user: { sub: realUser.id, email: realUser.email, role: realUser.role } }))
+          .rejects
+          .toThrow('A patient with this ID number already exists.');
+      });
+
+      it('should throw ConflictException when creating patient with duplicate Passport number', async () => {
+        const passportNumber = faker.string.alphanumeric(8).toUpperCase();
+        
+        // Create first patient
+        await controller.create({
+          idType: IdType.Passport,
+          passportNumber,
+          ubuntuHealthId: `UB-${faker.string.alphanumeric(6).toUpperCase()}`,
+          firstname: faker.person.firstName(),
+          lastname: faker.person.lastName(),
+          dateOfBirth: faker.date.birthdate({ min: 0, max: 100, mode: 'age' }),
+          gender: Gender.Male,
+          nationality: 'Rwanda',
+        }, { user: { sub: realUser.id, email: realUser.email, role: realUser.role } });
+
+        // Try to create second patient with same Passport number
+        await expect(controller.create({
+          idType: IdType.Passport,
+          passportNumber,
+          ubuntuHealthId: `UB-${faker.string.alphanumeric(6).toUpperCase()}`,
+          firstname: faker.person.firstName(),
+          lastname: faker.person.lastName(),
+          dateOfBirth: faker.date.birthdate({ min: 0, max: 100, mode: 'age' }),
+          gender: Gender.Male,
+          nationality: 'Rwanda',
+        }, { user: { sub: realUser.id, email: realUser.email, role: realUser.role } }))
+          .rejects
+          .toThrow('A patient with this passport number already exists.');
+      });
+
+      it('should throw ConflictException when creating patient with duplicate Refugee number', async () => {
+        const refugeeNumber = faker.string.alphanumeric(8).toUpperCase();
+        
+        // Create first patient
+        await controller.create({
+          idType: IdType.RefugeeId,
+          refugeeNumber,
+          refugeeCamp: faker.location.city(),
+          ubuntuHealthId: `UB-${faker.string.alphanumeric(6).toUpperCase()}`,
+          firstname: faker.person.firstName(),
+          lastname: faker.person.lastName(),
+          dateOfBirth: faker.date.birthdate({ min: 0, max: 100, mode: 'age' }),
+          gender: Gender.Male,
+          nationality: 'DRC',
+        }, { user: { sub: realUser.id, email: realUser.email, role: realUser.role } });
+
+        // Try to create second patient with same Refugee number
+        await expect(controller.create({
+          idType: IdType.RefugeeId,
+          refugeeNumber,
+          refugeeCamp: faker.location.city(),
+          ubuntuHealthId: `UB-${faker.string.alphanumeric(6).toUpperCase()}`,
+          firstname: faker.person.firstName(),
+          lastname: faker.person.lastName(),
+          dateOfBirth: faker.date.birthdate({ min: 0, max: 100, mode: 'age' }),
+          gender: Gender.Male,
+          nationality: 'DRC',
+        }, { user: { sub: realUser.id, email: realUser.email, role: realUser.role } }))
+          .rejects
+          .toThrow('A patient with this refugee number already exists.');
+      });
+
+      it('should throw original error for non-unique constraint violations', async () => {
+        // Try to create a patient with an invalid gender value
+        // This should trigger a Prisma validation error that's not P2002
+        await expect(controller.create({
+          idType: IdType.NationalId,
+          idNumber: faker.string.numeric(13),
+          ubuntuHealthId: `UB-${faker.string.alphanumeric(6).toUpperCase()}`,
+          firstname: faker.person.firstName(),
+          lastname: faker.person.lastName(),
+          dateOfBirth: faker.date.birthdate({ min: 0, max: 100, mode: 'age' }),
+          gender: 'InvalidGender' as any, // This will cause a Prisma validation error
+          nationality: 'Rwanda',
+        }, { user: { sub: realUser.id, email: realUser.email, role: realUser.role } }))
+          .rejects
+          .toThrow(); // The original Prisma error should be thrown
+      });
     });
   });
 
@@ -229,7 +370,7 @@ describe('PatientsController (Integration)', () => {
         village: faker.location.street(),
       };
 
-      createdPatient = await controller.create(createPatientDto, { user: realUser });
+      createdPatient = await controller.create(createPatientDto, { user: { sub: realUser.id, email: realUser.email, role: realUser.role } });
     });
 
     it('should update patient basic information', async () => {
@@ -373,7 +514,7 @@ describe('PatientsController (Integration)', () => {
         village: faker.location.street(),
       };
 
-      createdPatient = await controller.create(createPatientDto, { user: realUser });
+      createdPatient = await controller.create(createPatientDto, { user: { sub: realUser.id, email: realUser.email, role: realUser.role } });
     });
 
     it('should soft delete a patient', async () => {
@@ -460,7 +601,7 @@ describe('PatientsController (Integration)', () => {
         village: faker.location.street(),
       };
 
-      createdPatient = await controller.create(createPatientDto, { user: realUser });
+      createdPatient = await controller.create(createPatientDto, { user: { sub: realUser.id, email: realUser.email, role: realUser.role } });
     });
 
     it('should find a patient by id', async () => {
@@ -556,7 +697,7 @@ describe('PatientsController (Integration)', () => {
       ];
 
       for (const patient of patients) {
-        await controller.create(patient, { user: realUser });
+        await controller.create(patient, { user: { sub: realUser.id, email: realUser.email, role: realUser.role } });
       }
     });
 
