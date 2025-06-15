@@ -1,9 +1,14 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, Param } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { LookupsService } from './lookups.service';
 import { CountryDto } from './dto/country.dto';
 import { RoleDto } from './dto/role.dto';
 import { FacilityDto } from './dto/facility.dto';
+import { ProvinceDto } from './dto/province.dto';
+import { DistrictDto } from './dto/district.dto';
+import { SectorDto } from './dto/sector.dto';
+import { CellDto } from './dto/cell.dto';
+import { VillageDto } from './dto/village.dto';
 
 @ApiTags('Lookups')
 @Controller('v1/lookups')
@@ -41,5 +46,104 @@ export class LookupsController {
   })
   async getFacilities(): Promise<FacilityDto[]> {
     return this.lookupsService.getFacilities();
+  }
+
+  @Get('provinces')
+  @ApiOperation({ summary: 'Get list of all provinces' })
+  @ApiResponse({
+    status: 200,
+    description: 'Returns a list of provinces with their details',
+    type: [ProvinceDto],
+  })
+  getProvinces(): ProvinceDto[] {
+    return this.lookupsService.getProvinces();
+  }
+
+  @Get('districts')
+  @ApiOperation({ summary: 'Get list of all districts' })
+  @ApiResponse({
+    status: 200,
+    description: 'Returns a list of districts with their details',
+    type: [DistrictDto],
+  })
+  getDistricts(): DistrictDto[] {
+    return this.lookupsService.getDistricts();
+  }
+  
+  @Get('districts/:province')
+  @ApiOperation({ summary: 'Get list of all districts for a province' })
+  @ApiResponse({
+    status: 200,
+    description: 'Returns a list of districts for a province with their details',
+    type: [DistrictDto],
+  })
+  getProvinceDistricts(@Param('province') province: string): DistrictDto[] {
+    return this.lookupsService.getProvinceDistricts(province);
+  }
+
+  @Get('sectors')
+  @ApiOperation({ summary: 'Get list of all sectors' })
+  @ApiResponse({
+    status: 200,
+    description: 'Returns a list of sectors with their details',
+    type: [SectorDto],
+  })
+  getSectors(): SectorDto[] {
+    return this.lookupsService.getSectors();
+  }
+  
+  @Get('sectors/:province/:district')
+  @ApiOperation({ summary: 'Get list of all sectors for a district' })
+  @ApiResponse({
+    status: 200,
+    description: 'Returns a list of sectors for a district with their details',
+    type: [SectorDto],
+  })
+  getProvinceDistrictSectors(@Param('province') province: string, @Param('district') district: string): SectorDto[] {
+    return this.lookupsService.getProvinceDistrictSectors(province, district);
+  }
+
+  @Get('cells')
+  @ApiOperation({ summary: 'Get list of all cells' })
+  @ApiResponse({
+    status: 200,
+    description: 'Returns a list of cells with their details',
+    type: [CellDto],
+  })
+  getCells(): CellDto[] {
+    return this.lookupsService.getCells();
+  }
+  
+  @Get('cells/:province/:district/:sector')
+  @ApiOperation({ summary: 'Get list of all cells for a sector' })
+  @ApiResponse({
+    status: 200,
+    description: 'Returns a list of cells for a sector with their details',
+    type: [CellDto],
+  })
+  getSectorCells(@Param('province') province: string, @Param('district') district: string, @Param('sector') sector: string): CellDto[] {
+    return this.lookupsService.getSectorCells(province, district, sector);
+  }
+
+  @Get('villages')
+  @ApiOperation({ summary: 'Get list of all villages' })
+  @ApiResponse({
+    status: 200,
+    description: 'Returns a list of villages with their details',
+    type: [VillageDto],
+  })
+  getVillages(): VillageDto[] {
+    return this.lookupsService.getVillages();
+  }
+  
+  @Get('villages/:province/:district/:sector/:cell')
+  @ApiOperation({ summary: 'Get list of all villages for a cell' })
+  @ApiResponse({
+    status: 200,
+    description: 'Returns a list of villages for a cell with their details',
+    type: [VillageDto],
+  })
+  getCellVillages(@Param('province') province: string, @Param('district') district: string, @Param('sector') sector: string, @Param('cell') cell: string): VillageDto[] {
+    return this.lookupsService.getCellVillages(province, district, sector, cell);
   }
 }
