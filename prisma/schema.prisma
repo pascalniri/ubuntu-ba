@@ -172,3 +172,11 @@ model PatientVisit {
   patient             Patient   @relation(fields: [patient_id], references: [id])
   attending_user      User      @relation(fields: [attending_user_id], references: [id])
 }
+
+model Medicine {
+  id        String   @id @default(uuid())
+  name      String
+  deleted_at DateTime?
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now()) @updatedAt
+}
