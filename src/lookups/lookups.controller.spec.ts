@@ -5,6 +5,7 @@ import { ROLES } from './constants/roles.constants';
 import { PrismaModule } from '../prisma/prisma.module';
 import { PrismaService } from '../prisma/prisma.service';
 import { faker } from '@faker-js/faker';
+import { NotFoundException } from '@nestjs/common';
 
 describe('LookupsController', () => {
   let controller: LookupsController;
@@ -82,6 +83,125 @@ describe('LookupsController', () => {
 
       const result = await controller.getFacilities();
       expect(result.length).toBeGreaterThanOrEqual(5);
+    });
+  });
+
+  describe('getProvinces', () => {
+    it('should return an array of provinces', () => {
+      const result = controller.getProvinces();
+      expect(Array.isArray(result)).toBe(true);
+      expect(result.length).toBeGreaterThan(0);
+      expect(result[0]).toHaveProperty('name');
+    });
+  });
+
+  describe('getDistricts', () => {
+    it('should return an array of districts', () => {
+      const result = controller.getDistricts();
+      expect(Array.isArray(result)).toBe(true);
+      expect(result.length).toBeGreaterThan(0);
+      expect(result[0]).toHaveProperty('name');
+    });
+  });
+
+  describe('getProvinceDistricts', () => {
+    it('should return districts for a given province', () => {
+      const result = controller.getProvinceDistricts('Kigali');
+      expect(Array.isArray(result)).toBe(true);
+      expect(result.length).toBeGreaterThan(0);
+      expect(result[0]).toHaveProperty('name');
+    });
+
+    it('should throw NotFoundException when no districts found', () => {
+      expect(() => controller.getProvinceDistricts('InvalidProvince')).toThrow(
+        NotFoundException,
+      );
+    });
+  });
+
+  describe('getSectors', () => {
+    it('should return an array of sectors', () => {
+      const result = controller.getSectors();
+      expect(Array.isArray(result)).toBe(true);
+      expect(result.length).toBeGreaterThan(0);
+      expect(result[0]).toHaveProperty('name');
+    });
+  });
+
+  describe('getProvinceDistrictSectors', () => {
+    it('should return sectors for a given province and district', () => {
+      const result = controller.getProvinceDistrictSectors('Kigali', 'Gasabo');
+      expect(Array.isArray(result)).toBe(true);
+      expect(result.length).toBeGreaterThan(0);
+      expect(result[0]).toHaveProperty('name');
+    });
+
+    it('should throw NotFoundException when no sectors found', () => {
+      expect(() =>
+        controller.getProvinceDistrictSectors('InvalidProvince', 'InvalidDistrict'),
+      ).toThrow(NotFoundException);
+    });
+  });
+
+  describe('getCells', () => {
+    it('should return an array of cells', () => {
+      const result = controller.getCells();
+      expect(Array.isArray(result)).toBe(true);
+      expect(result.length).toBeGreaterThan(0);
+      expect(result[0]).toHaveProperty('name');
+    });
+  });
+
+  describe('getSectorCells', () => {
+    it('should return cells for a given province, district and sector', () => {
+      const result = controller.getSectorCells('Kigali', 'Gasabo', 'Kacyiru');
+      expect(Array.isArray(result)).toBe(true);
+      expect(result.length).toBeGreaterThan(0);
+      expect(result[0]).toHaveProperty('name');
+    });
+
+    it('should throw NotFoundException when no cells found', () => {
+      expect(() =>
+        controller.getSectorCells(
+          'InvalidProvince',
+          'InvalidDistrict',
+          'InvalidSector',
+        ),
+      ).toThrow(NotFoundException);
+    });
+  });
+
+  describe('getVillages', () => {
+    it('should return an array of villages', () => {
+      const result = controller.getVillages();
+      expect(Array.isArray(result)).toBe(true);
+      expect(result.length).toBeGreaterThan(0);
+      expect(result[0]).toHaveProperty('name');
+    });
+  });
+
+  describe('getCellVillages', () => {
+    it('should return villages for a given province, district, sector and cell', () => {
+      const result = controller.getCellVillages(
+        'Kigali',
+        'Kicukiro',
+        'Kagarama',
+        'Muyange',
+      );
+      expect(Array.isArray(result)).toBe(true);
+      expect(result.length).toBeGreaterThan(0);
+      expect(result[0]).toHaveProperty('name');
+    });
+
+    it('should throw NotFoundException when no villages found', () => {
+      expect(() =>
+        controller.getCellVillages(
+          'InvalidProvince',
+          'InvalidDistrict',
+          'InvalidSector',
+          'InvalidCell',
+        ),
+      ).toThrow(NotFoundException);
     });
   });
 }); 
