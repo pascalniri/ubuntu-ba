@@ -270,6 +270,37 @@ async function main() {
     }
   }
 
+  // Seed medicines
+  console.log('Seeding medicines...');
+  const medicines = [
+    { name: 'Amitriptyline' },
+    { name: 'Oral Bisacodyl (Senna)' },
+    { name: 'Oral Dexamethasone' },
+    { name: 'Oral and Injectable Diphenhydramine' },
+    { name: 'Paracetamol' },
+    { name: 'Oral and Injectable Ibuprofen' },
+  ];
+
+  for (const medicine of medicines) {
+    try {
+      const existingMedicine = await prisma.medicine.findFirst({
+        where: { name: medicine.name }
+      });
+
+      if (existingMedicine) {
+        console.log(`Skipping medicine ${medicine.name} as it already exists`);
+        continue;
+      }
+
+      const created = await prisma.medicine.create({
+        data: medicine,
+      });
+      console.log(`Created medicine with id: ${created.id}`);
+    } catch (error) {
+      console.error(`Error processing medicine ${medicine.name}:`, error);
+    }
+  }
+
   console.log('Seeding completed.');
 }
 
