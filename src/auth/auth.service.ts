@@ -73,6 +73,7 @@ export class AuthService {
         deleted_at: null,
       },
     });
+
     if (!facility) {
       throw new NotFoundException('Facility not found');
     }
