@@ -10,11 +10,12 @@ import { SectorDto } from './dto/sector.dto';
 import { CellDto } from './dto/cell.dto';
 import { VillageDto } from './dto/village.dto';
 import { MedicinesService } from '../medicines/medicines.service';
+import { DiagnosesService } from '../diagnoses/diagnoses.service';
 
 @ApiTags('Lookups')
 @Controller('v1/lookups')
 export class LookupsController {
-  constructor(private readonly lookupsService: LookupsService, private readonly medicinesService: MedicinesService) {}
+  constructor(private readonly lookupsService: LookupsService, private readonly medicinesService: MedicinesService, private readonly diagnosesService: DiagnosesService) {}
 
   @Get('countries')
   @ApiOperation({ summary: 'Get list of all countries' })
@@ -156,5 +157,15 @@ export class LookupsController {
   })
   async getMedicines() {
     return this.medicinesService.findAll();
+  }
+  
+  @Get('diagnoses')
+  @ApiOperation({ summary: 'Get list of all diagnoses' })
+  @ApiResponse({
+    status: 200,
+    description: 'Returns a list of diagnoses with their details',
+  })
+  getDiagnoses() {  
+    return this.diagnosesService.findAll();
   }
 }

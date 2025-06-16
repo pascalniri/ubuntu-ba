@@ -7,24 +7,27 @@ import { PrismaService } from '../prisma/prisma.service';
 import { faker } from '@faker-js/faker';
 import { NotFoundException } from '@nestjs/common';
 import { MedicinesService } from '../medicines/medicines.service';
+import { DiagnosesService } from '../diagnoses/diagnoses.service';
 
 describe('LookupsController', () => {
   let controller: LookupsController;
   let service: LookupsService;
   let prismaService: PrismaService;
   let medicinesService: MedicinesService;
+  let diagnosesService: DiagnosesService;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
         imports: [PrismaModule],
         controllers: [LookupsController],
-        providers: [LookupsService, MedicinesService],
+        providers: [LookupsService, MedicinesService, DiagnosesService],
     }).compile();
 
     controller = module.get<LookupsController>(LookupsController);
     service = module.get<LookupsService>(LookupsService);
     prismaService = module.get<PrismaService>(PrismaService);
     medicinesService = module.get<MedicinesService>(MedicinesService);
+    diagnosesService = module.get<DiagnosesService>(DiagnosesService);
   });
 
   it('should be defined', () => {
@@ -232,6 +235,35 @@ describe('LookupsController', () => {
       await prismaService.medicine.deleteMany();
       
       const result = await controller.getMedicines();
+      expect(Array.isArray(result)).toBe(true);
+      expect(result).toHaveLength(0);
+    });
+  });
+  
+  describe('getDiagnoses', () => {
+    it('should return an array of diagnoses', async () => {
+      // Create some test medicines
+      await prismaService.diagnosis.createMany({
+        data: [
+          {
+            code: faker.string.alphanumeric(6).toUpperCase(),
+            label: faker.commerce.productName(),
+          },
+          {
+            code: faker.string.alphanumeric(6).toUpperCase(),
+            label: faker.commerce.productName(),
+          },
+        ],
+      });
+  
+      const result = await controller.getDiagnoses();
+      expect(Array.isArray(result)).toBe(true);
+      expect(result.length).toBeGreaterThan(0);
+    });
+    
+    it('should return empty array when no diagnoses exist', async () => {
+      await prismaService.diagnosis.deleteMany();
+      const result = await controller.getDiagnoses();
       expect(Array.isArray(result)).toBe(true);
       expect(result).toHaveLength(0);
     });
