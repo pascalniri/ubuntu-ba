@@ -6,6 +6,7 @@ import { FindAllPatientsDto } from './dto/find-all-patients.dto';
 import { Prisma } from '@prisma/client';
 import { CreateVisitDto } from './dto/create-visit.dto';
 import { UpdateVisitDto } from './dto/update-visit.dto';
+import { CreatePatientEnrollmentDto } from './dto/create-patient-enrollment.dto';
 
 @Injectable()
 export class PatientsService {
@@ -105,6 +106,13 @@ export class PatientsService {
       skip,
       take: Number(limit),
       orderBy: { created_at: 'desc' },
+      include: {
+        enrollment: {
+          include: {
+            facility: true,
+          },
+        },
+      },
     });
 
     return {
@@ -123,6 +131,13 @@ export class PatientsService {
       where: {
         id,
         deleted_at: null,
+      },
+      include: {
+        enrollment: {
+          include: {
+            facility: true,
+          },
+        },
       },
     });
 
@@ -254,5 +269,75 @@ export class PatientsService {
       where: { id: visitId },
       data: { deleted_at: null },
     });
+  }
+
+  async createEnrollment(patientId: string, createPatientEnrollmentDto: CreatePatientEnrollmentDto, userId: string) {
+    const { enrollmentInfo, visitInfo } = createPatientEnrollmentDto;
+    await this.findOne(patientId);
+    const facility = await this.prisma.facility.findUnique({
+      where: {
+        id: enrollmentInfo.facilityId
+      }
+    });
+
+    if (!facility) {
+      throw new NotFoundException('Facility not found');
+    }
+
+    const visit = await this.prisma.patientVisit.create({
+      data: {
+        ...visitInfo,
+        next_follow_up_date: new Date(visitInfo.next_follow_up_date),
+        patient_id: patientId,
+        attending_user_id: userId,
+      }
+    });
+
+    // Check if enrollment already exists
+    const existingEnrollment = await this.prisma.patientEnrollment.findUnique({
+      where: {
+        patientId: patientId
+      }
+    });
+
+    let enrollment;
+    if (existingEnrollment) {
+      // Update existing enrollment
+      enrollment = await this.prisma.patientEnrollment.update({
+        where: {
+          patientId: patientId
+        },
+        data: {
+          enrollmentType: enrollmentInfo.enrollmentType,
+          transferIn: enrollmentInfo.transferIn,
+          facilityId: enrollmentInfo.facilityId,
+          registrationYear: enrollmentInfo.registrationYear,
+          primaryDiagnosis: enrollmentInfo.primaryDiagnosis,
+          diagnosisDate: new Date(enrollmentInfo.diagnosisDate),
+          diagnosisStage: enrollmentInfo.diagnosisStage,
+          secondaryDiagnoses: enrollmentInfo.secondaryDiagnoses,
+          ecogScale: enrollmentInfo.ecogScale,
+          updated_at: new Date()
+        }
+      });
+    } else {
+      // Create new enrollment
+      enrollment = await this.prisma.patientEnrollment.create({
+        data: {
+          enrollmentType: enrollmentInfo.enrollmentType,
+          transferIn: enrollmentInfo.transferIn,
+          facilityId: enrollmentInfo.facilityId,
+          registrationYear: enrollmentInfo.registrationYear,
+          primaryDiagnosis: enrollmentInfo.primaryDiagnosis,
+          diagnosisDate: new Date(enrollmentInfo.diagnosisDate),
+          diagnosisStage: enrollmentInfo.diagnosisStage,
+          secondaryDiagnoses: enrollmentInfo.secondaryDiagnoses,
+          ecogScale: enrollmentInfo.ecogScale,
+          patientId: patientId
+        }
+      });
+    }
+
+    return { enrollmentInfo: enrollment, visitInfo: visit };
   }
 } 

@@ -3,12 +3,11 @@ import { PatientsController } from './patients.controller';
 import { PatientsService } from './patients.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { faker } from '@faker-js/faker';
-import { IdType, Gender, UserRole, SettlementArea, ElectricityAccess, HIVStatus } from '@prisma/client';
+import { IdType, Gender, UserRole, SettlementArea, ElectricityAccess, HIVStatus, VisitType, MaritalStatus, EnrollmentType } from '@prisma/client';
 import { PrismaModule } from '../prisma/prisma.module';
 import { PatientsModule } from './patients.module';
 import { CreateVisitDto } from './dto/create-visit.dto';
 import { UpdateVisitDto } from './dto/update-visit.dto';
-import { VisitType, MaritalStatus } from '@prisma/client';
 import { NotFoundException } from '@nestjs/common';
 
 describe('PatientsController (Integration)', () => {
@@ -1127,6 +1126,221 @@ describe('PatientsController (Integration)', () => {
 
     it('should throw NotFoundException when visit is not found or not deleted', async () => {
       await expect(controller.restoreVisit('non-existent')).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  describe('createEnrollment', () => {
+    let testFacility: any;
+
+    beforeEach(async () => {
+      // Create a test facility
+      testFacility = await prisma.facility.create({
+        data: {
+          name: faker.company.name(),
+          code: faker.string.alphanumeric(6).toUpperCase(),
+          type: 'Hospital',
+          province: faker.location.state(),
+        }
+      });
+    });
+
+    it('should create a new enrollment and visit for a patient', async () => {
+      const createPatientEnrollmentDto = {
+        enrollmentInfo: {
+          enrollmentType: EnrollmentType.New,
+          transferIn: true,
+          facilityId: testFacility.id,
+          registrationYear: '2024',
+          primaryDiagnosis: 'Test Diagnosis',
+          diagnosisDate: new Date('2024-01-01'),
+          diagnosisStage: 'Stage 1',
+          secondaryDiagnoses: ['Secondary Diagnosis 1', 'Secondary Diagnosis 2'],
+          ecogScale: 1
+        },
+        visitInfo: {
+          visit_type: VisitType.OPD,
+          next_follow_up_date: new Date('2024-02-01'),
+          notes: 'Test enrollment visit',
+          visit_sequence_id: 1
+        }
+      };
+
+      const result = await controller.createEnrollment(testPatientId, createPatientEnrollmentDto, {
+        user: { sub: testUser.id }
+      });
+
+      expect(result).toBeDefined();
+      expect(result.enrollmentInfo).toBeDefined();
+      expect(result.visitInfo).toBeDefined();
+
+      // Verify enrollment data
+      expect(result.enrollmentInfo.enrollmentType).toBe(EnrollmentType.New);
+      expect(result.enrollmentInfo.transferIn).toBe(true);
+      expect(result.enrollmentInfo.facilityId).toBe(testFacility.id);
+      expect(result.enrollmentInfo.registrationYear).toBe('2024');
+      expect(result.enrollmentInfo.primaryDiagnosis).toBe('Test Diagnosis');
+      expect(result.enrollmentInfo.diagnosisStage).toBe('Stage 1');
+      expect(result.enrollmentInfo.secondaryDiagnoses).toEqual(['Secondary Diagnosis 1', 'Secondary Diagnosis 2']);
+      expect(result.enrollmentInfo.ecogScale).toBe(1);
+
+      // Verify visit data
+      expect(result.visitInfo.visit_type).toBe(VisitType.OPD);
+      expect(result.visitInfo.notes).toBe('Test enrollment visit');
+      expect(result.visitInfo.visit_sequence_id).toBe(1);
+
+      // Verify records exist in the database
+      const savedEnrollment = await prisma.patientEnrollment.findUnique({
+        where: { patientId: testPatientId }
+      });
+      expect(savedEnrollment).not.toBeNull();
+      expect(savedEnrollment?.enrollmentType).toBe(EnrollmentType.New);
+
+      const savedVisit = await prisma.patientVisit.findFirst({
+        where: { patient_id: testPatientId }
+      });
+      expect(savedVisit).not.toBeNull();
+      expect(savedVisit?.visit_type).toBe(VisitType.OPD);
+    });
+
+    it('should update existing enrollment if patient is already enrolled', async () => {
+      // First create an enrollment
+      const initialEnrollmentDto = {
+        enrollmentInfo: {
+          enrollmentType: EnrollmentType.New,
+          transferIn: true,
+          facilityId: testFacility.id,
+          registrationYear: '2024',
+          primaryDiagnosis: 'Initial Diagnosis',
+          diagnosisDate: new Date('2024-01-01'),
+          diagnosisStage: 'Stage 1',
+          secondaryDiagnoses: ['Initial Secondary Diagnosis'],
+          ecogScale: 1
+        },
+        visitInfo: {
+          visit_type: VisitType.OPD,
+          next_follow_up_date: new Date('2024-02-01'),
+          notes: 'Initial enrollment visit',
+          visit_sequence_id: 1
+        }
+      };
+
+      await controller.createEnrollment(testPatientId, initialEnrollmentDto, {
+        user: { sub: testUser.id }
+      });
+
+      // Then update the enrollment
+      const updateEnrollmentDto = {
+        enrollmentInfo: {
+          enrollmentType: EnrollmentType.Returning,
+          transferIn: false,
+          facilityId: testFacility.id,
+          registrationYear: '2024',
+          primaryDiagnosis: 'Updated Diagnosis',
+          diagnosisDate: new Date('2024-02-01'),
+          diagnosisStage: 'Stage 2',
+          secondaryDiagnoses: ['Updated Secondary Diagnosis'],
+          ecogScale: 2
+        },
+        visitInfo: {
+          visit_type: VisitType.OPD,
+          next_follow_up_date: new Date('2024-03-01'),
+          notes: 'Updated enrollment visit',
+          visit_sequence_id: 2
+        }
+      };
+
+      const result = await controller.createEnrollment(testPatientId, updateEnrollmentDto, {
+        user: { sub: testUser.id }
+      });
+
+      expect(result).toBeDefined();
+      expect(result.enrollmentInfo).toBeDefined();
+      expect(result.visitInfo).toBeDefined();
+
+      // Verify updated enrollment data
+      expect(result.enrollmentInfo.enrollmentType).toBe(EnrollmentType.Returning);
+      expect(result.enrollmentInfo.transferIn).toBe(false);
+      expect(result.enrollmentInfo.primaryDiagnosis).toBe('Updated Diagnosis');
+      expect(result.enrollmentInfo.diagnosisStage).toBe('Stage 2');
+      expect(result.enrollmentInfo.secondaryDiagnoses).toEqual(['Updated Secondary Diagnosis']);
+      expect(result.enrollmentInfo.ecogScale).toBe(2);
+
+      // Verify new visit data
+      expect(result.visitInfo.visit_type).toBe(VisitType.OPD);
+      expect(result.visitInfo.notes).toBe('Updated enrollment visit');
+      expect(result.visitInfo.visit_sequence_id).toBe(2);
+
+      // Verify records in database
+      const savedEnrollment = await prisma.patientEnrollment.findUnique({
+        where: { patientId: testPatientId }
+      });
+      expect(savedEnrollment).not.toBeNull();
+      expect(savedEnrollment?.enrollmentType).toBe(EnrollmentType.Returning);
+
+      const savedVisit = await prisma.patientVisit.findFirst({
+        where: { 
+          patient_id: testPatientId,
+          visit_sequence_id: 2
+        }
+      });
+      expect(savedVisit).not.toBeNull();
+      expect(savedVisit?.visit_type).toBe(VisitType.OPD);
+    });
+
+    it('should throw NotFoundException when patient does not exist', async () => {
+      const createPatientEnrollmentDto = {
+        enrollmentInfo: {
+          enrollmentType: EnrollmentType.New,
+          transferIn: true,
+          facilityId: testFacility.id,
+          registrationYear: '2024',
+          primaryDiagnosis: 'Test Diagnosis',
+          diagnosisDate: new Date('2024-01-01'),
+          diagnosisStage: 'Stage 1',
+          secondaryDiagnoses: ['Secondary Diagnosis'],
+          ecogScale: 1
+        },
+        visitInfo: {
+          visit_type: VisitType.OPD,
+          next_follow_up_date: new Date('2024-02-01'),
+          notes: 'Test enrollment visit',
+          visit_sequence_id: 1
+        }
+      };
+
+      await expect(controller.createEnrollment(faker.string.uuid(), createPatientEnrollmentDto, {
+        user: { sub: testUser.id }
+      }))
+        .rejects
+        .toThrow('Patient not found');
+    });
+
+    it('should throw NotFoundException when facility does not exist', async () => {
+      const createPatientEnrollmentDto = {
+        enrollmentInfo: {
+          enrollmentType: EnrollmentType.New,
+          transferIn: true,
+          facilityId: faker.string.uuid(),
+          registrationYear: '2024',
+          primaryDiagnosis: 'Test Diagnosis',
+          diagnosisDate: new Date('2024-01-01'),
+          diagnosisStage: 'Stage 1',
+          secondaryDiagnoses: ['Secondary Diagnosis'],
+          ecogScale: 1
+        },
+        visitInfo: {
+          visit_type: VisitType.OPD,
+          next_follow_up_date: new Date('2024-02-01'),
+          notes: 'Test enrollment visit',
+          visit_sequence_id: 1
+        }
+      };
+
+      await expect(controller.createEnrollment(testPatientId, createPatientEnrollmentDto, {
+        user: { sub: testUser.id }
+      }))
+        .rejects
+        .toThrow('Facility not found');
     });
   });
 }); 

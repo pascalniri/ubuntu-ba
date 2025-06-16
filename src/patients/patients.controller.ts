@@ -7,6 +7,7 @@ import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagg
 import { FindAllPatientsDto } from './dto/find-all-patients.dto';
 import { CreateVisitDto } from './dto/create-visit.dto';
 import { UpdateVisitDto } from './dto/update-visit.dto';
+import { CreatePatientEnrollmentDto } from './dto/create-patient-enrollment.dto';
 
 @ApiTags('Patients Management')
 @ApiBearerAuth()
@@ -101,5 +102,13 @@ export class PatientsController {
   @ApiResponse({ status: 404, description: 'Patient visit not found.' })
   restoreVisit(@Param('visitId') visitId: string) {
     return this.patientsService.restoreVisit(visitId);
+  }
+  
+  @Post(':id/enrollment')
+  @ApiOperation({ summary: 'Create a new patient enrollment' })
+  @ApiResponse({ status: 201, description: 'Patient enrollment successfully created.' })
+  @ApiResponse({ status: 404, description: 'Patient not found.' })
+  createEnrollment(@Param('id') id: string, @Body() createPatientEnrollmentDto: CreatePatientEnrollmentDto, @Request() req) {
+    return this.patientsService.createEnrollment(id, createPatientEnrollmentDto, req.user.sub);
   }
 } 
