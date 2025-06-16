@@ -9,11 +9,12 @@ import { DistrictDto } from './dto/district.dto';
 import { SectorDto } from './dto/sector.dto';
 import { CellDto } from './dto/cell.dto';
 import { VillageDto } from './dto/village.dto';
+import { MedicinesService } from 'src/medicines/medicines.service';
 
 @ApiTags('Lookups')
 @Controller('v1/lookups')
 export class LookupsController {
-  constructor(private readonly lookupsService: LookupsService) {}
+  constructor(private readonly lookupsService: LookupsService, private readonly medicinesService: MedicinesService) {}
 
   @Get('countries')
   @ApiOperation({ summary: 'Get list of all countries' })
@@ -145,5 +146,15 @@ export class LookupsController {
   })
   getCellVillages(@Param('province') province: string, @Param('district') district: string, @Param('sector') sector: string, @Param('cell') cell: string): VillageDto[] {
     return this.lookupsService.getCellVillages(province, district, sector, cell);
+  }
+  
+  @Get('medicines')
+  @ApiOperation({ summary: 'Get list of all medicines' })
+  @ApiResponse({
+    status: 200,
+    description: 'Returns a list of medicines with their details',
+  })
+  async getMedicines() {
+    return this.medicinesService.findAll();
   }
 }
