@@ -9,7 +9,7 @@ import { DistrictDto } from './dto/district.dto';
 import { SectorDto } from './dto/sector.dto';
 import { CellDto } from './dto/cell.dto';
 import { VillageDto } from './dto/village.dto';
-import { MedicinesService } from 'src/medicines/medicines.service';
+import { MedicinesService } from '../medicines/medicines.service';
 
 @ApiTags('Lookups')
 @Controller('v1/lookups')
