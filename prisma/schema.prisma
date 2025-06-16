@@ -180,3 +180,12 @@ model Medicine {
   created_at DateTime @default(now())
   updated_at DateTime @default(now()) @updatedAt
 }
+
+model Diagnosis {
+  id        String   @id @default(uuid())
+  code      String   @unique
+  label     String
+  deleted_at DateTime?
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now()) @updatedAt
+}
