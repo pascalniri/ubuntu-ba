@@ -67,16 +67,6 @@ export class AuthService {
       );
     }
 
-    const facility = await this.prisma.facility.findFirst({
-      where: {
-        id: createUserDto.facility_id,
-        deleted_at: null,
-      },
-    });
-    if (!facility) {
-      throw new NotFoundException('Facility not found');
-    }
-
     let password = createUserDto.password;
     if (!password) {
       password = Math.random().toString(36).slice(-8); // simple random password

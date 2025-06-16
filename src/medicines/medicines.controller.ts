@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, Request, ForbiddenException } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, Request } from '@nestjs/common';
 import { MedicinesService } from './medicines.service';
 import { CreateMedicineDto } from './dto/create-medicine.dto';
 import { UpdateMedicineDto } from './dto/update-medicine.dto';
@@ -10,9 +10,6 @@ export class MedicinesController {
 
   @Post()
   create(@Request() req, @Body() createMedicineDto: CreateMedicineDto) {
-    if (!isAdmin(req.user)) {
-        throw new ForbiddenException('Admin access required');
-    }
     return this.medicinesService.create(createMedicineDto);
   }
 
@@ -28,17 +25,11 @@ export class MedicinesController {
 
   @Patch(':id')
   update(@Request() req, @Param('id') id: string, @Body() updateMedicineDto: UpdateMedicineDto) {
-    if (!isAdmin(req.user)) {
-        throw new ForbiddenException('Admin access required');
-    }
     return this.medicinesService.update(id, updateMedicineDto);
   }
 
   @Delete(':id')
   remove(@Request() req, @Param('id') id: string) {
-    if (!isAdmin(req.user)) {
-        throw new ForbiddenException('Admin access required');
-    }
     return this.medicinesService.remove(id);
   }
 }

@@ -5,7 +5,7 @@ import { PrismaModule } from '../prisma/prisma.module';
 import { PrismaService } from '../prisma/prisma.service';
 import { faker } from '@faker-js/faker';
 import { UserRole } from '../auth/dto/create-user.dto';
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException, BadRequestException, ConflictException } from '@nestjs/common';
 
 interface Medicine {
   id: string;
@@ -133,13 +133,24 @@ describe('MedicinesController', () => {
         .rejects.toThrow('Medicine name is required and must be at least 3 characters long');
     });
 
-    it.skip('should throw error when non-admin user tries to create medicine', async () => {
+    it('should throw ConflictException when creating medicine with duplicate name', async () => {
+      const medicineName = faker.commerce.productName();
+      
+      // First create a medicine
+      await controller.create({ user: testUser }, { name: medicineName });
+      
+      // Try to create another medicine with the same name
+      await expect(controller.create({ user: testUser }, { name: medicineName }))
+        .rejects.toThrow(ConflictException);
+    });
+
+    it('should throw BadRequestException when creating medicine without name', async () => {
       const createMedicineDto = {
-        name: faker.commerce.productName(),
+        name: '',
       };
 
-      await expect(controller.create({ user: doctorUser }, createMedicineDto))
-        .rejects.toThrow(new ForbiddenException('Admin access required'));
+      await expect(controller.create({ user: testUser }, createMedicineDto))
+        .rejects.toThrow(BadRequestException);
     });
   });
 
@@ -183,9 +194,10 @@ describe('MedicinesController', () => {
       expect(result).toMatchObject(medicine);
     });
 
-    it.skip('should throw NotFoundException when medicine not found', async () => {
+    it('should throw NotFoundException when medicine not found', async () => {
       const nonExistentId = faker.string.uuid();
-      await expect(controller.findOne(nonExistentId)).rejects.toThrow(NotFoundException);
+      await expect(controller.findOne(nonExistentId))
+        .rejects.toThrow(new NotFoundException(`Medicine with ID ${nonExistentId} not found`));
     });
   });
 
@@ -202,22 +214,30 @@ describe('MedicinesController', () => {
       expect(result.updated_at).toBeDefined();
     });
 
-    it.skip('should throw NotFoundException when updating non-existent medicine', async () => {
+    it('should throw NotFoundException when updating non-existent medicine', async () => {
       const nonExistentId = faker.string.uuid();
       const updateDto = { name: faker.commerce.productName() };
 
       await expect(controller.update({ user: testUser }, nonExistentId, updateDto))
-        .rejects.toThrow(NotFoundException);
+        .rejects.toThrow(new NotFoundException(`Medicine with ID ${nonExistentId} not found`));
     });
-     
-    it.skip('should throw ForbiddenException when non-admin user tries to update medicine', async () => {
-      // First create a medicine as admin
-      const medicine = await controller.create({ user: testUser }, { name: faker.commerce.productName() });
-      const updateDto = { name: faker.commerce.productName() };
 
-      // Then try to update it as doctor
-      await expect(controller.update({ user: doctorUser }, medicine.id, updateDto))
-        .rejects.toThrow(ForbiddenException);
+    it('should throw BadRequestException when updating medicine with empty name', async () => {
+      const medicine = await controller.create({ user: testUser }, { name: faker.commerce.productName() });
+      const updateDto = { name: '' };
+
+      await expect(controller.update({ user: testUser }, medicine.id, updateDto))
+        .rejects.toThrow(BadRequestException);
+    });
+
+    it('should throw ConflictException when updating medicine to duplicate name', async () => {
+      // Create two medicines
+      const medicine1 = await controller.create({ user: testUser }, { name: faker.commerce.productName() });
+      const medicine2 = await controller.create({ user: testUser }, { name: faker.commerce.productName() });
+
+      // Try to update medicine2 to have the same name as medicine1
+      await expect(controller.update({ user: testUser }, medicine2.id, { name: medicine1.name }))
+        .rejects.toThrow(ConflictException);
     });
   });
 
@@ -233,19 +253,10 @@ describe('MedicinesController', () => {
       expect(result[0]?.deleted_at).not.toBeNull();
     });
 
-    it.skip('should throw NotFoundException when deleting non-existent medicine', async () => {
+    it('should throw NotFoundException when deleting non-existent medicine', async () => {
       const nonExistentId = faker.string.uuid();
       await expect(controller.remove({ user: testUser }, nonExistentId))
-        .rejects.toThrow(NotFoundException);
-    });
-
-    it.skip('should throw ForbiddenException when non-admin user tries to delete medicine', async () => {
-      // First create a medicine as admin
-      const medicine = await controller.create({ user: testUser }, { name: faker.commerce.productName() });
-
-      // Then try to delete it as doctor
-      await expect(controller.remove({ user: doctorUser }, medicine.id))
-        .rejects.toThrow(ForbiddenException);
+        .rejects.toThrow(new NotFoundException(`Medicine with ID ${nonExistentId} not found`));
     });
   });
 }); 

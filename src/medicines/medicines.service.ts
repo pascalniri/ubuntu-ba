@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateMedicineDto } from './dto/create-medicine.dto';
 import { UpdateMedicineDto } from './dto/update-medicine.dto';
@@ -34,24 +34,46 @@ export class MedicinesService {
     });
   }
 
-  findOne(id: string) {
-    return this.prisma.medicine.findUnique({
-      where: { id },
+  async findOne(id: string) {
+    const medicine = await this.prisma.medicine.findFirst({
+      where: {
+        id,
+        deleted_at: null,
+      },
     });
+
+    if (!medicine) {
+      throw new NotFoundException(`Medicine with ID ${id} not found`);
+    }
+
+    return medicine;
   }
 
-  update(id: string, updateMedicineDto: UpdateMedicineDto) {
+  async update(id: string, updateMedicineDto: UpdateMedicineDto) {
+    await this.findOne(id);
+
     if (!updateMedicineDto.name) {
         throw new BadRequestException('Medicine name is required');
     }
-    
+
+    const existingMedicine = await this.prisma.medicine.findFirst({
+      where: {
+        name: updateMedicineDto.name,
+      },
+    });
+
+    if (existingMedicine) {
+      throw new ConflictException('Medicine with this name already exists');
+    }
+
     return this.prisma.medicine.update({
       where: { id },
       data: updateMedicineDto,
     });
   }
 
-  remove(id: string) {
+  async remove(id: string) {
+    await this.findOne(id);
     return this.prisma.medicine.update({
       where: { id },
       data: {
