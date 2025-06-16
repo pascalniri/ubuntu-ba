@@ -6,22 +6,25 @@ import { PrismaModule } from '../prisma/prisma.module';
 import { PrismaService } from '../prisma/prisma.service';
 import { faker } from '@faker-js/faker';
 import { NotFoundException } from '@nestjs/common';
+import { MedicinesService } from '../medicines/medicines.service';
 
 describe('LookupsController', () => {
   let controller: LookupsController;
   let service: LookupsService;
   let prismaService: PrismaService;
+  let medicinesService: MedicinesService;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
         imports: [PrismaModule],
         controllers: [LookupsController],
-        providers: [LookupsService],
+        providers: [LookupsService, MedicinesService],
     }).compile();
 
     controller = module.get<LookupsController>(LookupsController);
     service = module.get<LookupsService>(LookupsService);
     prismaService = module.get<PrismaService>(PrismaService);
+    medicinesService = module.get<MedicinesService>(MedicinesService);
   });
 
   it('should be defined', () => {
@@ -202,6 +205,35 @@ describe('LookupsController', () => {
           'InvalidCell',
         ),
       ).toThrow(NotFoundException);
+    });
+  });
+
+  describe('getMedicines', () => {
+    it('should return an array of medicines', async () => {
+      // Create some test medicines
+      await prismaService.medicine.createMany({
+        data: [
+          {
+            name: faker.commerce.productName(),
+          },
+          {
+            name: faker.commerce.productName(),
+          },
+        ],
+      });
+
+      const result = await controller.getMedicines();
+      expect(Array.isArray(result)).toBe(true);
+      expect(result.length).toBeGreaterThanOrEqual(2);
+    });
+
+    it('should return empty array when no medicines exist', async () => {
+      // Delete all medicines
+      await prismaService.medicine.deleteMany();
+      
+      const result = await controller.getMedicines();
+      expect(Array.isArray(result)).toBe(true);
+      expect(result).toHaveLength(0);
     });
   });
 }); 
