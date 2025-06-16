@@ -67,6 +67,11 @@ enum VisitType {
   Other
 }
 
+enum EnrollmentType {
+  New
+  Returning
+}
+
 model Facility {
   id        String   @id @default(uuid())
   name      String
@@ -77,6 +82,7 @@ model Facility {
   created_at DateTime @default(now())
   updated_at DateTime @default(now()) @updatedAt
   users     User[]
+  enrollments PatientEnrollment[]
 }
 
 model User {
@@ -153,6 +159,7 @@ model Patient {
   created_at           DateTime       @default(now())
   updated_at           DateTime       @default(now()) @updatedAt
   visits               PatientVisit[]
+  enrollment           PatientEnrollment?
 }
 
 model PatientVisit {
@@ -188,4 +195,23 @@ model Diagnosis {
   deleted_at DateTime?
   created_at DateTime @default(now())
   updated_at DateTime @default(now()) @updatedAt
+}
+
+model PatientEnrollment {
+  id                  String         @id @default(uuid())
+  enrollmentType      EnrollmentType
+  transferIn          Boolean
+  registrationYear    String
+  primaryDiagnosis    String
+  diagnosisDate       DateTime
+  diagnosisStage      String?
+  secondaryDiagnoses  String[]
+  ecogScale           Int
+  patientId           String         @unique
+  patient             Patient        @relation(fields: [patientId], references: [id])
+  facilityId          String
+  facility            Facility       @relation(fields: [facilityId], references: [id])
+  created_at          DateTime       @default(now())
+  updated_at          DateTime       @default(now()) @updatedAt
+  deleted_at          DateTime?
 }
