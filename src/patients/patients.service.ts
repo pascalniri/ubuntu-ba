@@ -287,7 +287,7 @@ export class PatientsService {
     const visit = await this.prisma.patientVisit.create({
       data: {
         ...visitInfo,
-        next_follow_up_date: visitInfo.next_follow_up_date ? new Date(visitInfo.next_follow_up_date) : undefined,
+        next_follow_up_date: new Date(visitInfo.next_follow_up_date),
         patient_id: patientId,
         attending_user_id: userId,
       }
