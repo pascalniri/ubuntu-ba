@@ -270,6 +270,71 @@ async function main() {
     }
   }
 
+  // Seed diagnoses
+  console.log('Seeding diagnoses...');
+  const diagnoses = [
+    {
+      code: 'A09',
+      label: 'Infectious gastroenteritis and colitis, unspecified',
+    },
+    {
+      code: 'J11.1',
+      label: 'Influenza due to unidentified influenza virus with other respiratory manifestations',
+    },
+    {
+      code: 'J45.909',
+      label: 'Unspecified asthma, uncomplicated',
+    },
+    {
+      code: 'E11.9',
+      label: 'Type 2 diabetes mellitus without complications',
+    },
+    {
+      code: 'I10',
+      label: 'Essential (primary) hypertension',
+    },
+    {
+      code: 'B20',
+      label: 'Human immunodeficiency virus [HIV] disease',
+    },
+    {
+      code: 'O80',
+      label: 'Normal delivery',
+    },
+    {
+      code: 'A15.3',
+      label: 'Respiratory tuberculosis, confirmed bacteriologically and histologically',
+    },
+    {
+      code: 'J06.9',
+      label: 'Upper respiratory infection, unspecified',
+    },
+    {
+      code: 'K29.70',
+      label: 'Gastritis, unspecified, without bleeding',
+    }
+  ];
+
+  for (const diagnosis of diagnoses) {
+    try {
+      const existingDiagnosis = await prisma.diagnosis.findUnique({
+        where: { code: diagnosis.code }
+      });
+
+      if (existingDiagnosis) {
+        console.log(`Skipping diagnosis with code ${diagnosis.code} as it already exists`);
+        continue;
+      }
+
+      const created = await prisma.diagnosis.create({
+        data: diagnosis,
+      });
+      console.log(`Created diagnosis with id: ${created.id}`);
+    } catch (error) {
+      console.error(`Error processing diagnosis ${diagnosis.code}:`, error);
+    }
+  }
+
   // Seed medicines
   console.log('Seeding medicines...');
   const medicines = [
