@@ -589,6 +589,81 @@ async function main() {
     }
   }
 
+  // Seed support providers
+  console.log('Seeding support providers...');
+  const supportProviders = [
+    { name: 'Family Member' },
+    { name: 'Community Health Worker' },
+    { name: 'Social Worker' },
+    { name: 'Religious Leader' },
+    { name: 'Traditional Healer' },
+    { name: 'Neighbor' },
+    { name: 'Friend' },
+    { name: 'Other Healthcare Provider' },
+    { name: 'NGO Representative' },
+    { name: 'Government Official' }
+  ];
+
+  for (const provider of supportProviders) {
+    try {
+      const existingProvider = await prisma.supportProvider.findUnique({
+        where: { name: provider.name }
+      });
+
+      if (existingProvider) {
+        console.log(`Skipping support provider ${provider.name} as it already exists`);
+        continue;
+      }
+
+      const created = await prisma.supportProvider.create({
+        data: provider,
+      });
+      console.log(`Created support provider with id: ${created.id}`);
+    } catch (error) {
+      console.error(`Error processing support provider ${provider.name}:`, error);
+    }
+  }
+
+  // Seed psychosocial support types
+  console.log('Seeding psychosocial support types...');
+  const psychosocialSupportTypes = [
+    { name: 'Individual Counseling' },
+    { name: 'Group Therapy' },
+    { name: 'Family Therapy' },
+    { name: 'Crisis Intervention' },
+    { name: 'Grief Counseling' },
+    { name: 'Stress Management' },
+    { name: 'Coping Skills Training' },
+    { name: 'Support Groups' },
+    { name: 'Art Therapy' },
+    { name: 'Music Therapy' },
+    { name: 'Spiritual Counseling' },
+    { name: 'Peer Support' },
+    { name: 'Life Skills Training' },
+    { name: 'Rehabilitation Counseling' },
+    { name: 'Trauma-Informed Care' }
+  ];
+
+  for (const type of psychosocialSupportTypes) {
+    try {
+      const existingType = await prisma.psychosocialSupportType.findUnique({
+        where: { name: type.name }
+      });
+
+      if (existingType) {
+        console.log(`Skipping psychosocial support type ${type.name} as it already exists`);
+        continue;
+      }
+
+      const created = await prisma.psychosocialSupportType.create({
+        data: type,
+      });
+      console.log(`Created psychosocial support type with id: ${created.id}`);
+    } catch (error) {
+      console.error(`Error processing psychosocial support type ${type.name}:`, error);
+    }
+  }
+
   console.log('Seeding completed.');
 }
 

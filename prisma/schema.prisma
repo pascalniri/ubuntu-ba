@@ -269,3 +269,19 @@ model PatientEnrollment {
   updated_at          DateTime       @default(now()) @updatedAt
   deleted_at          DateTime?
 }
+
+model SupportProvider {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  deleted_at DateTime?
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now()) @updatedAt
+}
+
+model PsychosocialSupportType {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  deleted_at DateTime?
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now()) @updatedAt
+}

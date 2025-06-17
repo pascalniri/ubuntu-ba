@@ -9,6 +9,8 @@ import { TerminalSymptomsService } from 'src/terminal-symptoms/terminal-symptoms
 import { DiagnosisStagesService } from 'src/diagnosis-stages/diagnosis-stages.service';
 import { PainSeverityService } from 'src/pain-severity/pain-severity.service';
 import { FrequenciesService } from 'src/frequencies/frequencies.service';
+import { SupportProvidersService } from 'src/support-providers/support-providers.service';
+import { PsychosocialSupportTypesService } from 'src/psychosocial-support-types/psychosocial-support-types.service';
 
 @Module({
   controllers: [LookupsController],
@@ -22,6 +24,8 @@ import { FrequenciesService } from 'src/frequencies/frequencies.service';
     DiagnosisStagesService,
     PainSeverityService,
     FrequenciesService,
+    SupportProvidersService,
+    PsychosocialSupportTypesService,
   ],
 })
 export class LookupsModule {}

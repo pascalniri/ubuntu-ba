@@ -14,6 +14,8 @@ import { TerminalSymptomsModule } from './terminal-symptoms/terminal-symptoms.mo
 import { DiagnosisStagesModule } from './diagnosis-stages/diagnosis-stages.module';
 import { PainSeverityModule } from './pain-severity/pain-severity.module';
 import { FrequenciesModule } from './frequencies/frequencies.module';
+import { SupportProvidersModule } from './support-providers/support-providers.module';
+import { PsychosocialSupportTypesModule } from './psychosocial-support-types/psychosocial-support-types.module';
 
 @Module({
   imports: [
@@ -34,6 +36,8 @@ import { FrequenciesModule } from './frequencies/frequencies.module';
     DiagnosisStagesModule,
     PainSeverityModule,
     FrequenciesModule,
+    SupportProvidersModule,
+    PsychosocialSupportTypesModule,
   ],
   controllers: [HealthController],
   providers: [],

@@ -17,6 +17,8 @@ import { TerminalSymptomsService } from '../terminal-symptoms/terminal-symptoms.
 import { DiagnosisStagesService } from '../diagnosis-stages/diagnosis-stages.service';
 import { PainSeverityService } from '../pain-severity/pain-severity.service';
 import { FrequenciesService } from '../frequencies/frequencies.service';
+import { SupportProvidersService } from '../support-providers/support-providers.service';
+import { PsychosocialSupportTypesService } from '../psychosocial-support-types/psychosocial-support-types.service';
 
 @ApiTags('Lookups')
 @Controller('v1/lookups')
@@ -31,6 +33,8 @@ export class LookupsController {
     private readonly diagnosisStagesService: DiagnosisStagesService,
     private readonly painSeverityService: PainSeverityService,
     private readonly frequenciesService: FrequenciesService,
+    private readonly supportProvidersService: SupportProvidersService,
+    private readonly psychosocialSupportTypesService: PsychosocialSupportTypesService,
   ) {}
 
   @Get('countries')
@@ -243,5 +247,25 @@ export class LookupsController {
   })
   getFrequencies() {  
     return this.frequenciesService.findAll();
+  }
+  
+  @Get('support-providers')
+  @ApiOperation({ summary: 'Get list of all support providers' })
+  @ApiResponse({
+    status: 200,
+    description: 'Returns a list of support providers with their details',
+  })
+  getSupportProviders() {  
+    return this.supportProvidersService.findAll();
+  }
+  
+  @Get('psychosocial-support-types')
+  @ApiOperation({ summary: 'Get list of all psychosocial support types' })
+  @ApiResponse({
+    status: 200,
+    description: 'Returns a list of psychosocial support types with their details',
+  })
+  getPsychosocialSupportTypes() {  
+    return this.psychosocialSupportTypesService.findAll();
   }
 }
