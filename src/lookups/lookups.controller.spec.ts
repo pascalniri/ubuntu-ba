@@ -10,6 +10,7 @@ import { MedicinesService } from '../medicines/medicines.service';
 import { DiagnosesService } from '../diagnoses/diagnoses.service';
 import { TraditionalMedicinesService } from '../traditional-medicines/traditional-medicines.service';
 import { SymptomsService } from '../symptoms/symptoms.service';
+import { TerminalSymptomsService } from '../terminal-symptoms/terminal-symptoms.service';
 
 describe('LookupsController', () => {
   let controller: LookupsController;
@@ -19,12 +20,20 @@ describe('LookupsController', () => {
   let diagnosesService: DiagnosesService;
   let traditionalMedicinesService: TraditionalMedicinesService;
   let symptomsService: SymptomsService;
+  let terminalSymptomsService: TerminalSymptomsService;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
         imports: [PrismaModule],
         controllers: [LookupsController],
-        providers: [LookupsService, MedicinesService, DiagnosesService, TraditionalMedicinesService, SymptomsService],
+        providers: [
+          LookupsService,
+          MedicinesService,
+          DiagnosesService,
+          TraditionalMedicinesService,
+          SymptomsService,
+          TerminalSymptomsService,
+        ],
     }).compile();
 
     controller = module.get<LookupsController>(LookupsController);
@@ -285,6 +294,13 @@ describe('LookupsController', () => {
   describe('getSymptoms', () => {
     it('should return an array of symptoms', async () => {
       const result = await controller.getSymptoms();
+      expect(Array.isArray(result)).toBe(true);
+    });
+  });
+  
+  describe('getTerminalSymptoms', () => {
+    it('should return an array of terminal symptoms', async () => {
+      const result = await controller.getTerminalSymptoms();
       expect(Array.isArray(result)).toBe(true);
     });
   });

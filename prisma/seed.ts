@@ -432,6 +432,41 @@ async function main() {
       console.error(`Error processing symptom ${symptom.name}:`, error);  
     }
   }
+  
+  // Seed terminal symptoms
+  console.log('Seeding terminal symptoms...');
+  const terminalSymptoms = [
+    { name: 'Severe pain' },
+    { name: 'Severe headache' },
+    { name: 'Severe cough' },
+    { name: 'Severe fatigue' },
+    { name: 'Severe nausea' },
+    { name: 'Severe vomiting' },
+    { name: 'Severe diarrhea' },
+    { name: 'Severe constipation' },
+    { name: 'Severe abdominal pain' },
+    { name: 'Severe back pain' }
+  ];
+  
+  for (const terminalSymptom of terminalSymptoms) {
+    try {
+      const existingTerminalSymptom = await prisma.terminalSymptom.findFirst({
+        where: { name: terminalSymptom.name }
+      });
+      if (existingTerminalSymptom) {
+        console.log(`Skipping terminal symptom ${terminalSymptom.name} as it already exists`);
+        continue;
+      }
+
+      const created = await prisma.terminalSymptom.create({
+        data: terminalSymptom,
+      });
+      
+      console.log(`Created terminal symptom with id: ${created.id}`);
+    } catch (error) {
+      console.error(`Error processing terminal symptom ${terminalSymptom.name}:`, error);
+    }
+  }
 
   console.log('Seeding completed.');
 }

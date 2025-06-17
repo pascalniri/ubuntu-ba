@@ -5,6 +5,7 @@ import { MedicinesService } from 'src/medicines/medicines.service';
 import { DiagnosesService } from 'src/diagnoses/diagnoses.service';
 import { TraditionalMedicinesService } from 'src/traditional-medicines/traditional-medicines.service';
 import { SymptomsService } from 'src/symptoms/symptoms.service';
+import { TerminalSymptomsService } from 'src/terminal-symptoms/terminal-symptoms.service';
 
 @Module({
   controllers: [LookupsController],
@@ -14,6 +15,7 @@ import { SymptomsService } from 'src/symptoms/symptoms.service';
     DiagnosesService,
     TraditionalMedicinesService,
     SymptomsService,
+    TerminalSymptomsService,
   ],
 })
 export class LookupsModule {}

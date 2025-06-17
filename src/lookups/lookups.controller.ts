@@ -13,6 +13,7 @@ import { MedicinesService } from '../medicines/medicines.service';
 import { DiagnosesService } from '../diagnoses/diagnoses.service';
 import { TraditionalMedicinesService } from '../traditional-medicines/traditional-medicines.service';
 import { SymptomsService } from '../symptoms/symptoms.service';
+import { TerminalSymptomsService } from '../terminal-symptoms/terminal-symptoms.service';
 
 @ApiTags('Lookups')
 @Controller('v1/lookups')
@@ -23,6 +24,7 @@ export class LookupsController {
     private readonly diagnosesService: DiagnosesService,
     private readonly traditionalMedicinesService: TraditionalMedicinesService,
     private readonly symptomsService: SymptomsService,
+    private readonly terminalSymptomsService: TerminalSymptomsService,
   ) {}
 
   @Get('countries')
@@ -195,5 +197,15 @@ export class LookupsController {
   })
   getSymptoms() {  
     return this.symptomsService.findAll();
+  }
+  
+  @Get('terminal-symptoms')
+  @ApiOperation({ summary: 'Get list of all terminal symptoms' })
+  @ApiResponse({
+    status: 200,
+    description: 'Returns a list of terminal symptoms with their details',
+  })
+  getTerminalSymptoms() {  
+    return this.terminalSymptomsService.findAll();
   }
 }
