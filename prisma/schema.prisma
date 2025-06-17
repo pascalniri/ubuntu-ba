@@ -291,5 +291,13 @@ model TransportationMode {
   name      String   @unique
   deleted_at DateTime?
   created_at DateTime @default(now())
-  updated_at DateTime @default(now()) @updatedAt
+  updated_at DateTime @updatedAt
+}
+
+model Occupation {
+  id         String   @id @default(uuid())
+  name       String   @unique
+  deleted_at DateTime?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
 }

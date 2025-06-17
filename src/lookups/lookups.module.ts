@@ -12,6 +12,7 @@ import { FrequenciesService } from 'src/frequencies/frequencies.service';
 import { SupportProvidersService } from 'src/support-providers/support-providers.service';
 import { PsychosocialSupportTypesService } from 'src/psychosocial-support-types/psychosocial-support-types.service';
 import { TransportationModesService } from 'src/transportation-modes/transportation-modes.service';
+import { OccupationsService } from 'src/occupations/occupations.service';
 
 @Module({
   controllers: [LookupsController],
@@ -28,6 +29,7 @@ import { TransportationModesService } from 'src/transportation-modes/transportat
     SupportProvidersService,
     PsychosocialSupportTypesService,
     TransportationModesService,
+    OccupationsService,
   ],
 })
 export class LookupsModule {}

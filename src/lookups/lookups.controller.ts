@@ -20,6 +20,7 @@ import { FrequenciesService } from '../frequencies/frequencies.service';
 import { SupportProvidersService } from '../support-providers/support-providers.service';
 import { PsychosocialSupportTypesService } from '../psychosocial-support-types/psychosocial-support-types.service';
 import { TransportationModesService } from '../transportation-modes/transportation-modes.service';
+import { OccupationsService } from '../occupations/occupations.service';
 
 @ApiTags('Lookups')
 @Controller('v1/lookups')
@@ -37,6 +38,7 @@ export class LookupsController {
     private readonly supportProvidersService: SupportProvidersService,
     private readonly psychosocialSupportTypesService: PsychosocialSupportTypesService,
     private readonly transportationModesService: TransportationModesService,
+    private readonly occupationsService: OccupationsService,
   ) {}
 
   @Get('countries')
@@ -279,5 +281,15 @@ export class LookupsController {
   })
   getTransportationModes() {  
     return this.transportationModesService.findAll();
+  }
+  
+  @Get('occupations')
+  @ApiOperation({ summary: 'Get list of all occupations' })
+  @ApiResponse({
+    status: 200,
+    description: 'Returns a list of occupations with their details',
+  })
+  getOccupations() {  
+    return this.occupationsService.findAll();
   }
 }

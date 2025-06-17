@@ -749,6 +749,51 @@ async function main() {
     }
   }
 
+  // Seed occupations
+  const occupations = [
+    'Farmer',
+    'Teacher',
+    'Student',
+    'Business Owner',
+    'Shopkeeper',
+    'Driver',
+    'Construction Worker',
+    'Factory Worker',
+    'Household Worker',
+    'Unemployed',
+    'Retired',
+    'Self-employed',
+    'Government Employee',
+    'Private Sector Employee',
+    'Informal Sector Worker',
+    'Street Vendor',
+    'Artisan',
+    'Fisherman',
+    'Pastoralist',
+    'Other'
+  ];
+
+  console.log('Seeding occupations...');
+
+  for (const occupation of occupations) {
+    try {
+      const existingOccupation = await prisma.occupation.findFirst({
+        where: { name: occupation },
+      });
+
+      if (!existingOccupation) {
+        await prisma.occupation.create({
+          data: { name: occupation },
+        });
+        console.log(`Created occupation: ${occupation}`);
+      } else {
+        console.log(`Occupation already exists: ${occupation}`);
+      }
+    } catch (error) {
+      console.error(`Error creating occupation ${occupation}:`, error);
+    }
+  }
+
   console.log('Seeding completed.');
 }
 

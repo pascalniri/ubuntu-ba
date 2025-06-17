@@ -17,6 +17,7 @@ import { FrequenciesService } from '../frequencies/frequencies.service';
 import { SupportProvidersService } from '../support-providers/support-providers.service';
 import { PsychosocialSupportTypesService } from '../psychosocial-support-types/psychosocial-support-types.service';
 import { TransportationModesService } from '../transportation-modes/transportation-modes.service';
+import { OccupationsService } from '../occupations/occupations.service';
 
 describe('LookupsController', () => {
   let controller: LookupsController;
@@ -33,7 +34,7 @@ describe('LookupsController', () => {
   let supportProvidersService: SupportProvidersService;
   let psychosocialSupportTypesService: PsychosocialSupportTypesService;
   let transportationModesService: TransportationModesService;
-
+  let occupationsService: OccupationsService;
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
         imports: [PrismaModule],
@@ -51,6 +52,7 @@ describe('LookupsController', () => {
           SupportProvidersService,
           PsychosocialSupportTypesService,
           TransportationModesService,
+          OccupationsService,
         ],
     }).compile();
 
@@ -68,6 +70,7 @@ describe('LookupsController', () => {
     supportProvidersService = module.get<SupportProvidersService>(SupportProvidersService);
     psychosocialSupportTypesService = module.get<PsychosocialSupportTypesService>(PsychosocialSupportTypesService);
     transportationModesService = module.get<TransportationModesService>(TransportationModesService);
+    occupationsService = module.get<OccupationsService>(OccupationsService);
   });
 
   it('should be defined', () => {
@@ -368,6 +371,13 @@ describe('LookupsController', () => {
   describe('getTransportationModes', () => {
     it('should return an array of transportation modes', async () => {
       const result = await controller.getTransportationModes();
+      expect(Array.isArray(result)).toBe(true);
+    });
+  });
+  
+  describe('getOccupations', () => {
+    it('should return an array of occupations', async () => {
+      const result = await controller.getOccupations();
       expect(Array.isArray(result)).toBe(true);
     });
   });
