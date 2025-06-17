@@ -9,6 +9,7 @@ import { CreateVisitDto } from './dto/create-visit.dto';
 import { UpdateVisitDto } from './dto/update-visit.dto';
 import { CreatePatientEnrollmentDto } from './dto/create-patient-enrollment.dto';
 import { CreatePalliativeCareDto } from './dto/create-palliative-care.dto';
+import { CreateFollowUpDto } from './dto/create-follow-up.dto';
 
 @ApiTags('Patients Management')
 @ApiBearerAuth()
@@ -122,5 +123,17 @@ export class PatientsController {
     @Body() createPalliativeCareDto: CreatePalliativeCareDto,
   ) {
     return this.patientsService.createPalliativeCare(id, createPalliativeCareDto);
+  }
+
+  @Post(':id/follow-up')
+  @ApiOperation({ summary: 'Create a follow-up visit and optionally update patient information' })
+  @ApiResponse({ status: 201, description: 'Follow-up visit successfully created and patient information updated.' })
+  @ApiResponse({ status: 404, description: 'Patient not found.' })
+  createFollowUp(
+    @Param('id') id: string,
+    @Body() createFollowUpDto: CreateFollowUpDto,
+    @Request() req,
+  ) {
+    return this.patientsService.createFollowUp(id, createFollowUpDto, req.user.sub);
   }
 } 

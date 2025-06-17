@@ -1543,4 +1543,157 @@ describe('PatientsController (Integration)', () => {
         .toThrow('Patient not found');
     });
   });
+
+  describe('createFollowUp', () => {
+    it('should create a follow-up visit with all optional updates', async () => {
+      const testFacility = await prisma.facility.create({
+        data: {
+          name: faker.company.name(),
+          code: faker.string.alphanumeric(6).toUpperCase(),
+          type: 'Hospital',
+          province: faker.location.state(),
+        }
+      });
+
+      const createFollowUpDto = {
+        visit_details: {
+          visit_type: VisitType.FollowUp,
+          next_follow_up_date: new Date('2024-04-01'),
+          notes: 'Regular checkup',
+          visit_sequence_id: 1
+        },
+        patient_info_update: {
+          primaryPhoneNumber: faker.phone.number(),
+          emailAddress: faker.internet.email()
+        },
+        enrollment_info_update: {
+          enrollmentInfo: {
+            enrollmentType: EnrollmentType.New,
+            transferIn: true,
+            facilityId: testFacility.id,
+            registrationYear: '2024',
+            primaryDiagnosis: 'Test Diagnosis',
+            diagnosisDate: new Date('2024-01-01'),
+            diagnosisStage: 'Stage 1',
+            secondaryDiagnoses: ['Secondary Diagnosis'],
+            ecogScale: 1
+          },
+          visitInfo: {
+            visit_type: VisitType.FollowUp,
+            next_follow_up_date: new Date('2024-04-01'),
+            notes: 'Test enrollment visit',
+            visit_sequence_id: 1
+          }
+        },
+        palliative_care_info_update: {
+          active_treatments: [
+            {
+              intervention: 'Pain Management',
+              start_date: '2024-01-01',
+              goal: 'SymptomControl'
+            }
+          ],
+          symptom_treatments: [
+            {
+              symptom_name: 'Pain',
+              treatment_type: 'Drugs',
+              drug: 'Paracetamol',
+              dose: '500mg',
+              non_pharmacological_intervention: ''
+            }
+          ],
+          non_pharmacological_interventions: ['Physical Therapy'],
+          psychosocial_supports: ['Peer Support'],
+          end_of_life_care: {
+            status: 'Active',
+            eol_decision_date: '2024-01-01',
+            preferred_place: 'Home',
+            bereavement_plan: 'Yes',
+            next_followup_date: '2024-02-01',
+            death_details: {
+              cause_of_death: '',
+              other_cause_specify: '',
+              place_of_death: ''
+            }
+          },
+          traditional_medicine: {
+            used: true,
+            types: ['African Ginger']
+          }
+        }
+      };
+
+      const result = await controller.createFollowUp(testPatientId, createFollowUpDto, {
+        user: { sub: testUser.id }
+      });
+
+      expect(result).toBeDefined();
+      expect(result.message).toBe('Follow-up created successfully');
+      expect(result.visit).toBeDefined();
+      expect(result.visit.visit_type).toBe(VisitType.FollowUp);
+      expect(result.visit.next_follow_up_date).toEqual(createFollowUpDto.visit_details.next_follow_up_date);
+      expect(result.visit.notes).toBe(createFollowUpDto.visit_details.notes);
+      expect(result.patient).toBeDefined();
+      expect(result.patient.primaryPhoneNumber).toBe(createFollowUpDto.patient_info_update.primaryPhoneNumber);
+      expect(result.patient.emailAddress).toBe(createFollowUpDto.patient_info_update.emailAddress);
+
+      // Verify the patient was updated in the database
+      const updatedPatient = await prisma.patient.findUnique({
+        where: { id: testPatientId }
+      });
+      expect(updatedPatient).not.toBeNull();
+      expect(updatedPatient?.primaryPhoneNumber).toBe(createFollowUpDto.patient_info_update.primaryPhoneNumber);
+      expect(updatedPatient?.emailAddress).toBe(createFollowUpDto.patient_info_update.emailAddress);
+    });
+
+    it('should create a follow-up visit with only required fields', async () => {
+      const createFollowUpDto = {
+        visit_details: {
+          visit_type: VisitType.FollowUp,
+          next_follow_up_date: new Date('2024-04-01'),
+          notes: 'Regular checkup',
+          visit_sequence_id: 1
+        }
+      };
+
+      const result = await controller.createFollowUp(testPatientId, createFollowUpDto, {
+        user: { sub: testUser.id }
+      });
+
+      expect(result).toBeDefined();
+      expect(result.message).toBe('Follow-up created successfully');
+      expect(result.visit).toBeDefined();
+      expect(result.visit.visit_type).toBe(VisitType.FollowUp);
+      expect(result.visit.next_follow_up_date).toEqual(createFollowUpDto.visit_details.next_follow_up_date);
+      expect(result.visit.notes).toBe(createFollowUpDto.visit_details.notes);
+      expect(result.patient).toBeDefined();
+
+      // Verify the visit was created in the database
+      const createdVisit = await prisma.patientVisit.findFirst({
+        where: { patient_id: testPatientId },
+        orderBy: { created_at: 'desc' }
+      });
+      expect(createdVisit).not.toBeNull();
+      expect(createdVisit?.visit_type).toBe(VisitType.FollowUp);
+      expect(createdVisit?.next_follow_up_date).toEqual(createFollowUpDto.visit_details.next_follow_up_date);
+      expect(createdVisit?.notes).toBe(createFollowUpDto.visit_details.notes);
+    });
+
+    it('should throw NotFoundException when patient does not exist', async () => {
+      const createFollowUpDto = {
+        visit_details: {
+          visit_type: VisitType.FollowUp,
+          next_follow_up_date: new Date('2024-04-01'),
+          notes: 'Regular checkup',
+          visit_sequence_id: 1
+        }
+      };
+
+      await expect(controller.createFollowUp(faker.string.uuid(), createFollowUpDto, {
+        user: { sub: testUser.id }
+      }))
+        .rejects
+        .toThrow('Patient not found');
+    });
+  });
 }); 
