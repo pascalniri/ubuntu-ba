@@ -188,6 +188,30 @@ model Medicine {
   updated_at DateTime @default(now()) @updatedAt
 }
 
+model TraditionalMedicine {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  deleted_at DateTime?
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now()) @updatedAt
+}
+
+model Symptom {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  deleted_at DateTime?
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now()) @updatedAt
+}
+
+model TerminalSymptom {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  deleted_at DateTime?
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now()) @updatedAt
+}
+
 model Diagnosis {
   id        String   @id @default(uuid())
   code      String   @unique
@@ -195,6 +219,36 @@ model Diagnosis {
   deleted_at DateTime?
   created_at DateTime @default(now())
   updated_at DateTime @default(now()) @updatedAt
+}
+
+model DiagnosisStage {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  deleted_at DateTime?
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now()) @updatedAt
+}
+
+model PainSeverity {
+  id          String   @id @default(uuid())
+  code        String   @unique
+  name        String   @unique
+  min_value   Int
+  max_value   Int
+  description String
+  deleted_at  DateTime?
+  created_at  DateTime @default(now())
+  updated_at  DateTime @default(now()) @updatedAt
+}
+
+model Frequencies {
+  id          String   @id @default(uuid())
+  code        String   @unique
+  name        String   @unique
+  description String
+  deleted_at  DateTime?
+  created_at  DateTime @default(now())
+  updated_at  DateTime @default(now()) @updatedAt
 }
 
 model PatientEnrollment {
@@ -214,4 +268,48 @@ model PatientEnrollment {
   created_at          DateTime       @default(now())
   updated_at          DateTime       @default(now()) @updatedAt
   deleted_at          DateTime?
+}
+
+model SupportProvider {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  deleted_at DateTime?
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now()) @updatedAt
+}
+
+model PsychosocialSupportType {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  deleted_at DateTime?
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now()) @updatedAt
+}
+
+model TransportationMode {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  deleted_at DateTime?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+}
+
+model Occupation {
+  id         String   @id @default(uuid())
+  name       String   @unique
+  deleted_at DateTime?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+}
+
+model Intervention {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  category    String
+  description String
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+  deleted_at  DateTime?
+
+  @@map("interventions")
 }

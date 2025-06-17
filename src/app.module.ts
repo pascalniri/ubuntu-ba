@@ -8,6 +8,17 @@ import { FacilitiesModule } from './facilities/facilities.module';
 import { PatientsModule } from './patients/patients.module';
 import { MedicinesModule } from './medicines/medicines.module';
 import { DiagnosesModule } from './diagnoses/diagnoses.module';
+import { TraditionalMedicinesModule } from './traditional-medicines/traditional-medicines.module';
+import { SymptomsModule } from './symptoms/symptoms.module';
+import { TerminalSymptomsModule } from './terminal-symptoms/terminal-symptoms.module';
+import { DiagnosisStagesModule } from './diagnosis-stages/diagnosis-stages.module';
+import { PainSeverityModule } from './pain-severity/pain-severity.module';
+import { FrequenciesModule } from './frequencies/frequencies.module';
+import { SupportProvidersModule } from './support-providers/support-providers.module';
+import { PsychosocialSupportTypesModule } from './psychosocial-support-types/psychosocial-support-types.module';
+import { TransportationModesModule } from './transportation-modes/transportation-modes.module';
+import { OccupationsModule } from './occupations/occupations.module';
+import { InterventionsModule } from './interventions/interventions.module';
 
 @Module({
   imports: [
@@ -22,6 +33,17 @@ import { DiagnosesModule } from './diagnoses/diagnoses.module';
     PatientsModule,
     MedicinesModule,
     DiagnosesModule,
+    TraditionalMedicinesModule,
+    SymptomsModule,
+    TerminalSymptomsModule,
+    DiagnosisStagesModule,
+    PainSeverityModule,
+    FrequenciesModule,
+    SupportProvidersModule,
+    PsychosocialSupportTypesModule,
+    TransportationModesModule,
+    OccupationsModule,
+    InterventionsModule,
   ],
   controllers: [HealthController],
   providers: [],
