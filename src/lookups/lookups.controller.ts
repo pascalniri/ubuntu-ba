@@ -21,6 +21,7 @@ import { SupportProvidersService } from '../support-providers/support-providers.
 import { PsychosocialSupportTypesService } from '../psychosocial-support-types/psychosocial-support-types.service';
 import { TransportationModesService } from '../transportation-modes/transportation-modes.service';
 import { OccupationsService } from '../occupations/occupations.service';
+import { InterventionsService } from '../interventions/interventions.service';
 
 @ApiTags('Lookups')
 @Controller('v1/lookups')
@@ -39,6 +40,7 @@ export class LookupsController {
     private readonly psychosocialSupportTypesService: PsychosocialSupportTypesService,
     private readonly transportationModesService: TransportationModesService,
     private readonly occupationsService: OccupationsService,
+    private readonly interventionsService: InterventionsService,
   ) {}
 
   @Get('countries')
@@ -291,5 +293,15 @@ export class LookupsController {
   })
   getOccupations() {  
     return this.occupationsService.findAll();
+  }
+  
+  @Get('interventions')
+  @ApiOperation({ summary: 'Get list of all interventions' })
+  @ApiResponse({
+    status: 200,
+    description: 'Returns a list of interventions with their details',
+  })
+  getInterventions() {  
+    return this.interventionsService.findAll();
   }
 }

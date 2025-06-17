@@ -18,6 +18,7 @@ import { SupportProvidersModule } from './support-providers/support-providers.mo
 import { PsychosocialSupportTypesModule } from './psychosocial-support-types/psychosocial-support-types.module';
 import { TransportationModesModule } from './transportation-modes/transportation-modes.module';
 import { OccupationsModule } from './occupations/occupations.module';
+import { InterventionsModule } from './interventions/interventions.module';
 
 @Module({
   imports: [
@@ -42,6 +43,7 @@ import { OccupationsModule } from './occupations/occupations.module';
     PsychosocialSupportTypesModule,
     TransportationModesModule,
     OccupationsModule,
+    InterventionsModule,
   ],
   controllers: [HealthController],
   providers: [],

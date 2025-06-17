@@ -770,7 +770,7 @@ async function main() {
     'Artisan',
     'Fisherman',
     'Pastoralist',
-    'Other'
+    'Other',
   ];
 
   console.log('Seeding occupations...');
@@ -794,6 +794,163 @@ async function main() {
     }
   }
 
+  const interventions = [
+    // Physical Interventions
+    {
+      name: 'Pain Management',
+      category: 'Physical',
+      description:
+        'Management of pain through medication and non-pharmacological methods',
+    },
+    {
+      name: 'Symptom Control',
+      category: 'Physical',
+      description:
+        'Control of symptoms like nausea, vomiting, breathlessness, and fatigue',
+    },
+    {
+      name: 'Wound Care',
+      category: 'Physical',
+      description: 'Specialized care for pressure ulcers and other wounds',
+    },
+    {
+      name: 'Mobility Support',
+      category: 'Physical',
+      description: 'Assistance with movement and physical comfort',
+    },
+    {
+      name: 'Nutrition Support',
+      category: 'Physical',
+      description: 'Dietary management and nutritional support',
+    },
+
+    // Psychological Interventions
+    {
+      name: 'Counseling',
+      category: 'Psychological',
+      description: 'Individual and family counseling sessions',
+    },
+    {
+      name: 'Grief Support',
+      category: 'Psychological',
+      description: 'Support for anticipatory grief and bereavement',
+    },
+    {
+      name: 'Anxiety Management',
+      category: 'Psychological',
+      description: 'Techniques and support for managing anxiety',
+    },
+    {
+      name: 'Depression Care',
+      category: 'Psychological',
+      description: 'Support and treatment for depression',
+    },
+    {
+      name: 'Coping Strategies',
+      category: 'Psychological',
+      description: 'Development of personal coping mechanisms',
+    },
+
+    // Social Interventions
+    {
+      name: 'Family Support',
+      category: 'Social',
+      description: 'Support for family members and caregivers',
+    },
+    {
+      name: 'Social Work Services',
+      category: 'Social',
+      description: 'Assistance with social and practical needs',
+    },
+    {
+      name: 'Community Integration',
+      category: 'Social',
+      description: 'Maintaining social connections and community involvement',
+    },
+    {
+      name: 'Financial Counseling',
+      category: 'Social',
+      description: 'Guidance on financial matters and resources',
+    },
+    {
+      name: 'Legal Support',
+      category: 'Social',
+      description: 'Assistance with legal matters and advance care planning',
+    },
+
+    // Spiritual Interventions
+    {
+      name: 'Spiritual Counseling',
+      category: 'Spiritual',
+      description: 'Support for spiritual and existential concerns',
+    },
+    {
+      name: 'Religious Support',
+      category: 'Spiritual',
+      description: 'Support for religious practices and beliefs',
+    },
+    {
+      name: 'Meaning-Making',
+      category: 'Spiritual',
+      description: 'Support in finding meaning and purpose',
+    },
+    {
+      name: 'Life Review',
+      category: 'Spiritual',
+      description: 'Assistance with life review and legacy work',
+    },
+    {
+      name: 'Ritual Support',
+      category: 'Spiritual',
+      description: 'Support for cultural and religious rituals',
+    },
+
+    // Practical Interventions
+    {
+      name: 'Equipment Provision',
+      category: 'Practical',
+      description: 'Provision of necessary medical equipment and supplies',
+    },
+    {
+      name: 'Home Modifications',
+      category: 'Practical',
+      description: 'Adaptations to living environment for comfort and safety',
+    },
+    {
+      name: 'Transportation Support',
+      category: 'Practical',
+      description: 'Assistance with transportation to appointments',
+    },
+    {
+      name: 'Respite Care',
+      category: 'Practical',
+      description: 'Temporary relief for caregivers',
+    },
+    {
+      name: '24/7 Support',
+      category: 'Practical',
+      description: 'Round-the-clock availability of support services',
+    },
+  ];
+
+  console.log('Seeding interventions...');
+  for (const intervention of interventions) {
+    const existingIntervention = await prisma.intervention.findFirst({
+      where: {
+        name: intervention.name,
+        deleted_at: null,
+      },
+    });
+
+    if (!existingIntervention) {
+      await prisma.intervention.create({
+        data: intervention,
+      });
+      console.log(`Created intervention: ${intervention.name}`);
+    } else {
+      console.log(`Intervention already exists: ${intervention.name}`);
+    }
+  }
   console.log('Seeding completed.');
 }
 

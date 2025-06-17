@@ -301,3 +301,15 @@ model Occupation {
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 }
+
+model Intervention {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  category    String
+  description String
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+  deleted_at  DateTime?
+
+  @@map("interventions")
+}

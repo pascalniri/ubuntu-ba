@@ -18,6 +18,7 @@ import { SupportProvidersService } from '../support-providers/support-providers.
 import { PsychosocialSupportTypesService } from '../psychosocial-support-types/psychosocial-support-types.service';
 import { TransportationModesService } from '../transportation-modes/transportation-modes.service';
 import { OccupationsService } from '../occupations/occupations.service';
+import { InterventionsService } from '../interventions/interventions.service';
 
 describe('LookupsController', () => {
   let controller: LookupsController;
@@ -35,6 +36,8 @@ describe('LookupsController', () => {
   let psychosocialSupportTypesService: PsychosocialSupportTypesService;
   let transportationModesService: TransportationModesService;
   let occupationsService: OccupationsService;
+  let interventionsService: InterventionsService;
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
         imports: [PrismaModule],
@@ -53,6 +56,7 @@ describe('LookupsController', () => {
           PsychosocialSupportTypesService,
           TransportationModesService,
           OccupationsService,
+          InterventionsService,
         ],
     }).compile();
 
@@ -378,6 +382,13 @@ describe('LookupsController', () => {
   describe('getOccupations', () => {
     it('should return an array of occupations', async () => {
       const result = await controller.getOccupations();
+      expect(Array.isArray(result)).toBe(true);
+    });
+  });
+  
+  describe('getInterventions', () => {
+    it('should return an array of interventions', async () => {
+      const result = await controller.getInterventions();
       expect(Array.isArray(result)).toBe(true);
     });
   });
