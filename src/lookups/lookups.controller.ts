@@ -14,6 +14,7 @@ import { DiagnosesService } from '../diagnoses/diagnoses.service';
 import { TraditionalMedicinesService } from '../traditional-medicines/traditional-medicines.service';
 import { SymptomsService } from '../symptoms/symptoms.service';
 import { TerminalSymptomsService } from '../terminal-symptoms/terminal-symptoms.service';
+import { DiagnosisStagesService } from '../diagnosis-stages/diagnosis-stages.service';
 
 @ApiTags('Lookups')
 @Controller('v1/lookups')
@@ -25,6 +26,7 @@ export class LookupsController {
     private readonly traditionalMedicinesService: TraditionalMedicinesService,
     private readonly symptomsService: SymptomsService,
     private readonly terminalSymptomsService: TerminalSymptomsService,
+    private readonly diagnosisStagesService: DiagnosisStagesService,
   ) {}
 
   @Get('countries')
@@ -207,5 +209,15 @@ export class LookupsController {
   })
   getTerminalSymptoms() {  
     return this.terminalSymptomsService.findAll();
+  }
+  
+  @Get('diagnosis-stages')
+  @ApiOperation({ summary: 'Get list of all diagnosis stages' })
+  @ApiResponse({
+    status: 200,
+    description: 'Returns a list of diagnosis stages with their details',
+  })
+  getDiagnosisStages() {  
+    return this.diagnosisStagesService.findAll();
   }
 }

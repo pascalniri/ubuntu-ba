@@ -467,6 +467,37 @@ async function main() {
       console.error(`Error processing terminal symptom ${terminalSymptom.name}:`, error);
     }
   }
+  
+  // Seed diagnosis stages
+  console.log('Seeding diagnosis stages...');
+  const diagnosisStages = [
+    { name: 'Stage I' },
+    { name: 'Stage II' },
+    { name: 'Stage III' },
+    { name: 'Stage IV' },
+    { name: 'Stage V' },
+  ];
+  
+  for (const diagnosisStage of diagnosisStages) {
+    try {
+      const existingDiagnosisStage = await prisma.diagnosisStage.findFirst({
+        where: { name: diagnosisStage.name }
+      });
+      
+      if (existingDiagnosisStage) {
+        console.log(`Skipping diagnosis stage ${diagnosisStage.name} as it already exists`);
+        continue;
+      }
+
+      const created = await prisma.diagnosisStage.create({
+        data: diagnosisStage,
+      });
+      
+      console.log(`Created diagnosis stage with id: ${created.id}`);
+    } catch (error) {
+      console.error(`Error processing diagnosis stage ${diagnosisStage.name}:`, error);
+    }
+  }
 
   console.log('Seeding completed.');
 }

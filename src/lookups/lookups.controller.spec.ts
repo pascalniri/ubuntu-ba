@@ -11,6 +11,7 @@ import { DiagnosesService } from '../diagnoses/diagnoses.service';
 import { TraditionalMedicinesService } from '../traditional-medicines/traditional-medicines.service';
 import { SymptomsService } from '../symptoms/symptoms.service';
 import { TerminalSymptomsService } from '../terminal-symptoms/terminal-symptoms.service';
+import { DiagnosisStagesService } from '../diagnosis-stages/diagnosis-stages.service';
 
 describe('LookupsController', () => {
   let controller: LookupsController;
@@ -21,6 +22,7 @@ describe('LookupsController', () => {
   let traditionalMedicinesService: TraditionalMedicinesService;
   let symptomsService: SymptomsService;
   let terminalSymptomsService: TerminalSymptomsService;
+  let diagnosisStagesService: DiagnosisStagesService;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -33,6 +35,7 @@ describe('LookupsController', () => {
           TraditionalMedicinesService,
           SymptomsService,
           TerminalSymptomsService,
+          DiagnosisStagesService,
         ],
     }).compile();
 
@@ -43,6 +46,8 @@ describe('LookupsController', () => {
     diagnosesService = module.get<DiagnosesService>(DiagnosesService);
     traditionalMedicinesService = module.get<TraditionalMedicinesService>(TraditionalMedicinesService);
     symptomsService = module.get<SymptomsService>(SymptomsService);
+    terminalSymptomsService = module.get<TerminalSymptomsService>(TerminalSymptomsService);
+    diagnosisStagesService = module.get<DiagnosisStagesService>(DiagnosisStagesService);
   });
 
   it('should be defined', () => {
@@ -301,6 +306,13 @@ describe('LookupsController', () => {
   describe('getTerminalSymptoms', () => {
     it('should return an array of terminal symptoms', async () => {
       const result = await controller.getTerminalSymptoms();
+      expect(Array.isArray(result)).toBe(true);
+    });
+  });
+  
+  describe('getDiagnosisStages', () => {
+    it('should return an array of diagnosis stages', async () => {
+      const result = await controller.getDiagnosisStages();
       expect(Array.isArray(result)).toBe(true);
     });
   });
