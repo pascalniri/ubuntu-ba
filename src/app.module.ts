@@ -9,6 +9,7 @@ import { PatientsModule } from './patients/patients.module';
 import { MedicinesModule } from './medicines/medicines.module';
 import { DiagnosesModule } from './diagnoses/diagnoses.module';
 import { TraditionalMedicinesModule } from './traditional-medicines/traditional-medicines.module';
+import { SymptomsModule } from './symptoms/symptoms.module';
 
 @Module({
   imports: [
@@ -24,6 +25,7 @@ import { TraditionalMedicinesModule } from './traditional-medicines/traditional-
     MedicinesModule,
     DiagnosesModule,
     TraditionalMedicinesModule,
+    SymptomsModule,
   ],
   controllers: [HealthController],
   providers: [],

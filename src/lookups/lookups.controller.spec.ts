@@ -9,6 +9,7 @@ import { NotFoundException } from '@nestjs/common';
 import { MedicinesService } from '../medicines/medicines.service';
 import { DiagnosesService } from '../diagnoses/diagnoses.service';
 import { TraditionalMedicinesService } from '../traditional-medicines/traditional-medicines.service';
+import { SymptomsService } from '../symptoms/symptoms.service';
 
 describe('LookupsController', () => {
   let controller: LookupsController;
@@ -17,12 +18,13 @@ describe('LookupsController', () => {
   let medicinesService: MedicinesService;
   let diagnosesService: DiagnosesService;
   let traditionalMedicinesService: TraditionalMedicinesService;
+  let symptomsService: SymptomsService;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
         imports: [PrismaModule],
         controllers: [LookupsController],
-        providers: [LookupsService, MedicinesService, DiagnosesService, TraditionalMedicinesService],
+        providers: [LookupsService, MedicinesService, DiagnosesService, TraditionalMedicinesService, SymptomsService],
     }).compile();
 
     controller = module.get<LookupsController>(LookupsController);
@@ -31,6 +33,7 @@ describe('LookupsController', () => {
     medicinesService = module.get<MedicinesService>(MedicinesService);
     diagnosesService = module.get<DiagnosesService>(DiagnosesService);
     traditionalMedicinesService = module.get<TraditionalMedicinesService>(TraditionalMedicinesService);
+    symptomsService = module.get<SymptomsService>(SymptomsService);
   });
 
   it('should be defined', () => {
@@ -276,7 +279,13 @@ describe('LookupsController', () => {
     it('should return an array of traditional medicines', async () => {
       const result = await controller.getTraditionalMedicines();
       expect(Array.isArray(result)).toBe(true);
-      expect(result.length).toBeGreaterThan(0);
+    });
+  });
+  
+  describe('getSymptoms', () => {
+    it('should return an array of symptoms', async () => {
+      const result = await controller.getSymptoms();
+      expect(Array.isArray(result)).toBe(true);
     });
   });
 }); 

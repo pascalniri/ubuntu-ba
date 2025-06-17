@@ -398,6 +398,41 @@ async function main() {
     }
   }
 
+  // Seed symptoms
+  console.log('Seeding symptoms...');
+  const symptoms = [
+    { name: 'Fever' },
+    { name: 'Headache' },
+    { name: 'Cough' },
+    { name: 'Fatigue' },
+    { name: 'Nausea' },
+    { name: 'Vomiting' },
+    { name: 'Diarrhea' },
+    { name: 'Constipation' },
+    { name: 'Abdominal pain' },
+    { name: 'Back pain' },
+  ];
+
+  for (const symptom of symptoms) {
+    try {
+      const existingSymptom = await prisma.symptom.findFirst({
+        where: { name: symptom.name }
+      });
+
+      if (existingSymptom) {
+        console.log(`Skipping symptom ${symptom.name} as it already exists`);
+        continue;
+      }
+
+      const created = await prisma.symptom.create({
+        data: symptom,
+      });
+      console.log(`Created symptom with id: ${created.id}`);
+    } catch (error) {
+      console.error(`Error processing symptom ${symptom.name}:`, error);  
+    }
+  }
+
   console.log('Seeding completed.');
 }
 
