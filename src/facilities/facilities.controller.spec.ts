@@ -25,7 +25,7 @@ describe('FacilitiesController', () => {
     prismaService = module.get<PrismaService>(PrismaService);
 
     // Create a test user
-    const hashedPassword = await bcrypt.hash('password123', 10);
+    const hashedPassword = await bcrypt.hash('Admin@123', 10);
     testUser = await prismaService.user.create({
       data: {
         email: faker.internet.email(),
@@ -90,7 +90,7 @@ describe('FacilitiesController', () => {
       const nonAdminUser = await prismaService.user.create({
         data: {
           email: faker.internet.email(),
-          password: await bcrypt.hash('password123', 10),
+          password: await bcrypt.hash('Admin@123', 10),
           first_name: faker.person.firstName(),
           last_name: faker.person.lastName(),
           phone_number: faker.phone.number(),
@@ -288,7 +288,7 @@ describe('FacilitiesController', () => {
       const nonAdminUser = await prismaService.user.create({
         data: {
           email: faker.internet.email(),
-          password: await bcrypt.hash('password123', 10),
+          password: await bcrypt.hash('Admin@123', 10),
           first_name: faker.person.firstName(),
           last_name: faker.person.lastName(),
           phone_number: faker.phone.number(),
@@ -431,7 +431,7 @@ describe('FacilitiesController', () => {
       await prismaService.user.create({
         data: {
           email: faker.internet.email(),
-          password: await bcrypt.hash('password123', 10),
+          password: await bcrypt.hash('Admin@123', 10),
           first_name: faker.person.firstName(),
           last_name: faker.person.lastName(),
           phone_number: faker.phone.number(),
@@ -477,7 +477,7 @@ describe('FacilitiesController', () => {
       const nonAdminUser = await prismaService.user.create({
         data: {
           email: faker.internet.email(),
-          password: await bcrypt.hash('password123', 10),
+          password: await bcrypt.hash('Admin@123', 10),
           first_name: faker.person.firstName(),
           last_name: faker.person.lastName(),
           phone_number: faker.phone.number(),
@@ -536,7 +536,7 @@ describe('FacilitiesController', () => {
       const nonAdminUser = await prismaService.user.create({
         data: {
           email: faker.internet.email(),
-          password: await bcrypt.hash('password123', 10),
+          password: await bcrypt.hash('Admin@123', 10),
           first_name: faker.person.firstName(),
           last_name: faker.person.lastName(),
           phone_number: faker.phone.number(),

@@ -60,7 +60,7 @@ describe('AuthService', () => {
   describe('login', () => {
     it('should return user and token on successful login', async () => {
       // Create a test user
-      const hashedPassword = await bcrypt.hash('password123', 10);
+      const hashedPassword = await bcrypt.hash('Admin@123', 10);
       const user = await prismaService.user.create({
         data: {
           email: faker.internet.email(),
@@ -88,7 +88,7 @@ describe('AuthService', () => {
 
       const loginDto = {
         email: user.email,
-        password: 'password123',
+        password: 'Admin@123',
       };
 
       const result = await service.login(loginDto);
@@ -103,7 +103,7 @@ describe('AuthService', () => {
     it('should throw UnauthorizedException if user not found', async () => {
       const loginDto = {
         email: faker.internet.email(),
-        password: 'password123',
+        password: 'Admin@123',
       };
 
       await expect(service.login(loginDto)).rejects.toThrow(UnauthorizedException);
@@ -147,7 +147,7 @@ describe('AuthService', () => {
   describe('getUsers', () => {
     it('should return paginated users', async () => {
       // Create test users
-      const hashedPassword = await bcrypt.hash('password123', 10);
+      const hashedPassword = await bcrypt.hash('Admin@123', 10);
       const facility = await prismaService.facility.create({
         data: {
           name: faker.company.name(),
@@ -196,7 +196,7 @@ describe('AuthService', () => {
 
     it('should handle custom page and limit', async () => {
       // Create test users
-      const hashedPassword = await bcrypt.hash('password123', 10);
+      const hashedPassword = await bcrypt.hash('Admin@123', 10);
       const users = await Promise.all([
         prismaService.user.create({
           data: {
@@ -402,7 +402,7 @@ describe('AuthService', () => {
   describe('requestPasswordReset', () => {
     it('should create reset token for existing user', async () => {
       // Create a test user
-      const hashedPassword = await bcrypt.hash('password123', 10);
+      const hashedPassword = await bcrypt.hash('Admin@123', 10);
       const user = await prismaService.user.create({
         data: {
           email: faker.internet.email(),
