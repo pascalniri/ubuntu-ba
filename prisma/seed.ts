@@ -366,6 +366,38 @@ async function main() {
     }
   }
 
+  // Seed traditional medicines
+  console.log('Seeding traditional medicines...');
+  const traditionalMedicines = [
+    { name: 'African Ginger (Zingiber officinale)' },
+    { name: 'African Wormwood (Artemisia afra)' },
+    { name: 'Wild Dagga (Leonotis leonurus)' },
+    { name: 'African Wild Yam (Dioscorea villosa)' },
+    { name: 'African Wild Mint (Mentha longifolia)' },
+    { name: 'African Wild Garlic (Tulbaghia violacea)' },
+    { name: 'African Wild Sage (Salvia africana)' }
+  ];
+
+  for (const traditionalMedicine of traditionalMedicines) {
+    try {
+      const existingTraditionalMedicine = await prisma.traditionalMedicine.findFirst({
+        where: { name: traditionalMedicine.name }
+      });
+
+      if (existingTraditionalMedicine) {
+        console.log(`Skipping traditional medicine ${traditionalMedicine.name} as it already exists`);
+        continue;
+      }
+
+      const created = await prisma.traditionalMedicine.create({
+        data: traditionalMedicine,
+      });
+      console.log(`Created traditional medicine with id: ${created.id}`);
+    } catch (error) {
+      console.error(`Error processing traditional medicine ${traditionalMedicine.name}:`, error);
+    }
+  }
+
   console.log('Seeding completed.');
 }
 

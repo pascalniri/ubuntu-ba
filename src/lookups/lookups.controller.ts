@@ -11,11 +11,17 @@ import { CellDto } from './dto/cell.dto';
 import { VillageDto } from './dto/village.dto';
 import { MedicinesService } from '../medicines/medicines.service';
 import { DiagnosesService } from '../diagnoses/diagnoses.service';
+import { TraditionalMedicinesService } from '../traditional-medicines/traditional-medicines.service';
 
 @ApiTags('Lookups')
 @Controller('v1/lookups')
 export class LookupsController {
-  constructor(private readonly lookupsService: LookupsService, private readonly medicinesService: MedicinesService, private readonly diagnosesService: DiagnosesService) {}
+  constructor(
+    private readonly lookupsService: LookupsService,
+    private readonly medicinesService: MedicinesService,
+    private readonly diagnosesService: DiagnosesService,
+    private readonly traditionalMedicinesService: TraditionalMedicinesService,
+  ) {}
 
   @Get('countries')
   @ApiOperation({ summary: 'Get list of all countries' })
@@ -167,5 +173,15 @@ export class LookupsController {
   })
   getDiagnoses() {  
     return this.diagnosesService.findAll();
+  }
+  
+  @Get('traditional-medicine-types')
+  @ApiOperation({ summary: 'Get list of all traditional medicines' })
+  @ApiResponse({
+    status: 200,
+    description: 'Returns a list of traditional medicines with their details',
+  })
+  getTraditionalMedicines() {  
+    return this.traditionalMedicinesService.findAll();
   }
 }

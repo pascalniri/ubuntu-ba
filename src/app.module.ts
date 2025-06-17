@@ -8,6 +8,7 @@ import { FacilitiesModule } from './facilities/facilities.module';
 import { PatientsModule } from './patients/patients.module';
 import { MedicinesModule } from './medicines/medicines.module';
 import { DiagnosesModule } from './diagnoses/diagnoses.module';
+import { TraditionalMedicinesModule } from './traditional-medicines/traditional-medicines.module';
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { DiagnosesModule } from './diagnoses/diagnoses.module';
     PatientsModule,
     MedicinesModule,
     DiagnosesModule,
+    TraditionalMedicinesModule,
   ],
   controllers: [HealthController],
   providers: [],

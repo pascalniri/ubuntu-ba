@@ -8,6 +8,7 @@ import { faker } from '@faker-js/faker';
 import { NotFoundException } from '@nestjs/common';
 import { MedicinesService } from '../medicines/medicines.service';
 import { DiagnosesService } from '../diagnoses/diagnoses.service';
+import { TraditionalMedicinesService } from '../traditional-medicines/traditional-medicines.service';
 
 describe('LookupsController', () => {
   let controller: LookupsController;
@@ -15,12 +16,13 @@ describe('LookupsController', () => {
   let prismaService: PrismaService;
   let medicinesService: MedicinesService;
   let diagnosesService: DiagnosesService;
+  let traditionalMedicinesService: TraditionalMedicinesService;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
         imports: [PrismaModule],
         controllers: [LookupsController],
-        providers: [LookupsService, MedicinesService, DiagnosesService],
+        providers: [LookupsService, MedicinesService, DiagnosesService, TraditionalMedicinesService],
     }).compile();
 
     controller = module.get<LookupsController>(LookupsController);
@@ -28,6 +30,7 @@ describe('LookupsController', () => {
     prismaService = module.get<PrismaService>(PrismaService);
     medicinesService = module.get<MedicinesService>(MedicinesService);
     diagnosesService = module.get<DiagnosesService>(DiagnosesService);
+    traditionalMedicinesService = module.get<TraditionalMedicinesService>(TraditionalMedicinesService);
   });
 
   it('should be defined', () => {
@@ -266,6 +269,14 @@ describe('LookupsController', () => {
       const result = await controller.getDiagnoses();
       expect(Array.isArray(result)).toBe(true);
       expect(result).toHaveLength(0);
+    });
+  });
+  
+  describe('getTraditionalMedicines', () => {
+    it('should return an array of traditional medicines', async () => {
+      const result = await controller.getTraditionalMedicines();
+      expect(Array.isArray(result)).toBe(true);
+      expect(result.length).toBeGreaterThan(0);
     });
   });
 }); 
