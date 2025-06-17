@@ -60,7 +60,7 @@ describe('PatientsController (Integration)', () => {
       gender: Gender.Male,
       maritalStatus: MaritalStatus.Married,
       primaryPhoneNumber: '+250788123456',
-      emailAddress: 'john.doe@example.com',
+      emailAddress: 'admin@ubuntuhealth.org',
       nationality: 'Rwanda',
       province: 'Kigali',
       district: 'Gasabo',
@@ -1341,6 +1341,359 @@ describe('PatientsController (Integration)', () => {
       }))
         .rejects
         .toThrow('Facility not found');
+    });
+  });
+
+  describe('createPalliativeCare', () => {
+    it('should create a new palliative care plan for a patient', async () => {
+      const createPalliativeCareDto = {
+        active_treatments: [
+          {
+            intervention: 'Pain Management',
+            start_date: '2024-01-01',
+            goal: 'SymptomControl'
+          }
+        ],
+        symptom_treatments: [
+          {
+            symptom_name: 'Pain',
+            treatment_type: 'Drugs',
+            drug: 'Paracetamol',
+            dose: '500mg',
+            non_pharmacological_intervention: ''
+          }
+        ],
+        non_pharmacological_interventions: ['Physical Therapy', 'Counseling'],
+        psychosocial_supports: ['Peer Support', 'Family Therapy'],
+        end_of_life_care: {
+          status: 'Active',
+          eol_decision_date: '2024-01-01',
+          preferred_place: 'Home',
+          bereavement_plan: 'Yes',
+          next_followup_date: '2024-02-01',
+          death_details: {
+            cause_of_death: '',
+            other_cause_specify: '',
+            place_of_death: ''
+          }
+        },
+        traditional_medicine: {
+          used: true,
+          types: ['African Ginger (Zingiber officinale)']
+        }
+      };
+
+      const result = await controller.createPalliativeCare(testPatientId, createPalliativeCareDto);
+
+      expect(result).toBeDefined();
+      expect(result.patient_id).toBe(testPatientId);
+      expect(result.active_treatments).toEqual(createPalliativeCareDto.active_treatments);
+      expect(result.symptom_treatments).toEqual(createPalliativeCareDto.symptom_treatments);
+      expect(result.non_pharmacological_interventions).toEqual(createPalliativeCareDto.non_pharmacological_interventions);
+      expect(result.psychosocial_supports).toEqual(createPalliativeCareDto.psychosocial_supports);
+      expect(result.end_of_life_care).toEqual(createPalliativeCareDto.end_of_life_care);
+      expect(result.traditional_medicine).toEqual(createPalliativeCareDto.traditional_medicine);
+
+      // Verify the record exists in the database
+      const savedPalliativeCare = await prisma.patientPalliativeCare.findUnique({
+        where: { patient_id: testPatientId },
+      });
+      expect(savedPalliativeCare).not.toBeNull();
+      expect(savedPalliativeCare?.active_treatments).toEqual(createPalliativeCareDto.active_treatments);
+    });
+
+    it('should update an existing palliative care plan', async () => {
+      // First create a palliative care plan
+      const initialPalliativeCareDto = {
+        active_treatments: [
+          {
+            intervention: 'Initial Treatment',
+            start_date: '2024-01-01',
+            goal: 'SymptomControl'
+          }
+        ],
+        symptom_treatments: [
+          {
+            symptom_name: 'Initial Symptom',
+            treatment_type: 'Drugs',
+            drug: 'Initial Drug',
+            dose: '100mg',
+            non_pharmacological_intervention: ''
+          }
+        ],
+        non_pharmacological_interventions: ['Initial Therapy'],
+        psychosocial_supports: ['Initial Support'],
+        end_of_life_care: {
+          status: 'Active',
+          eol_decision_date: '2024-01-01',
+          preferred_place: 'Home',
+          bereavement_plan: 'Yes',
+          next_followup_date: '2024-02-01',
+          death_details: {
+            cause_of_death: '',
+            other_cause_specify: '',
+            place_of_death: ''
+          }
+        },
+        traditional_medicine: {
+          used: false,
+          types: []
+        }
+      };
+
+      await controller.createPalliativeCare(testPatientId, initialPalliativeCareDto);
+
+      // Then update it
+      const updatePalliativeCareDto = {
+        active_treatments: [
+          {
+            intervention: 'Updated Treatment',
+            start_date: '2024-02-01',
+            goal: 'Palliation'
+          }
+        ],
+        symptom_treatments: [
+          {
+            symptom_name: 'Updated Symptom',
+            treatment_type: 'NonPharmacological',
+            drug: '',
+            dose: '',
+            non_pharmacological_intervention: 'Updated Therapy'
+          }
+        ],
+        non_pharmacological_interventions: ['Updated Therapy'],
+        psychosocial_supports: ['Updated Support'],
+        end_of_life_care: {
+          status: 'Active',
+          eol_decision_date: '2024-02-01',
+          preferred_place: 'HealthFacility',
+          bereavement_plan: 'Yes',
+          next_followup_date: '2024-03-01',
+          death_details: {
+            cause_of_death: '',
+            other_cause_specify: '',
+            place_of_death: ''
+          }
+        },
+        traditional_medicine: {
+          used: true,
+          types: ['Updated Medicine']
+        }
+      };
+
+      const result = await controller.createPalliativeCare(testPatientId, updatePalliativeCareDto);
+
+      expect(result).toBeDefined();
+      expect(result.patient_id).toBe(testPatientId);
+      expect(result.active_treatments).toEqual(updatePalliativeCareDto.active_treatments);
+      expect(result.symptom_treatments).toEqual(updatePalliativeCareDto.symptom_treatments);
+      expect(result.non_pharmacological_interventions).toEqual(updatePalliativeCareDto.non_pharmacological_interventions);
+      expect(result.psychosocial_supports).toEqual(updatePalliativeCareDto.psychosocial_supports);
+      expect(result.end_of_life_care).toEqual(updatePalliativeCareDto.end_of_life_care);
+      expect(result.traditional_medicine).toEqual(updatePalliativeCareDto.traditional_medicine);
+
+      // Verify the record was updated in the database
+      const updatedPalliativeCare = await prisma.patientPalliativeCare.findUnique({
+        where: { patient_id: testPatientId },
+      });
+      expect(updatedPalliativeCare).not.toBeNull();
+      expect(updatedPalliativeCare?.active_treatments).toEqual(updatePalliativeCareDto.active_treatments);
+    });
+
+    it('should throw NotFoundException when patient does not exist', async () => {
+      const createPalliativeCareDto = {
+        active_treatments: [
+          {
+            intervention: 'Pain Management',
+            start_date: '2024-01-01',
+            goal: 'SymptomControl'
+          }
+        ],
+        symptom_treatments: [
+          {
+            symptom_name: 'Pain',
+            treatment_type: 'Drugs',
+            drug: 'Paracetamol',
+            dose: '500mg',
+            non_pharmacological_intervention: ''
+          }
+        ],
+        non_pharmacological_interventions: ['Physical Therapy'],
+        psychosocial_supports: ['Peer Support'],
+        end_of_life_care: {
+          status: 'Active',
+          eol_decision_date: '2024-01-01',
+          preferred_place: 'Home',
+          bereavement_plan: 'Yes',
+          next_followup_date: '2024-02-01',
+          death_details: {
+            cause_of_death: '',
+            other_cause_specify: '',
+            place_of_death: ''
+          }
+        },
+        traditional_medicine: {
+          used: true,
+          types: ['African Ginger']
+        }
+      };
+
+      await expect(controller.createPalliativeCare(faker.string.uuid(), createPalliativeCareDto))
+        .rejects
+        .toThrow('Patient not found');
+    });
+  });
+
+  describe('createFollowUp', () => {
+    it('should create a follow-up visit with all optional updates', async () => {
+      const testFacility = await prisma.facility.create({
+        data: {
+          name: faker.company.name(),
+          code: faker.string.alphanumeric(6).toUpperCase(),
+          type: 'Hospital',
+          province: faker.location.state(),
+        }
+      });
+
+      const createFollowUpDto = {
+        visit_details: {
+          visit_type: VisitType.FollowUp,
+          next_follow_up_date: new Date('2024-04-01'),
+          notes: 'Regular checkup',
+          visit_sequence_id: 1
+        },
+        patient_info_update: {
+          primaryPhoneNumber: faker.phone.number(),
+          emailAddress: faker.internet.email()
+        },
+        enrollment_info_update: {
+          enrollmentInfo: {
+            enrollmentType: EnrollmentType.New,
+            transferIn: true,
+            facilityId: testFacility.id,
+            registrationYear: '2024',
+            primaryDiagnosis: 'Test Diagnosis',
+            diagnosisDate: new Date('2024-01-01'),
+            diagnosisStage: 'Stage 1',
+            secondaryDiagnoses: ['Secondary Diagnosis'],
+            ecogScale: 1
+          },
+          visitInfo: {
+            visit_type: VisitType.FollowUp,
+            next_follow_up_date: new Date('2024-04-01'),
+            notes: 'Test enrollment visit',
+            visit_sequence_id: 1
+          }
+        },
+        palliative_care_info_update: {
+          active_treatments: [
+            {
+              intervention: 'Pain Management',
+              start_date: '2024-01-01',
+              goal: 'SymptomControl'
+            }
+          ],
+          symptom_treatments: [
+            {
+              symptom_name: 'Pain',
+              treatment_type: 'Drugs',
+              drug: 'Paracetamol',
+              dose: '500mg',
+              non_pharmacological_intervention: ''
+            }
+          ],
+          non_pharmacological_interventions: ['Physical Therapy'],
+          psychosocial_supports: ['Peer Support'],
+          end_of_life_care: {
+            status: 'Active',
+            eol_decision_date: '2024-01-01',
+            preferred_place: 'Home',
+            bereavement_plan: 'Yes',
+            next_followup_date: '2024-02-01',
+            death_details: {
+              cause_of_death: '',
+              other_cause_specify: '',
+              place_of_death: ''
+            }
+          },
+          traditional_medicine: {
+            used: true,
+            types: ['African Ginger']
+          }
+        }
+      };
+
+      const result = await controller.createFollowUp(testPatientId, createFollowUpDto, {
+        user: { sub: testUser.id }
+      });
+
+      expect(result).toBeDefined();
+      expect(result.message).toBe('Follow-up created successfully');
+      expect(result.visit).toBeDefined();
+      expect(result.visit.visit_type).toBe(VisitType.FollowUp);
+      expect(result.visit.next_follow_up_date).toEqual(createFollowUpDto.visit_details.next_follow_up_date);
+      expect(result.visit.notes).toBe(createFollowUpDto.visit_details.notes);
+      expect(result.patient).toBeDefined();
+      expect(result.patient.primaryPhoneNumber).toBe(createFollowUpDto.patient_info_update.primaryPhoneNumber);
+      expect(result.patient.emailAddress).toBe(createFollowUpDto.patient_info_update.emailAddress);
+
+      // Verify the patient was updated in the database
+      const updatedPatient = await prisma.patient.findUnique({
+        where: { id: testPatientId }
+      });
+      expect(updatedPatient).not.toBeNull();
+      expect(updatedPatient?.primaryPhoneNumber).toBe(createFollowUpDto.patient_info_update.primaryPhoneNumber);
+      expect(updatedPatient?.emailAddress).toBe(createFollowUpDto.patient_info_update.emailAddress);
+    });
+
+    it('should create a follow-up visit with only required fields', async () => {
+      const createFollowUpDto = {
+        visit_details: {
+          visit_type: VisitType.FollowUp,
+          next_follow_up_date: new Date('2024-04-01'),
+          notes: 'Regular checkup',
+          visit_sequence_id: 1
+        }
+      };
+
+      const result = await controller.createFollowUp(testPatientId, createFollowUpDto, {
+        user: { sub: testUser.id }
+      });
+
+      expect(result).toBeDefined();
+      expect(result.message).toBe('Follow-up created successfully');
+      expect(result.visit).toBeDefined();
+      expect(result.visit.visit_type).toBe(VisitType.FollowUp);
+      expect(result.visit.next_follow_up_date).toEqual(createFollowUpDto.visit_details.next_follow_up_date);
+      expect(result.visit.notes).toBe(createFollowUpDto.visit_details.notes);
+      expect(result.patient).toBeDefined();
+
+      // Verify the visit was created in the database
+      const createdVisit = await prisma.patientVisit.findFirst({
+        where: { patient_id: testPatientId },
+        orderBy: { created_at: 'desc' }
+      });
+      expect(createdVisit).not.toBeNull();
+      expect(createdVisit?.visit_type).toBe(VisitType.FollowUp);
+      expect(createdVisit?.next_follow_up_date).toEqual(createFollowUpDto.visit_details.next_follow_up_date);
+      expect(createdVisit?.notes).toBe(createFollowUpDto.visit_details.notes);
+    });
+
+    it('should throw NotFoundException when patient does not exist', async () => {
+      const createFollowUpDto = {
+        visit_details: {
+          visit_type: VisitType.FollowUp,
+          next_follow_up_date: new Date('2024-04-01'),
+          notes: 'Regular checkup',
+          visit_sequence_id: 1
+        }
+      };
+
+      await expect(controller.createFollowUp(faker.string.uuid(), createFollowUpDto, {
+        user: { sub: testUser.id }
+      }))
+        .rejects
+        .toThrow('Patient not found');
     });
   });
 }); 

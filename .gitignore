@@ -19,6 +19,9 @@ lerna-debug.log*
 /coverage
 /.nyc_output
 
+# Reference
+/reference
+
 # IDEs and editors
 /.idea
 .project

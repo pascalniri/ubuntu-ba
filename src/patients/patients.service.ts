@@ -7,6 +7,8 @@ import { Prisma } from '@prisma/client';
 import { CreateVisitDto } from './dto/create-visit.dto';
 import { UpdateVisitDto } from './dto/update-visit.dto';
 import { CreatePatientEnrollmentDto } from './dto/create-patient-enrollment.dto';
+import { CreatePalliativeCareDto } from './dto/create-palliative-care.dto';
+import { CreateFollowUpDto } from './dto/create-follow-up.dto';
 
 @Injectable()
 export class PatientsService {
@@ -112,6 +114,7 @@ export class PatientsService {
             facility: true,
           },
         },
+        palliative_care: true,
       },
     });
 
@@ -133,11 +136,8 @@ export class PatientsService {
         deleted_at: null,
       },
       include: {
-        enrollment: {
-          include: {
-            facility: true,
-          },
-        },
+        enrollment: true,
+        palliative_care: true,
       },
     });
 
@@ -339,5 +339,66 @@ export class PatientsService {
     }
 
     return { enrollmentInfo: enrollment, visitInfo: visit };
+  }
+
+  async createPalliativeCare(id: string, createPalliativeCareDto: CreatePalliativeCareDto) {
+    const patient = await this.prisma.patient.findUnique({
+      where: { id },
+      include: {
+        palliative_care: true
+      }
+    });
+
+    if (!patient) {
+      throw new NotFoundException('Patient not found');
+    }
+
+    if (patient.palliative_care) {
+      return this.prisma.patientPalliativeCare.update({
+        where: { id: patient.palliative_care.id },
+        data: createPalliativeCareDto
+      });
+    }
+
+    return this.prisma.patientPalliativeCare.create({
+      data: {
+        ...createPalliativeCareDto,
+        patient: {
+          connect: { id }
+        }
+      }
+    });
+  }
+
+  async createFollowUp(
+    patientId: string,
+    createFollowUpDto: CreateFollowUpDto,
+    userId: string,
+  ) {
+    await this.findOne(patientId);
+  
+    // Create the follow-up visit
+    const visit = await this.createVisit(patientId, createFollowUpDto.visit_details, userId);
+
+    // Update patient information if provided
+    if (createFollowUpDto.patient_info_update) {
+      await this.update(patientId, createFollowUpDto.patient_info_update);
+    }
+
+    // Update enrollment information if provided
+    if (createFollowUpDto.enrollment_info_update) {
+      await this.createEnrollment(patientId, createFollowUpDto?.enrollment_info_update, userId);
+    }
+
+    // Update palliative care information if provided
+    if (createFollowUpDto.palliative_care_info_update) {
+      await this.createPalliativeCare(patientId, createFollowUpDto.palliative_care_info_update);
+    }
+
+    return {
+      message: 'Follow-up created successfully',
+      visit,
+      patient: await this.findOne(patientId),
+    };
   }
 } 

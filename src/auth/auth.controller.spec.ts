@@ -53,7 +53,7 @@ describe('AuthController', () => {
     prismaService = module.get<PrismaService>(PrismaService);
 
     // Create a test user
-    const hashedPassword = await bcrypt.hash('password123', 10);
+    const hashedPassword = await bcrypt.hash('Admin@123', 10);
     testUser = await prismaService.user.create({
       data: {
         email: faker.internet.email(),
@@ -91,7 +91,7 @@ describe('AuthController', () => {
   describe('login', () => {
     it('should return login response', async () => {
       // Create a test user with hashed password
-      const password = 'password123';
+      const password = 'Admin@123';
       const hashedPassword = await bcrypt.hash(password, 10);
       
       const testUser = await prismaService.user.create({
@@ -142,7 +142,7 @@ describe('AuthController', () => {
   describe('getUsers', () => {
     it('should return paginated users when user is admin', async () => {
       // Create additional test users
-      const hashedPassword = await bcrypt.hash('password123', 10);
+      const hashedPassword = await bcrypt.hash('Admin@123', 10);
       const facility = await prismaService.facility.create({
         data: {
           name: faker.company.name(),
@@ -205,7 +205,7 @@ describe('AuthController', () => {
       const nonAdminUser = await prismaService.user.create({
         data: {
           email: faker.internet.email(),
-          password: await bcrypt.hash('password123', 10),
+          password: await bcrypt.hash('Admin@123', 10),
           first_name: faker.person.firstName(),
           last_name: faker.person.lastName(),
           phone_number: faker.phone.number(),
@@ -265,7 +265,7 @@ describe('AuthController', () => {
   describe('requestPasswordReset', () => {
     it('should return reset token response', async () => {
       // Create a test user with hashed password
-      const password = 'password123';
+      const password = 'Admin@123';
       const hashedPassword = await bcrypt.hash(password, 10);
       
       const newTestUser = await prismaService.user.create({
@@ -343,7 +343,7 @@ describe('AuthController', () => {
       const userToDelete = await prismaService.user.create({
         data: {
           email: faker.internet.email(),
-          password: await bcrypt.hash('password123', 10),
+          password: await bcrypt.hash('Admin@123', 10),
           first_name: faker.person.firstName(),
           last_name: faker.person.lastName(),
           phone_number: faker.phone.number(),
@@ -382,7 +382,7 @@ describe('AuthController', () => {
       const nonAdminUser = await prismaService.user.create({
         data: {
           email: faker.internet.email(),
-          password: await bcrypt.hash('password123', 10),
+          password: await bcrypt.hash('Admin@123', 10),
           first_name: faker.person.firstName(),
           last_name: faker.person.lastName(),
           phone_number: faker.phone.number(),
@@ -405,7 +405,7 @@ describe('AuthController', () => {
       const userToDelete = await prismaService.user.create({
         data: {
           email: faker.internet.email(),
-          password: await bcrypt.hash('password123', 10),
+          password: await bcrypt.hash('Admin@123', 10),
           first_name: faker.person.firstName(),
           last_name: faker.person.lastName(),
           phone_number: faker.phone.number(),
@@ -443,7 +443,7 @@ describe('AuthController', () => {
       const userToRestore = await prismaService.user.create({
         data: {
           email: faker.internet.email(),
-          password: await bcrypt.hash('password123', 10),
+          password: await bcrypt.hash('Admin@123', 10),
           first_name: faker.person.firstName(),
           last_name: faker.person.lastName(),
           phone_number: faker.phone.number(),
@@ -485,7 +485,7 @@ describe('AuthController', () => {
       const nonAdminUser = await prismaService.user.create({
         data: {
           email: faker.internet.email(),
-          password: await bcrypt.hash('password123', 10),
+          password: await bcrypt.hash('Admin@123', 10),
           first_name: faker.person.firstName(),
           last_name: faker.person.lastName(),
           phone_number: faker.phone.number(),
@@ -508,7 +508,7 @@ describe('AuthController', () => {
       const userToRestore = await prismaService.user.create({
         data: {
           email: faker.internet.email(),
-          password: await bcrypt.hash('password123', 10),
+          password: await bcrypt.hash('Admin@123', 10),
           first_name: faker.person.firstName(),
           last_name: faker.person.lastName(),
           phone_number: faker.phone.number(),
@@ -545,7 +545,7 @@ describe('AuthController', () => {
       const activeUser = await prismaService.user.create({
         data: {
           email: faker.internet.email(),
-          password: await bcrypt.hash('password123', 10),
+          password: await bcrypt.hash('Admin@123', 10),
           first_name: faker.person.firstName(),
           last_name: faker.person.lastName(),
           phone_number: faker.phone.number(),
@@ -575,7 +575,7 @@ describe('AuthController', () => {
       const newUser = await prismaService.user.create({
         data: {
           email: faker.internet.email(),
-          password: await bcrypt.hash('password123', 10),
+          password: await bcrypt.hash('Admin@123', 10),
           first_name: faker.person.firstName(),
           last_name: faker.person.lastName(),
           phone_number: faker.phone.number(),
@@ -631,7 +631,7 @@ describe('AuthController', () => {
 
       const createUserDto: CreateUserDto = {
         email: faker.internet.email(),
-        password: 'password123',
+        password: 'Admin@123',
         first_name: faker.person.firstName(),
         last_name: faker.person.lastName(),
         phone_number: faker.phone.number(),
@@ -711,7 +711,7 @@ describe('AuthController', () => {
       // Create first user
       await controller.createUser({
         email,
-        password: 'password123',
+        password: 'Admin@123',
         first_name: faker.person.firstName(),
         last_name: faker.person.lastName(),
         phone_number: faker.phone.number(),
@@ -724,7 +724,7 @@ describe('AuthController', () => {
       await expect(
         controller.createUser({
           email,
-          password: 'password123',
+          password: 'Admin@123',
           first_name: faker.person.firstName(),
           last_name: faker.person.lastName(),
           phone_number: faker.phone.number(),
@@ -741,7 +741,7 @@ describe('AuthController', () => {
       await expect(
         controller.createUser({
           email: faker.internet.email(),
-          password: 'password123',
+          password: 'Admin@123',
           first_name: faker.person.firstName(),
           last_name: faker.person.lastName(),
           phone_number: faker.phone.number(),
@@ -765,7 +765,7 @@ describe('AuthController', () => {
       await expect(
         controller.createUser({
           email: faker.internet.email(),
-          password: 'password123',
+          password: 'Admin@123',
           first_name: faker.person.firstName(),
           last_name: faker.person.lastName(),
           phone_number: faker.phone.number(),
