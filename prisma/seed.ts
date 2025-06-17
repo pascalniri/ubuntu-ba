@@ -499,6 +499,96 @@ async function main() {
     }
   }
 
+  // Seed frequencies
+  console.log('Seeding frequencies...');
+  const frequencies = [
+    {
+      code: 'ONCE_DAILY',
+      name: 'Once Daily',
+      description: 'Take once per day'
+    },
+    {
+      code: 'TWICE_DAILY',
+      name: 'Twice Daily',
+      description: 'Take twice per day'
+    },
+    {
+      code: 'THRICE_DAILY',
+      name: 'Three Times Daily',
+      description: 'Take three times per day'
+    },
+    {
+      code: 'FOUR_TIMES_DAILY',
+      name: 'Four Times Daily',
+      description: 'Take four times per day'
+    },
+    {
+      code: 'EVERY_4_HOURS',
+      name: 'Every 4 Hours',
+      description: 'Take every 4 hours'
+    },
+    {
+      code: 'EVERY_6_HOURS',
+      name: 'Every 6 Hours',
+      description: 'Take every 6 hours'
+    },
+    {
+      code: 'EVERY_8_HOURS',
+      name: 'Every 8 Hours',
+      description: 'Take every 8 hours'
+    },
+    {
+      code: 'EVERY_12_HOURS',
+      name: 'Every 12 Hours',
+      description: 'Take every 12 hours'
+    },
+    {
+      code: 'WEEKLY',
+      name: 'Weekly',
+      description: 'Take once per week'
+    },
+    {
+      code: 'BIWEEKLY',
+      name: 'Bi-weekly',
+      description: 'Take every two weeks'
+    },
+    {
+      code: 'MONTHLY',
+      name: 'Monthly',
+      description: 'Take once per month'
+    },
+    {
+      code: 'AS_NEEDED',
+      name: 'As Needed',
+      description: 'Take when symptoms occur'
+    }
+  ];
+
+  for (const frequency of frequencies) {
+    try {
+      const existingFrequency = await prisma.frequencies.findFirst({
+        where: {
+          OR: [
+            { code: frequency.code },
+            { name: frequency.name }
+          ]
+        }
+      });
+
+      if (existingFrequency) {
+        console.log(`Skipping frequency with code ${frequency.code} as it already exists`);
+        continue;
+      }
+
+      const created = await prisma.frequencies.create({
+        data: frequency,
+      });
+      console.log(`Created frequency with id: ${created.id}`);
+    } catch (error) {
+      console.error(`Error processing frequency ${frequency.code}:`, error);
+    }
+  }
+
   console.log('Seeding completed.');
 }
 

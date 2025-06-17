@@ -16,6 +16,7 @@ import { SymptomsService } from '../symptoms/symptoms.service';
 import { TerminalSymptomsService } from '../terminal-symptoms/terminal-symptoms.service';
 import { DiagnosisStagesService } from '../diagnosis-stages/diagnosis-stages.service';
 import { PainSeverityService } from '../pain-severity/pain-severity.service';
+import { FrequenciesService } from '../frequencies/frequencies.service';
 
 @ApiTags('Lookups')
 @Controller('v1/lookups')
@@ -29,6 +30,7 @@ export class LookupsController {
     private readonly terminalSymptomsService: TerminalSymptomsService,
     private readonly diagnosisStagesService: DiagnosisStagesService,
     private readonly painSeverityService: PainSeverityService,
+    private readonly frequenciesService: FrequenciesService,
   ) {}
 
   @Get('countries')
@@ -231,5 +233,15 @@ export class LookupsController {
   })
   getPainSeverity() {  
     return this.painSeverityService.findAll();
+  }
+  
+  @Get('frequencies')
+  @ApiOperation({ summary: 'Get list of all frequencies' })
+  @ApiResponse({
+    status: 200,
+    description: 'Returns a list of frequencies with their details',
+  })
+  getFrequencies() {  
+    return this.frequenciesService.findAll();
   }
 }

@@ -13,6 +13,7 @@ import { SymptomsModule } from './symptoms/symptoms.module';
 import { TerminalSymptomsModule } from './terminal-symptoms/terminal-symptoms.module';
 import { DiagnosisStagesModule } from './diagnosis-stages/diagnosis-stages.module';
 import { PainSeverityModule } from './pain-severity/pain-severity.module';
+import { FrequenciesModule } from './frequencies/frequencies.module';
 
 @Module({
   imports: [
@@ -32,6 +33,7 @@ import { PainSeverityModule } from './pain-severity/pain-severity.module';
     TerminalSymptomsModule,
     DiagnosisStagesModule,
     PainSeverityModule,
+    FrequenciesModule,
   ],
   controllers: [HealthController],
   providers: [],

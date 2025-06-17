@@ -241,6 +241,16 @@ model PainSeverity {
   updated_at  DateTime @default(now()) @updatedAt
 }
 
+model Frequencies {
+  id          String   @id @default(uuid())
+  code        String   @unique
+  name        String   @unique
+  description String
+  deleted_at  DateTime?
+  created_at  DateTime @default(now())
+  updated_at  DateTime @default(now()) @updatedAt
+}
+
 model PatientEnrollment {
   id                  String         @id @default(uuid())
   enrollmentType      EnrollmentType
