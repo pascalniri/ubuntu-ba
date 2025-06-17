@@ -60,7 +60,7 @@ describe('PatientsController (Integration)', () => {
       gender: Gender.Male,
       maritalStatus: MaritalStatus.Married,
       primaryPhoneNumber: '+250788123456',
-      emailAddress: 'john.doe@example.com',
+      emailAddress: 'admin@ubuntuhealth.org',
       nationality: 'Rwanda',
       province: 'Kigali',
       district: 'Gasabo',

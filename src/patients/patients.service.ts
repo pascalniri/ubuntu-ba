@@ -7,6 +7,7 @@ import { Prisma } from '@prisma/client';
 import { CreateVisitDto } from './dto/create-visit.dto';
 import { UpdateVisitDto } from './dto/update-visit.dto';
 import { CreatePatientEnrollmentDto } from './dto/create-patient-enrollment.dto';
+import { CreatePalliativeCareDto } from './dto/create-palliative-care.dto';
 
 @Injectable()
 export class PatientsService {
@@ -112,6 +113,7 @@ export class PatientsService {
             facility: true,
           },
         },
+        palliative_care: true,
       },
     });
 
@@ -133,11 +135,8 @@ export class PatientsService {
         deleted_at: null,
       },
       include: {
-        enrollment: {
-          include: {
-            facility: true,
-          },
-        },
+        enrollment: true,
+        palliative_care: true,
       },
     });
 
@@ -339,5 +338,34 @@ export class PatientsService {
     }
 
     return { enrollmentInfo: enrollment, visitInfo: visit };
+  }
+
+  async createPalliativeCare(id: string, createPalliativeCareDto: CreatePalliativeCareDto) {
+    const patient = await this.prisma.patient.findUnique({
+      where: { id },
+      include: {
+        palliative_care: true
+      }
+    });
+
+    if (!patient) {
+      throw new NotFoundException(`Patient with ID ${id} not found`);
+    }
+
+    if (patient.palliative_care) {
+      return this.prisma.patientPalliativeCare.update({
+        where: { id: patient.palliative_care.id },
+        data: createPalliativeCareDto
+      });
+    }
+
+    return this.prisma.patientPalliativeCare.create({
+      data: {
+        ...createPalliativeCareDto,
+        patient: {
+          connect: { id }
+        }
+      }
+    });
   }
 } 

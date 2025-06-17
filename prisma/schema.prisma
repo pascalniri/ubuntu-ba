@@ -72,6 +72,44 @@ enum EnrollmentType {
   Returning
 }
 
+enum TreatmentGoal {
+  ProlongLife
+  ReduceBurden
+  DelayProgression
+  Palliation
+  Cure
+  SymptomControl
+}
+
+enum TreatmentType {
+  Drugs
+  NonPharmacological
+}
+
+enum EndOfLifeStatus {
+  Died
+  Active
+  DischargedAlive
+  LostToFollowup
+}
+
+enum PreferredPlace {
+  Home
+  HealthFacility
+  Other
+}
+
+enum BereavementPlan {
+  Yes
+  No
+}
+
+enum PlaceOfDeath {
+  Home
+  HealthFacility
+  Other
+}
+
 model Facility {
   id        String   @id @default(uuid())
   name      String
@@ -160,6 +198,7 @@ model Patient {
   updated_at           DateTime       @default(now()) @updatedAt
   visits               PatientVisit[]
   enrollment           PatientEnrollment?
+  palliative_care      PatientPalliativeCare?
 }
 
 model PatientVisit {
@@ -312,4 +351,32 @@ model Intervention {
   deleted_at  DateTime?
 
   @@map("interventions")
+}
+
+model PatientPalliativeCare {
+  id                              String    @id @default(uuid())
+  patient_id                      String    @unique
+  patient                         Patient   @relation(fields: [patient_id], references: [id])
+  
+  // Active Treatments
+  active_treatments               Json?     // Array of {intervention: string, start_date: date, goal: TreatmentGoal}
+  
+  // Symptom Treatments
+  symptom_treatments              Json?     // Array of {symptom_name: string, treatment_type: TreatmentType, drug: string, dose: string, non_pharmacological_intervention: string}
+  
+  // Non-pharmacological Interventions
+  non_pharmacological_interventions String[]  @default([])
+  
+  // Psychosocial Supports
+  psychosocial_supports           String[]  @default([])
+  
+  // End of Life Care
+  end_of_life_care               Json?     // Object with status, eol_decision_date, preferred_place, bereavement_plan, next_followup_date, death_details
+  
+  // Traditional Medicine
+  traditional_medicine            Json?     // Object with used: boolean, types: string[]
+  
+  created_at                      DateTime  @default(now())
+  updated_at                      DateTime  @updatedAt
+  deleted_at                      DateTime?
 }

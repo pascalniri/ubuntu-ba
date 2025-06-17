@@ -4,7 +4,7 @@ import { ApiProperty } from '@nestjs/swagger';
 export class RequestPasswordResetDto {
   @ApiProperty({
     description: 'Email address of the user requesting password reset',
-    example: 'john.doe@example.com'
+    example: 'admin@ubuntuhealth.org'
   })
   @IsEmail()
   email: string;

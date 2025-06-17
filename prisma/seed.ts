@@ -7,6 +7,7 @@ import {
   SettlementArea,
   ElectricityAccess,
   HIVStatus,
+  EnrollmentType,
 } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 
@@ -153,7 +154,7 @@ async function main() {
       gender: Gender.Male,
       maritalStatus: MaritalStatus.Married,
       primaryPhoneNumber: '+250788123456',
-      emailAddress: 'john.doe@example.com',
+      emailAddress: 'admin@ubuntuhealth.org',
       nationality: 'Rwanda',
       province: 'Kigali',
       district: 'Gasabo',
@@ -251,7 +252,71 @@ async function main() {
     return;
   }
 
-  for (const patient of patients) {
+  // Sample palliative care plans
+  const palliativeCarePlans = [
+    {
+      active_treatments: [
+        { intervention: 'Pain Management', start_date: new Date(), goal: 'SymptomControl' },
+        { intervention: 'Nutrition Support', start_date: new Date(), goal: 'ReduceBurden' },
+      ],
+      symptom_treatments: [
+        { symptom_name: 'Pain', treatment_type: 'Drugs', drug: 'Paracetamol', dose: '500mg', non_pharmacological_intervention: '' },
+        { symptom_name: 'Fatigue', treatment_type: 'NonPharmacological', drug: '', dose: '', non_pharmacological_intervention: 'Physical Therapy' },
+      ],
+      non_pharmacological_interventions: ['Physical Therapy', 'Counseling'],
+      psychosocial_supports: ['Peer Support', 'Family Therapy'],
+      end_of_life_care: {
+        status: 'Active',
+        eol_decision_date: new Date(),
+        preferred_place: 'Home',
+        bereavement_plan: 'Yes',
+        next_followup_date: new Date(),
+        death_details: { cause_of_death: '', other_cause_specify: '', place_of_death: '' },
+      },
+      traditional_medicine: { used: true, types: ['African Ginger (Zingiber officinale)'] },
+    },
+    {
+      active_treatments: [
+        { intervention: 'Wound Care', start_date: new Date(), goal: 'Palliation' },
+      ],
+      symptom_treatments: [
+        { symptom_name: 'Nausea', treatment_type: 'Drugs', drug: 'Ondansetron', dose: '8mg', non_pharmacological_intervention: '' },
+      ],
+      non_pharmacological_interventions: ['Music Therapy'],
+      psychosocial_supports: ['Art Therapy'],
+      end_of_life_care: {
+        status: 'DischargedAlive',
+        eol_decision_date: new Date(),
+        preferred_place: 'HealthFacility',
+        bereavement_plan: 'No',
+        next_followup_date: new Date(),
+        death_details: { cause_of_death: '', other_cause_specify: '', place_of_death: '' },
+      },
+      traditional_medicine: { used: false, types: [] },
+    },
+    {
+      active_treatments: [
+        { intervention: 'Mobility Support', start_date: new Date(), goal: 'DelayProgression' },
+      ],
+      symptom_treatments: [
+        { symptom_name: 'Back pain', treatment_type: 'Drugs', drug: 'Ibuprofen', dose: '400mg', non_pharmacological_intervention: '' },
+        { symptom_name: 'Constipation', treatment_type: 'NonPharmacological', drug: '', dose: '', non_pharmacological_intervention: 'Dietary Fiber' },
+      ],
+      non_pharmacological_interventions: ['Dietary Fiber'],
+      psychosocial_supports: ['Support Groups'],
+      end_of_life_care: {
+        status: 'LostToFollowup',
+        eol_decision_date: null,
+        preferred_place: 'Other',
+        bereavement_plan: 'No',
+        next_followup_date: null,
+        death_details: { cause_of_death: '', other_cause_specify: '', place_of_death: '' },
+      },
+      traditional_medicine: { used: true, types: ['African Wild Mint (Mentha longifolia)'] },
+    },
+  ];
+
+  for (const [i, patient] of patients.entries()) {
     try {
       const existingPatient = await prisma.patient.findFirst({
         where: {
@@ -278,6 +343,35 @@ async function main() {
         },
       });
       console.log(`Created patient with id: ${created.id}`);
+
+      // Create enrollment data for the patient
+      const enrollmentData = {
+        enrollmentType: i % 2 === 0 ? EnrollmentType.New : EnrollmentType.Returning,
+        transferIn: i % 3 === 0,
+        registrationYear: '2024',
+        primaryDiagnosis: 'Cancer',
+        diagnosisDate: new Date('2024-01-01'),
+        diagnosisStage: 'Stage III',
+        secondaryDiagnoses: ['Hypertension', 'Diabetes'],
+        ecogScale: Math.floor(Math.random() * 4) + 1, // Random scale between 1-4
+        patientId: created.id,
+        facilityId: facility.id,
+      };
+
+      await prisma.patientEnrollment.create({
+        data: enrollmentData,
+      });
+      console.log(`Created enrollment data for patient id: ${created.id}`);
+      
+      // Assign a unique palliative care plan to each patient
+      const plan = palliativeCarePlans[i % palliativeCarePlans.length];
+      await prisma.patientPalliativeCare.create({
+        data: {
+          patient_id: created.id,
+          ...plan,
+        },
+      });
+      console.log(`Created palliative care plan for patient id: ${created.id}`);
     } catch (error) {
       console.error(
         `Error processing patient ${patient.ubuntuHealthId}:`,

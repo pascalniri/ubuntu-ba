@@ -8,6 +8,7 @@ import { FindAllPatientsDto } from './dto/find-all-patients.dto';
 import { CreateVisitDto } from './dto/create-visit.dto';
 import { UpdateVisitDto } from './dto/update-visit.dto';
 import { CreatePatientEnrollmentDto } from './dto/create-patient-enrollment.dto';
+import { CreatePalliativeCareDto } from './dto/create-palliative-care.dto';
 
 @ApiTags('Patients Management')
 @ApiBearerAuth()
@@ -110,5 +111,16 @@ export class PatientsController {
   @ApiResponse({ status: 404, description: 'Patient not found.' })
   createEnrollment(@Param('id') id: string, @Body() createPatientEnrollmentDto: CreatePatientEnrollmentDto, @Request() req) {
     return this.patientsService.createEnrollment(id, createPatientEnrollmentDto, req.user.sub);
+  }
+
+  @Post(':id/palliative-care')
+  @ApiOperation({ summary: 'Create or update a patient\'s palliative care plan' })
+  @ApiResponse({ status: 201, description: 'Palliative care plan successfully created/updated.' })
+  @ApiResponse({ status: 404, description: 'Patient not found.' })
+  createPalliativeCare(
+    @Param('id') id: string,
+    @Body() createPalliativeCareDto: CreatePalliativeCareDto,
+  ) {
+    return this.patientsService.createPalliativeCare(id, createPalliativeCareDto);
   }
 } 

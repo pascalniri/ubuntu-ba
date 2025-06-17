@@ -28,14 +28,14 @@ export enum UserRole {
 export class CreateUserDto {
   @ApiProperty({
     description: 'Email address of the user',
-    example: 'john.doe@example.com'
+    example: 'admin@ubuntuhealth.org'
   })
   @IsEmail()
   email: string;
 
   @ApiProperty({
     description: 'User password (minimum 6 characters)',
-    example: 'password123',
+    example: 'Admin@123',
     minLength: 6,
     required: false
   })

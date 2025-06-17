@@ -124,7 +124,7 @@ export class CreatePatientDto {
 
   @ApiProperty({
     description: 'Email address',
-    example: 'john.doe@example.com'
+    example: 'admin@ubuntuhealth.org'
   })
   @IsEmail()
   @IsOptional()
