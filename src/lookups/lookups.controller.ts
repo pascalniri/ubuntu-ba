@@ -19,6 +19,7 @@ import { PainSeverityService } from '../pain-severity/pain-severity.service';
 import { FrequenciesService } from '../frequencies/frequencies.service';
 import { SupportProvidersService } from '../support-providers/support-providers.service';
 import { PsychosocialSupportTypesService } from '../psychosocial-support-types/psychosocial-support-types.service';
+import { TransportationModesService } from '../transportation-modes/transportation-modes.service';
 
 @ApiTags('Lookups')
 @Controller('v1/lookups')
@@ -35,6 +36,7 @@ export class LookupsController {
     private readonly frequenciesService: FrequenciesService,
     private readonly supportProvidersService: SupportProvidersService,
     private readonly psychosocialSupportTypesService: PsychosocialSupportTypesService,
+    private readonly transportationModesService: TransportationModesService,
   ) {}
 
   @Get('countries')
@@ -267,5 +269,15 @@ export class LookupsController {
   })
   getPsychosocialSupportTypes() {  
     return this.psychosocialSupportTypesService.findAll();
+  }
+  
+  @Get('transportation-modes')
+  @ApiOperation({ summary: 'Get list of all transportation modes' })
+  @ApiResponse({
+    status: 200,
+    description: 'Returns a list of transportation modes with their details',
+  })
+  getTransportationModes() {  
+    return this.transportationModesService.findAll();
   }
 }

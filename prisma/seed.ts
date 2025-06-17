@@ -1,4 +1,13 @@
-import { PrismaClient, UserRole, Gender, IdType, MaritalStatus, SettlementArea, ElectricityAccess, HIVStatus } from '@prisma/client';
+import {
+  PrismaClient,
+  UserRole,
+  Gender,
+  IdType,
+  MaritalStatus,
+  SettlementArea,
+  ElectricityAccess,
+  HIVStatus,
+} from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 
 const prisma = new PrismaClient();
@@ -66,17 +75,19 @@ async function main() {
       province: 'Kigali',
     },
   ];
-  
+
   console.log('Start seeding facilities...');
-  
+
   for (const facility of facilities) {
     try {
       const existingFacility = await prisma.facility.findUnique({
-        where: { code: facility.code }
+        where: { code: facility.code },
       });
 
       if (existingFacility) {
-        console.log(`Skipping facility with code ${facility.code} as it already exists`);
+        console.log(
+          `Skipping facility with code ${facility.code} as it already exists`,
+        );
         continue;
       }
 
@@ -107,7 +118,7 @@ async function main() {
 
   try {
     const existingAdmin = await prisma.user.findUnique({
-      where: { email: adminUser.email }
+      where: { email: adminUser.email },
     });
 
     if (!existingAdmin) {
@@ -181,8 +192,8 @@ async function main() {
       village: 'Karambo',
       settlementArea: SettlementArea.Urban,
       accessToElectricity: ElectricityAccess.Yes,
-      latitude: 1.23456790,
-      longitude: 1.23456790,
+      latitude: 1.2345679,
+      longitude: 1.2345679,
       modeOfTransport: 'Bus',
       occupation: 'Nurse',
       income: '50000-100000',
@@ -221,7 +232,7 @@ async function main() {
       nextOfKinRelation: 'Spouse',
       nextOfKinPhoneNumber: '+250788123461',
       hivStatus: HIVStatus.Unknown,
-    }
+    },
   ];
 
   // Get the first facility for patients
@@ -233,7 +244,7 @@ async function main() {
 
   // Get the admin user for createdBy
   const admin = await prisma.user.findFirst({
-    where: { role: UserRole.Admin }
+    where: { role: UserRole.Admin },
   });
   if (!admin) {
     console.log('No admin user found for patients');
@@ -248,25 +259,30 @@ async function main() {
             { ubuntuHealthId: patient.ubuntuHealthId },
             { idNumber: patient.idNumber },
             { passportNumber: patient.passportNumber },
-            { refugeeNumber: patient.refugeeNumber }
-          ]
-        }
+            { refugeeNumber: patient.refugeeNumber },
+          ],
+        },
       });
 
       if (existingPatient) {
-        console.log(`Skipping patient with ID ${patient.ubuntuHealthId} as it already exists`);
+        console.log(
+          `Skipping patient with ID ${patient.ubuntuHealthId} as it already exists`,
+        );
         continue;
       }
 
       const created = await prisma.patient.create({
         data: {
           ...patient,
-          createdBy: admin.id
+          createdBy: admin.id,
         },
       });
       console.log(`Created patient with id: ${created.id}`);
     } catch (error) {
-      console.error(`Error processing patient ${patient.ubuntuHealthId}:`, error);
+      console.error(
+        `Error processing patient ${patient.ubuntuHealthId}:`,
+        error,
+      );
     }
   }
 
@@ -279,7 +295,8 @@ async function main() {
     },
     {
       code: 'J11.1',
-      label: 'Influenza due to unidentified influenza virus with other respiratory manifestations',
+      label:
+        'Influenza due to unidentified influenza virus with other respiratory manifestations',
     },
     {
       code: 'J45.909',
@@ -303,7 +320,8 @@ async function main() {
     },
     {
       code: 'A15.3',
-      label: 'Respiratory tuberculosis, confirmed bacteriologically and histologically',
+      label:
+        'Respiratory tuberculosis, confirmed bacteriologically and histologically',
     },
     {
       code: 'J06.9',
@@ -312,17 +330,19 @@ async function main() {
     {
       code: 'K29.70',
       label: 'Gastritis, unspecified, without bleeding',
-    }
+    },
   ];
 
   for (const diagnosis of diagnoses) {
     try {
       const existingDiagnosis = await prisma.diagnosis.findUnique({
-        where: { code: diagnosis.code }
+        where: { code: diagnosis.code },
       });
 
       if (existingDiagnosis) {
-        console.log(`Skipping diagnosis with code ${diagnosis.code} as it already exists`);
+        console.log(
+          `Skipping diagnosis with code ${diagnosis.code} as it already exists`,
+        );
         continue;
       }
 
@@ -349,7 +369,7 @@ async function main() {
   for (const medicine of medicines) {
     try {
       const existingMedicine = await prisma.medicine.findFirst({
-        where: { name: medicine.name }
+        where: { name: medicine.name },
       });
 
       if (existingMedicine) {
@@ -375,17 +395,20 @@ async function main() {
     { name: 'African Wild Yam (Dioscorea villosa)' },
     { name: 'African Wild Mint (Mentha longifolia)' },
     { name: 'African Wild Garlic (Tulbaghia violacea)' },
-    { name: 'African Wild Sage (Salvia africana)' }
+    { name: 'African Wild Sage (Salvia africana)' },
   ];
 
   for (const traditionalMedicine of traditionalMedicines) {
     try {
-      const existingTraditionalMedicine = await prisma.traditionalMedicine.findFirst({
-        where: { name: traditionalMedicine.name }
-      });
+      const existingTraditionalMedicine =
+        await prisma.traditionalMedicine.findFirst({
+          where: { name: traditionalMedicine.name },
+        });
 
       if (existingTraditionalMedicine) {
-        console.log(`Skipping traditional medicine ${traditionalMedicine.name} as it already exists`);
+        console.log(
+          `Skipping traditional medicine ${traditionalMedicine.name} as it already exists`,
+        );
         continue;
       }
 
@@ -394,7 +417,10 @@ async function main() {
       });
       console.log(`Created traditional medicine with id: ${created.id}`);
     } catch (error) {
-      console.error(`Error processing traditional medicine ${traditionalMedicine.name}:`, error);
+      console.error(
+        `Error processing traditional medicine ${traditionalMedicine.name}:`,
+        error,
+      );
     }
   }
 
@@ -416,7 +442,7 @@ async function main() {
   for (const symptom of symptoms) {
     try {
       const existingSymptom = await prisma.symptom.findFirst({
-        where: { name: symptom.name }
+        where: { name: symptom.name },
       });
 
       if (existingSymptom) {
@@ -429,10 +455,10 @@ async function main() {
       });
       console.log(`Created symptom with id: ${created.id}`);
     } catch (error) {
-      console.error(`Error processing symptom ${symptom.name}:`, error);  
+      console.error(`Error processing symptom ${symptom.name}:`, error);
     }
   }
-  
+
   // Seed terminal symptoms
   console.log('Seeding terminal symptoms...');
   const terminalSymptoms = [
@@ -445,29 +471,34 @@ async function main() {
     { name: 'Severe diarrhea' },
     { name: 'Severe constipation' },
     { name: 'Severe abdominal pain' },
-    { name: 'Severe back pain' }
+    { name: 'Severe back pain' },
   ];
-  
+
   for (const terminalSymptom of terminalSymptoms) {
     try {
       const existingTerminalSymptom = await prisma.terminalSymptom.findFirst({
-        where: { name: terminalSymptom.name }
+        where: { name: terminalSymptom.name },
       });
       if (existingTerminalSymptom) {
-        console.log(`Skipping terminal symptom ${terminalSymptom.name} as it already exists`);
+        console.log(
+          `Skipping terminal symptom ${terminalSymptom.name} as it already exists`,
+        );
         continue;
       }
 
       const created = await prisma.terminalSymptom.create({
         data: terminalSymptom,
       });
-      
+
       console.log(`Created terminal symptom with id: ${created.id}`);
     } catch (error) {
-      console.error(`Error processing terminal symptom ${terminalSymptom.name}:`, error);
+      console.error(
+        `Error processing terminal symptom ${terminalSymptom.name}:`,
+        error,
+      );
     }
   }
-  
+
   // Seed diagnosis stages
   console.log('Seeding diagnosis stages...');
   const diagnosisStages = [
@@ -477,25 +508,30 @@ async function main() {
     { name: 'Stage IV' },
     { name: 'Stage V' },
   ];
-  
+
   for (const diagnosisStage of diagnosisStages) {
     try {
       const existingDiagnosisStage = await prisma.diagnosisStage.findFirst({
-        where: { name: diagnosisStage.name }
+        where: { name: diagnosisStage.name },
       });
-      
+
       if (existingDiagnosisStage) {
-        console.log(`Skipping diagnosis stage ${diagnosisStage.name} as it already exists`);
+        console.log(
+          `Skipping diagnosis stage ${diagnosisStage.name} as it already exists`,
+        );
         continue;
       }
 
       const created = await prisma.diagnosisStage.create({
         data: diagnosisStage,
       });
-      
+
       console.log(`Created diagnosis stage with id: ${created.id}`);
     } catch (error) {
-      console.error(`Error processing diagnosis stage ${diagnosisStage.name}:`, error);
+      console.error(
+        `Error processing diagnosis stage ${diagnosisStage.name}:`,
+        error,
+      );
     }
   }
 
@@ -505,78 +541,77 @@ async function main() {
     {
       code: 'ONCE_DAILY',
       name: 'Once Daily',
-      description: 'Take once per day'
+      description: 'Take once per day',
     },
     {
       code: 'TWICE_DAILY',
       name: 'Twice Daily',
-      description: 'Take twice per day'
+      description: 'Take twice per day',
     },
     {
       code: 'THRICE_DAILY',
       name: 'Three Times Daily',
-      description: 'Take three times per day'
+      description: 'Take three times per day',
     },
     {
       code: 'FOUR_TIMES_DAILY',
       name: 'Four Times Daily',
-      description: 'Take four times per day'
+      description: 'Take four times per day',
     },
     {
       code: 'EVERY_4_HOURS',
       name: 'Every 4 Hours',
-      description: 'Take every 4 hours'
+      description: 'Take every 4 hours',
     },
     {
       code: 'EVERY_6_HOURS',
       name: 'Every 6 Hours',
-      description: 'Take every 6 hours'
+      description: 'Take every 6 hours',
     },
     {
       code: 'EVERY_8_HOURS',
       name: 'Every 8 Hours',
-      description: 'Take every 8 hours'
+      description: 'Take every 8 hours',
     },
     {
       code: 'EVERY_12_HOURS',
       name: 'Every 12 Hours',
-      description: 'Take every 12 hours'
+      description: 'Take every 12 hours',
     },
     {
       code: 'WEEKLY',
       name: 'Weekly',
-      description: 'Take once per week'
+      description: 'Take once per week',
     },
     {
       code: 'BIWEEKLY',
       name: 'Bi-weekly',
-      description: 'Take every two weeks'
+      description: 'Take every two weeks',
     },
     {
       code: 'MONTHLY',
       name: 'Monthly',
-      description: 'Take once per month'
+      description: 'Take once per month',
     },
     {
       code: 'AS_NEEDED',
       name: 'As Needed',
-      description: 'Take when symptoms occur'
-    }
+      description: 'Take when symptoms occur',
+    },
   ];
 
   for (const frequency of frequencies) {
     try {
       const existingFrequency = await prisma.frequencies.findFirst({
         where: {
-          OR: [
-            { code: frequency.code },
-            { name: frequency.name }
-          ]
-        }
+          OR: [{ code: frequency.code }, { name: frequency.name }],
+        },
       });
 
       if (existingFrequency) {
-        console.log(`Skipping frequency with code ${frequency.code} as it already exists`);
+        console.log(
+          `Skipping frequency with code ${frequency.code} as it already exists`,
+        );
         continue;
       }
 
@@ -601,17 +636,19 @@ async function main() {
     { name: 'Friend' },
     { name: 'Other Healthcare Provider' },
     { name: 'NGO Representative' },
-    { name: 'Government Official' }
+    { name: 'Government Official' },
   ];
 
   for (const provider of supportProviders) {
     try {
       const existingProvider = await prisma.supportProvider.findUnique({
-        where: { name: provider.name }
+        where: { name: provider.name },
       });
 
       if (existingProvider) {
-        console.log(`Skipping support provider ${provider.name} as it already exists`);
+        console.log(
+          `Skipping support provider ${provider.name} as it already exists`,
+        );
         continue;
       }
 
@@ -620,7 +657,10 @@ async function main() {
       });
       console.log(`Created support provider with id: ${created.id}`);
     } catch (error) {
-      console.error(`Error processing support provider ${provider.name}:`, error);
+      console.error(
+        `Error processing support provider ${provider.name}:`,
+        error,
+      );
     }
   }
 
@@ -641,17 +681,19 @@ async function main() {
     { name: 'Peer Support' },
     { name: 'Life Skills Training' },
     { name: 'Rehabilitation Counseling' },
-    { name: 'Trauma-Informed Care' }
+    { name: 'Trauma-Informed Care' },
   ];
 
   for (const type of psychosocialSupportTypes) {
     try {
       const existingType = await prisma.psychosocialSupportType.findUnique({
-        where: { name: type.name }
+        where: { name: type.name },
       });
 
       if (existingType) {
-        console.log(`Skipping psychosocial support type ${type.name} as it already exists`);
+        console.log(
+          `Skipping psychosocial support type ${type.name} as it already exists`,
+        );
         continue;
       }
 
@@ -660,7 +702,50 @@ async function main() {
       });
       console.log(`Created psychosocial support type with id: ${created.id}`);
     } catch (error) {
-      console.error(`Error processing psychosocial support type ${type.name}:`, error);
+      console.error(
+        `Error processing psychosocial support type ${type.name}:`,
+        error,
+      );
+    }
+  }
+
+  // Seed transportation modes
+  const transportationModes = [
+    'Ambulance',
+    'Private Vehicle',
+    'Public Transport',
+    'Motorcycle',
+    'Bicycle',
+    'Walking',
+    'Wheelchair',
+    'Medical Transport Service',
+    'Taxi',
+    'Community Transport',
+    'Air Ambulance',
+    'Boat/Water Transport',
+    'Animal Transport (e.g., donkey/horse)',
+    'Mobile Clinic',
+    'Emergency Response Vehicle',
+  ];
+
+  console.log('Seeding transportation modes...');
+
+  for (const mode of transportationModes) {
+    try {
+      const existingMode = await prisma.transportationMode.findFirst({
+        where: { name: mode },
+      });
+
+      if (!existingMode) {
+        await prisma.transportationMode.create({
+          data: { name: mode },
+        });
+        console.log(`Created transportation mode: ${mode}`);
+      } else {
+        console.log(`Transportation mode already exists: ${mode}`);
+      }
+    } catch (error) {
+      console.error(`Error creating transportation mode ${mode}:`, error);
     }
   }
 
@@ -674,4 +759,4 @@ main()
   })
   .finally(async () => {
     await prisma.$disconnect();
-  }); 
+  });

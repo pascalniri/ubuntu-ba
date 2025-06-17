@@ -11,6 +11,7 @@ import { PainSeverityService } from 'src/pain-severity/pain-severity.service';
 import { FrequenciesService } from 'src/frequencies/frequencies.service';
 import { SupportProvidersService } from 'src/support-providers/support-providers.service';
 import { PsychosocialSupportTypesService } from 'src/psychosocial-support-types/psychosocial-support-types.service';
+import { TransportationModesService } from 'src/transportation-modes/transportation-modes.service';
 
 @Module({
   controllers: [LookupsController],
@@ -26,6 +27,7 @@ import { PsychosocialSupportTypesService } from 'src/psychosocial-support-types/
     FrequenciesService,
     SupportProvidersService,
     PsychosocialSupportTypesService,
+    TransportationModesService,
   ],
 })
 export class LookupsModule {}

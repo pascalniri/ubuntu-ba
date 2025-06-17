@@ -16,6 +16,7 @@ import { PainSeverityModule } from './pain-severity/pain-severity.module';
 import { FrequenciesModule } from './frequencies/frequencies.module';
 import { SupportProvidersModule } from './support-providers/support-providers.module';
 import { PsychosocialSupportTypesModule } from './psychosocial-support-types/psychosocial-support-types.module';
+import { TransportationModesModule } from './transportation-modes/transportation-modes.module';
 
 @Module({
   imports: [
@@ -38,6 +39,7 @@ import { PsychosocialSupportTypesModule } from './psychosocial-support-types/psy
     FrequenciesModule,
     SupportProvidersModule,
     PsychosocialSupportTypesModule,
+    TransportationModesModule,
   ],
   controllers: [HealthController],
   providers: [],
