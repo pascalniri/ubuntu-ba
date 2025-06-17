@@ -8,6 +8,17 @@ import { faker } from '@faker-js/faker';
 import { NotFoundException } from '@nestjs/common';
 import { MedicinesService } from '../medicines/medicines.service';
 import { DiagnosesService } from '../diagnoses/diagnoses.service';
+import { TraditionalMedicinesService } from '../traditional-medicines/traditional-medicines.service';
+import { SymptomsService } from '../symptoms/symptoms.service';
+import { TerminalSymptomsService } from '../terminal-symptoms/terminal-symptoms.service';
+import { DiagnosisStagesService } from '../diagnosis-stages/diagnosis-stages.service';
+import { PainSeverityService } from '../pain-severity/pain-severity.service';
+import { FrequenciesService } from '../frequencies/frequencies.service';
+import { SupportProvidersService } from '../support-providers/support-providers.service';
+import { PsychosocialSupportTypesService } from '../psychosocial-support-types/psychosocial-support-types.service';
+import { TransportationModesService } from '../transportation-modes/transportation-modes.service';
+import { OccupationsService } from '../occupations/occupations.service';
+import { InterventionsService } from '../interventions/interventions.service';
 
 describe('LookupsController', () => {
   let controller: LookupsController;
@@ -15,12 +26,38 @@ describe('LookupsController', () => {
   let prismaService: PrismaService;
   let medicinesService: MedicinesService;
   let diagnosesService: DiagnosesService;
+  let traditionalMedicinesService: TraditionalMedicinesService;
+  let symptomsService: SymptomsService;
+  let terminalSymptomsService: TerminalSymptomsService;
+  let diagnosisStagesService: DiagnosisStagesService;
+  let painSeverityService: PainSeverityService;
+  let frequenciesService: FrequenciesService;
+  let supportProvidersService: SupportProvidersService;
+  let psychosocialSupportTypesService: PsychosocialSupportTypesService;
+  let transportationModesService: TransportationModesService;
+  let occupationsService: OccupationsService;
+  let interventionsService: InterventionsService;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
         imports: [PrismaModule],
         controllers: [LookupsController],
-        providers: [LookupsService, MedicinesService, DiagnosesService],
+        providers: [
+          LookupsService,
+          MedicinesService,
+          DiagnosesService,
+          TraditionalMedicinesService,
+          SymptomsService,
+          TerminalSymptomsService,
+          DiagnosisStagesService,
+          PainSeverityService,
+          FrequenciesService,
+          SupportProvidersService,
+          PsychosocialSupportTypesService,
+          TransportationModesService,
+          OccupationsService,
+          InterventionsService,
+        ],
     }).compile();
 
     controller = module.get<LookupsController>(LookupsController);
@@ -28,6 +65,16 @@ describe('LookupsController', () => {
     prismaService = module.get<PrismaService>(PrismaService);
     medicinesService = module.get<MedicinesService>(MedicinesService);
     diagnosesService = module.get<DiagnosesService>(DiagnosesService);
+    traditionalMedicinesService = module.get<TraditionalMedicinesService>(TraditionalMedicinesService);
+    symptomsService = module.get<SymptomsService>(SymptomsService);
+    terminalSymptomsService = module.get<TerminalSymptomsService>(TerminalSymptomsService);
+    diagnosisStagesService = module.get<DiagnosisStagesService>(DiagnosisStagesService);
+    painSeverityService = module.get<PainSeverityService>(PainSeverityService);
+    frequenciesService = module.get<FrequenciesService>(FrequenciesService);
+    supportProvidersService = module.get<SupportProvidersService>(SupportProvidersService);
+    psychosocialSupportTypesService = module.get<PsychosocialSupportTypesService>(PsychosocialSupportTypesService);
+    transportationModesService = module.get<TransportationModesService>(TransportationModesService);
+    occupationsService = module.get<OccupationsService>(OccupationsService);
   });
 
   it('should be defined', () => {
@@ -266,6 +313,83 @@ describe('LookupsController', () => {
       const result = await controller.getDiagnoses();
       expect(Array.isArray(result)).toBe(true);
       expect(result).toHaveLength(0);
+    });
+  });
+  
+  describe('getTraditionalMedicines', () => {
+    it('should return an array of traditional medicines', async () => {
+      const result = await controller.getTraditionalMedicines();
+      expect(Array.isArray(result)).toBe(true);
+    });
+  });
+  
+  describe('getSymptoms', () => {
+    it('should return an array of symptoms', async () => {
+      const result = await controller.getSymptoms();
+      expect(Array.isArray(result)).toBe(true);
+    });
+  });
+  
+  describe('getTerminalSymptoms', () => {
+    it('should return an array of terminal symptoms', async () => {
+      const result = await controller.getTerminalSymptoms();
+      expect(Array.isArray(result)).toBe(true);
+    });
+  });
+  
+  describe('getDiagnosisStages', () => {
+    it('should return an array of diagnosis stages', async () => {
+      const result = await controller.getDiagnosisStages();
+      expect(Array.isArray(result)).toBe(true);
+    });
+  });
+  
+  describe('getPainSeverity', () => {
+    it('should return an array of pain severity levels', async () => {
+      const result = await controller.getPainSeverity();
+      expect(Array.isArray(result)).toBe(true);
+    });
+  });
+  
+  describe('getFrequencies', () => {
+    it('should return an array of frequencies', async () => {
+      const result = await controller.getFrequencies();
+      expect(Array.isArray(result)).toBe(true);
+    });
+  });
+  
+  describe('getSupportProviders', () => {
+    it('should return an array of support providers', async () => {
+      const result = await controller.getSupportProviders();
+      expect(Array.isArray(result)).toBe(true);
+    });
+  });
+  
+  describe('getPsychosocialSupportTypes', () => {
+    it('should return an array of psychosocial support types', async () => {
+      const result = await controller.getPsychosocialSupportTypes();
+      expect(Array.isArray(result)).toBe(true);
+    });
+  });
+  
+  describe('getTransportationModes', () => {
+    it('should return an array of transportation modes', async () => {
+      const result = await controller.getTransportationModes();
+      expect(Array.isArray(result)).toBe(true);
+    });
+  });
+  
+  describe('getOccupations', () => {
+    it('should return an array of occupations', async () => {
+      const result = await controller.getOccupations();
+      expect(Array.isArray(result)).toBe(true);
+    });
+  });
+  
+  describe('getInterventions', () => {
+    it('should return an array of interventions', async () => {
+      const result = await controller.getInterventions();
+      expect(Array.isArray(result)).toBe(true);
     });
   });
 }); 
