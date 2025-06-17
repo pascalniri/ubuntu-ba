@@ -7,6 +7,7 @@ import { TraditionalMedicinesService } from 'src/traditional-medicines/tradition
 import { SymptomsService } from 'src/symptoms/symptoms.service';
 import { TerminalSymptomsService } from 'src/terminal-symptoms/terminal-symptoms.service';
 import { DiagnosisStagesService } from 'src/diagnosis-stages/diagnosis-stages.service';
+import { PainSeverityService } from 'src/pain-severity/pain-severity.service';
 
 @Module({
   controllers: [LookupsController],
@@ -18,6 +19,7 @@ import { DiagnosisStagesService } from 'src/diagnosis-stages/diagnosis-stages.se
     SymptomsService,
     TerminalSymptomsService,
     DiagnosisStagesService,
+    PainSeverityService,
   ],
 })
 export class LookupsModule {}

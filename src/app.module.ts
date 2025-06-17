@@ -12,6 +12,7 @@ import { TraditionalMedicinesModule } from './traditional-medicines/traditional-
 import { SymptomsModule } from './symptoms/symptoms.module';
 import { TerminalSymptomsModule } from './terminal-symptoms/terminal-symptoms.module';
 import { DiagnosisStagesModule } from './diagnosis-stages/diagnosis-stages.module';
+import { PainSeverityModule } from './pain-severity/pain-severity.module';
 
 @Module({
   imports: [
@@ -30,6 +31,7 @@ import { DiagnosisStagesModule } from './diagnosis-stages/diagnosis-stages.modul
     SymptomsModule,
     TerminalSymptomsModule,
     DiagnosisStagesModule,
+    PainSeverityModule,
   ],
   controllers: [HealthController],
   providers: [],

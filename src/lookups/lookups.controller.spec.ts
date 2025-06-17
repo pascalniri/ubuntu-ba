@@ -12,6 +12,7 @@ import { TraditionalMedicinesService } from '../traditional-medicines/traditiona
 import { SymptomsService } from '../symptoms/symptoms.service';
 import { TerminalSymptomsService } from '../terminal-symptoms/terminal-symptoms.service';
 import { DiagnosisStagesService } from '../diagnosis-stages/diagnosis-stages.service';
+import { PainSeverityService } from '../pain-severity/pain-severity.service';
 
 describe('LookupsController', () => {
   let controller: LookupsController;
@@ -23,6 +24,7 @@ describe('LookupsController', () => {
   let symptomsService: SymptomsService;
   let terminalSymptomsService: TerminalSymptomsService;
   let diagnosisStagesService: DiagnosisStagesService;
+  let painSeverityService: PainSeverityService;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -36,6 +38,7 @@ describe('LookupsController', () => {
           SymptomsService,
           TerminalSymptomsService,
           DiagnosisStagesService,
+          PainSeverityService,
         ],
     }).compile();
 
@@ -48,6 +51,7 @@ describe('LookupsController', () => {
     symptomsService = module.get<SymptomsService>(SymptomsService);
     terminalSymptomsService = module.get<TerminalSymptomsService>(TerminalSymptomsService);
     diagnosisStagesService = module.get<DiagnosisStagesService>(DiagnosisStagesService);
+    painSeverityService = module.get<PainSeverityService>(PainSeverityService);
   });
 
   it('should be defined', () => {
@@ -313,6 +317,13 @@ describe('LookupsController', () => {
   describe('getDiagnosisStages', () => {
     it('should return an array of diagnosis stages', async () => {
       const result = await controller.getDiagnosisStages();
+      expect(Array.isArray(result)).toBe(true);
+    });
+  });
+  
+  describe('getPainSeverity', () => {
+    it('should return an array of pain severity levels', async () => {
+      const result = await controller.getPainSeverity();
       expect(Array.isArray(result)).toBe(true);
     });
   });

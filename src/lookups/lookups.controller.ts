@@ -15,6 +15,7 @@ import { TraditionalMedicinesService } from '../traditional-medicines/traditiona
 import { SymptomsService } from '../symptoms/symptoms.service';
 import { TerminalSymptomsService } from '../terminal-symptoms/terminal-symptoms.service';
 import { DiagnosisStagesService } from '../diagnosis-stages/diagnosis-stages.service';
+import { PainSeverityService } from '../pain-severity/pain-severity.service';
 
 @ApiTags('Lookups')
 @Controller('v1/lookups')
@@ -27,6 +28,7 @@ export class LookupsController {
     private readonly symptomsService: SymptomsService,
     private readonly terminalSymptomsService: TerminalSymptomsService,
     private readonly diagnosisStagesService: DiagnosisStagesService,
+    private readonly painSeverityService: PainSeverityService,
   ) {}
 
   @Get('countries')
@@ -219,5 +221,15 @@ export class LookupsController {
   })
   getDiagnosisStages() {  
     return this.diagnosisStagesService.findAll();
+  }
+
+  @Get('pain-severity')
+  @ApiOperation({ summary: 'Get list of all pain severity levels' })
+  @ApiResponse({
+    status: 200,
+    description: 'Returns a list of pain severity levels with their details',
+  })
+  getPainSeverity() {  
+    return this.painSeverityService.findAll();
   }
 }

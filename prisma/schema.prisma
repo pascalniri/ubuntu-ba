@@ -229,6 +229,18 @@ model DiagnosisStage {
   updated_at DateTime @default(now()) @updatedAt
 }
 
+model PainSeverity {
+  id          String   @id @default(uuid())
+  code        String   @unique
+  name        String   @unique
+  min_value   Int
+  max_value   Int
+  description String
+  deleted_at  DateTime?
+  created_at  DateTime @default(now())
+  updated_at  DateTime @default(now()) @updatedAt
+}
+
 model PatientEnrollment {
   id                  String         @id @default(uuid())
   enrollmentType      EnrollmentType
