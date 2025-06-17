@@ -349,7 +349,7 @@ export class PatientsService {
     });
 
     if (!patient) {
-      throw new NotFoundException(`Patient with ID ${id} not found`);
+      throw new NotFoundException('Patient not found');
     }
 
     if (patient.palliative_care) {
