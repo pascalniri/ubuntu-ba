@@ -4,6 +4,29 @@ import { ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 
+function parseCorsOrigins(corsOriginsString: string): string[] | boolean {
+  if (!corsOriginsString) {
+    console.warn('No CORS_ORIGINS specified, allowing all origins');
+    return true; // Allow all origins if none specified
+  }
+
+  const origins = corsOriginsString
+    .split(',')
+    .map(origin => origin.trim())
+    .filter(origin => {
+      // Basic URL validation
+      try {
+        new URL(origin);
+        return true;
+      } catch {
+        console.warn(`Invalid CORS origin ignored: ${origin}`);
+        return false;
+      }
+    });
+
+  return origins.length > 0 ? origins : true;
+}
+
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   const configService = app.get(ConfigService);
@@ -11,9 +34,15 @@ async function bootstrap() {
   // Enable validation
   app.useGlobalPipes(new ValidationPipe());
 
+  // Parse and validate CORS origins
+  const corsOriginsString = configService.get<string>('CORS_ORIGINS', '');
+  const corsOrigins = parseCorsOrigins(corsOriginsString);
+
   // Enable CORS
   app.enableCors({
-    origin: configService.get<string>('CORS_ORIGIN'),
+    origin: corsOrigins,
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
     credentials: true,
   });
 
@@ -34,5 +63,11 @@ async function bootstrap() {
   await app.listen(port);
   console.log(`Application is running on: http://localhost:${port}`);
   console.log(`Swagger documentation is available at: http://localhost:${port}/docs`);
+  
+  if (Array.isArray(corsOrigins)) {
+    console.log(`CORS enabled for origins: ${corsOrigins.join(', ')}`);
+  } else {
+    console.log('CORS enabled for all origins');
+  }
 }
 bootstrap();

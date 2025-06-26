@@ -24,7 +24,11 @@ import { InterventionsModule } from './interventions/interventions.module';
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      envFilePath: '.env',
+      envFilePath: [
+        '.env.local', // Highest priority (for local overrides)
+        `.env.${process.env.NODE_ENV}`, // Environment-specific file
+        '.env', // Fallback
+      ],
     }),
     PrismaModule,
     AuthModule,

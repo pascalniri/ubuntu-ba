@@ -1,48 +1,45 @@
-# Build stage
-FROM node:20-alpine AS builder
+# backend/Dockerfile
+FROM node:20-alpine AS base
 
+# Create app directory
 WORKDIR /app
 
-# Copy package files and prisma schema first
+# Copy package files
 COPY package*.json ./
-COPY prisma ./prisma/
+
+# Development stage
+FROM base AS development
+COPY . .
+RUN ls -la
+RUN ls -la prisma/ || echo "prisma directory not found"
+RUN npm install
+EXPOSE 3000
+CMD ["npm", "run", "start:dev"]
 
 # Install dependencies
+FROM base AS deps
+RUN npm ci --only=production
+
+# Build stage
+FROM base AS builder
 RUN npm ci
-
-# Copy rest of the source code
 COPY . .
-
-# Generate Prisma Client
-RUN npx prisma generate
-
-# Build the application
 RUN npm run build
 
 # Production stage
-FROM node:20-alpine
-
+FROM node:20-alpine AS runner
 WORKDIR /app
 
-# Set environment variables
-ENV NODE_ENV=development
-ENV DATABASE_URL=${DATABASE_URL}
-
-# Copy package files and prisma schema
+# Copy dependencies
+COPY --from=deps /app/node_modules ./node_modules
+COPY --from=builder /app/dist ./dist
 COPY package*.json ./
-COPY prisma ./prisma/
 
-# Install all dependencies (including dev dependencies)
-RUN npm ci
+# Create non-root user
+RUN addgroup -g 1001 -S nodejs
+RUN adduser -S nestjs -u 1001
+USER nestjs
 
-# Generate Prisma Client
-RUN npx prisma generate
+EXPOSE 3001
 
-# Copy source code
-COPY . .
-
-# Expose the port the app runs on
-EXPOSE 3000
-
-# Command to run the application in development mode
-CMD ["npm", "run", "start:dev"] 
+CMD ["node", "dist/main"]
