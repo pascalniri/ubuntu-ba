@@ -1,45 +1,35 @@
-# backend/Dockerfile
+# ---------- Base ----------
 FROM node:20-alpine AS base
-
-# Create app directory
 WORKDIR /app
-
-# Copy package files
 COPY package*.json ./
+COPY prisma ./prisma
 
-# Development stage
-FROM base AS development
-COPY . .
-RUN ls -la
-RUN ls -la prisma/ || echo "prisma directory not found"
-RUN npm install
-EXPOSE 3000
-CMD ["npm", "run", "start:dev"]
-
-# Install dependencies
+# ---------- Dependencies for Runtime ----------
 FROM base AS deps
 RUN npm ci --only=production
 
-# Build stage
+# ---------- Build Stage ----------
 FROM base AS builder
-RUN npm ci
 COPY . .
+RUN npm install              # <-- install devDependencies including Nest CLI
 RUN npm run build
 
-# Production stage
+# ---------- Production Runtime ----------
 FROM node:20-alpine AS runner
 WORKDIR /app
 
-# Copy dependencies
+# Copy only what's needed for production
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=builder /app/dist ./dist
 COPY package*.json ./
+COPY prisma ./prisma
 
-# Create non-root user
-RUN addgroup -g 1001 -S nodejs
-RUN adduser -S nestjs -u 1001
+# Generate Prisma client
+RUN npx prisma generate
+
+# Use non-root user for safety
+RUN addgroup -g 1001 -S nodejs && adduser -S nestjs -u 1001
 USER nestjs
 
-EXPOSE 3001
-
+EXPOSE 3000
 CMD ["node", "dist/main"]
