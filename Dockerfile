@@ -1,35 +1,47 @@
-# ---------- Base ----------
-FROM node:20-alpine AS base
+# backend/Dockerfile
+FROM node:18-alpine AS base
+
+# Install dependencies needed for native modules and PostgreSQL client
+RUN apk add --no-cache postgresql-client curl
+
 WORKDIR /app
+
+# Copy package files
 COPY package*.json ./
-COPY prisma ./prisma
 
-# ---------- Dependencies for Runtime ----------
-FROM base AS deps
-RUN npm ci --only=production
+# Development stage
+FROM base AS development
 
-# ---------- Build Stage ----------
-FROM base AS builder
+# Install all dependencies (including dev dependencies)
+RUN npm ci
+
+# Copy source code
 COPY . .
-RUN npm install              # <-- install devDependencies including Nest CLI
+
+# Copy and make entrypoint script executable
+COPY scripts/dev-entrypoint.sh /usr/local/bin/
+RUN chmod +x /usr/local/bin/dev-entrypoint.sh
+
+# Expose port and debug port
+EXPOSE 3000 9229
+
+# Use the entrypoint script
+ENTRYPOINT ["/usr/local/bin/dev-entrypoint.sh"]
+
+# Production stage
+FROM base AS production
+
+# Install only production dependencies
+RUN npm ci --only=production && npm cache clean --force
+
+# Copy source code
+COPY . .
+
+# Build the application
 RUN npm run build
 
-# ---------- Production Runtime ----------
-FROM node:20-alpine AS runner
-WORKDIR /app
-
-# Copy only what's needed for production
-COPY --from=deps /app/node_modules ./node_modules
-COPY --from=builder /app/dist ./dist
-COPY package*.json ./
-COPY prisma ./prisma
-
-# Generate Prisma client
-RUN npx prisma generate
-
-# Use non-root user for safety
-RUN addgroup -g 1001 -S nodejs && adduser -S nestjs -u 1001
-USER nestjs
-
+# Expose port
 EXPOSE 3000
-CMD ["node", "dist/main"]
+
+# Start the application
+CMD ["npm", "run", "start:prod"]
