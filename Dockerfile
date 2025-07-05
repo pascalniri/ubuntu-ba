@@ -1,47 +1,57 @@
-# backend/Dockerfile
-FROM node:18-alpine AS base
+# ---------- Base ----------
+FROM node:20-alpine AS base
+WORKDIR /app
+COPY package*.json ./
+COPY prisma ./prisma
 
-# Install dependencies needed for native modules and PostgreSQL client
-RUN apk add --no-cache postgresql-client curl
+# ---------- Dependencies for Runtime ----------
+FROM base AS deps
+RUN npm ci --only=production
 
+# ---------- Development Stage ----------
+FROM base AS development
 WORKDIR /app
 
-# Copy package files
-COPY package*.json ./
-
-# Development stage
-FROM base AS development
-
-# Install all dependencies (including dev dependencies)
+# Install all dependencies including devDependencies
 RUN npm ci
 
 # Copy source code
 COPY . .
 
-# Copy and make entrypoint script executable
-COPY scripts/dev-entrypoint.sh /usr/local/bin/
-RUN chmod +x /usr/local/bin/dev-entrypoint.sh
+# Generate Prisma client
+RUN npx prisma generate
 
 # Expose port and debug port
 EXPOSE 3000 9229
 
-# Use the entrypoint script
-ENTRYPOINT ["/usr/local/bin/dev-entrypoint.sh"]
+# Set environment
+ENV NODE_ENV=development
 
-# Production stage
-FROM base AS production
+# Start development server with debugging
+CMD ["npm", "run", "start:dev"]
 
-# Install only production dependencies
-RUN npm ci --only=production && npm cache clean --force
-
-# Copy source code
+# ---------- Build Stage ----------
+FROM base AS builder
 COPY . .
-
-# Build the application
+RUN npm install              # <-- install devDependencies including Nest CLI
 RUN npm run build
 
-# Expose port
-EXPOSE 3000
+# ---------- Production Runtime ----------
+FROM node:20-alpine AS runner
+WORKDIR /app
 
-# Start the application
-CMD ["npm", "run", "start:prod"]
+# Copy only what's needed for production
+COPY --from=deps /app/node_modules ./node_modules
+COPY --from=builder /app/dist ./dist
+COPY package*.json ./
+COPY prisma ./prisma
+
+# Generate Prisma client
+RUN npx prisma generate
+
+# Use non-root user for safety
+RUN addgroup -g 1001 -S nodejs && adduser -S nestjs -u 1001
+USER nestjs
+
+EXPOSE 3000
+CMD ["node", "dist/main"]
