@@ -18,8 +18,8 @@
     "test:cov": "jest --coverage --coverageReporters='text' --coverageReporters='text-summary' --coverageReporters='html' --coverageReporters='lcov'",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
     "test:e2e": "jest --config ./test/jest-e2e.json",
-    "prisma:seed-default": "ts-node prisma/seed-default.ts",
-    "prisma:seed-sample-dev-data": "ts-node prisma/seed-dev.ts"
+    "prisma:seed-default": "node dist/prisma/seed-default.js",
+    "prisma:seed-sample-dev-data": "node dist/prisma/seed-dev.js"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",
