@@ -16,7 +16,7 @@ echo "✅ Database is ready!"
 
 # Run migrations
 echo "🔄 Running database migrations..."
-if npx prisma migrate dev; then
+if npm run migration:run; then
   echo "✅ Migrations completed successfully!"
 else
   echo "❌ Migration failed!"
@@ -25,7 +25,7 @@ fi
 
 # Run seeds (only if they exist and this is the first time)
 echo "🌱 Running database seeds..."
-if npm run prisma:seed; then
+if npm run seed; then
   echo "✅ Seeds completed successfully!"
 else
   echo "⚠️  Seeds failed or not available (this might be normal)"

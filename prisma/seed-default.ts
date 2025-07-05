@@ -888,60 +888,6 @@ async function main() {
     }
   }
 
-  const painSeverities = [
-    {
-      code: "PS-3",
-      name: "Severe Pain",
-      min_value: 7,
-      max_value: 10,
-      description: "Pain is intense, persistent, and significantly interferes with physical activities, mood, and quality of life. May be disabling."
-    },
-    {
-      code: "PS-2",
-      name: "Moderate Pain", 
-      min_value: 4,
-      max_value: 6,
-      description: "Pain interferes with some daily activities and may disturb sleep. Requires regular pain medication."
-    },
-    {
-      code: "PS-1", 
-      name: "Mild Pain",
-      min_value: 1,
-      max_value: 3,
-      description: "Pain is present but does not interfere with daily activities or sleep. Often described as aching or nagging."
-    },
-    {
-      code: "PS-0",
-      name: "No Pain",
-      min_value: 0,
-      max_value: 0,
-      description: "The patient reports no pain or discomfort."
-    }
-  ];
-
-  console.log('Seeding pain severities...');
-  for (const painSeverity of painSeverities) {
-    try {
-      const existingPainSeverity = await prisma.painSeverity.findFirst({
-        where: { 
-          code: painSeverity.code,
-          deleted_at: null 
-        },
-      });
-
-      if (!existingPainSeverity) {
-        await prisma.painSeverity.create({
-          data: painSeverity,
-        });
-        console.log(`Created pain severity: ${painSeverity.name}`);
-      } else {
-        console.log(`Pain severity already exists: ${painSeverity.name}`);
-      }
-    } catch (error) {
-      console.error(`Error creating pain severity ${painSeverity.name}:`, error);
-    }
-  }
-
   const interventions = [
     // Physical Interventions
     {
