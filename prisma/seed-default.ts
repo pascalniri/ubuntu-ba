@@ -14,68 +14,82 @@ import * as bcrypt from 'bcrypt';
 const prisma = new PrismaClient();
 
 async function main() {
+
   const facilities = [
-    {
-      name: 'Kigali Central Hospital',
-      code: 'KCH001',
-      type: 'Referral Hospital',
-      province: 'Kigali',
-    },
-    {
-      name: 'Butaro District Hospital',
-      code: 'BDH002',
-      type: 'District Hospital',
-      province: 'Northern',
-    },
-    {
-      name: 'Kibagabaga Hospital',
-      code: 'KBH003',
-      type: 'District Hospital',
-      province: 'Kigali',
-    },
-    {
-      name: 'Ruhengeri Referral Hospital',
-      code: 'RRH004',
-      type: 'Referral Hospital',
-      province: 'Northern',
-    },
-    {
-      name: 'Kibuye District Hospital',
-      code: 'KDH005',
-      type: 'District Hospital',
-      province: 'Western',
-    },
-    {
-      name: 'Gisenyi District Hospital',
-      code: 'GDH006',
-      type: 'District Hospital',
-      province: 'Western',
-    },
-    {
-      name: 'Nyamata District Hospital',
-      code: 'NDH007',
-      type: 'District Hospital',
-      province: 'Eastern',
-    },
-    {
-      name: 'Rwamagana Provincial Hospital',
-      code: 'RPH008',
-      type: 'Provincial Hospital',
-      province: 'Eastern',
-    },
-    {
-      name: 'Huye District Hospital',
-      code: 'HDH009',
-      type: 'District Hospital',
-      province: 'Southern',
-    },
-    {
-      name: 'Muhima Health Center',
-      code: 'MHC010',
-      type: 'Health Center',
-      province: 'Kigali',
-    },
-  ];
+  // REFERRAL AND TEACHING HOSPITAL
+  { name: 'CHUK', code: 'CHUK001', type: 'REFERRAL AND TEACHING HOSPITAL', province: 'Kigali' },
+  { name: 'CENTRE HOSPITALIER UNIVERSITAIRE- CHUB', code: 'CHUB002', type: 'REFERRAL AND TEACHING HOSPITAL', province: 'Southern' },
+  { name: 'HNP CARAES BUTARE', code: 'HNP003', type: 'REFERRAL AND TEACHING HOSPITAL', province: 'Southern' },
+  { name: 'HUYE ISANGE REHABILITATION CENTER', code: 'HIRC004', type: 'REFERRAL AND TEACHING HOSPITAL', province: 'Southern' },
+  { name: 'INKURU NZIZA ORTHOPEDIC SPECIALIZED HOSPITAL LTD', code: 'INOH005', type: 'REFERRAL AND TEACHING HOSPITAL', province: 'Kigali' },
+  { name: 'KABGAYI EU', code: 'KEU006', type: 'REFERRAL AND TEACHING HOSPITAL', province: 'Southern' },
+  { name: 'KIBUYE RH', code: 'KRH007', type: 'REFERRAL AND TEACHING HOSPITAL', province: 'Western' },
+  { name: 'Kigali MENTAL HEALTH REFERRAL CENTRE', code: 'KMH008', type: 'REFERRAL AND TEACHING HOSPITAL', province: 'Kigali' },
+  { name: 'NGOMA RH', code: 'NGM009', type: 'REFERRAL AND TEACHING HOSPITAL', province: 'Eastern' },
+  { name: 'RUHENGERI RH', code: 'RRH010', type: 'REFERRAL AND TEACHING HOSPITAL', province: 'Northern' },
+  { name: 'RWANDA MILITARY HOSPITAL', code: 'RMH011', type: 'REFERRAL AND TEACHING HOSPITAL', province: 'Kigali' },
+
+  // PROVINCIAL HOSPITALS
+  { name: 'BUSHENGE PROVINCIAL HOSPITAL', code: 'BPH012', type: 'PROVINCIAL HOSPITAL', province: 'Western' },
+  { name: 'KINIHIRA PROVINCIAL HOSPITAL', code: 'KPH013', type: 'PROVINCIAL HOSPITAL', province: 'Northern' },
+  { name: 'RUHANGO PROVINCIAL HOSPITAL', code: 'RPH014', type: 'PROVINCIAL HOSPITAL', province: 'Southern' },
+  { name: 'RWAMAGANA PROV HOSPITAL', code: 'RWPH015', type: 'PROVINCIAL HOSPITAL', province: 'Eastern' },
+
+  // DISTRICT HOSPITALS
+  { name: "ADEPR NYAMATA HOSPITAL", code: "ANH016", type: "DISTRICT HOSPITAL", province: "Eastern" },
+  { name: "BUTARO DH", code: "BDH017", type: "DISTRICT HOSPITAL", province: "Northern" },
+  { name: "BYUMBA DISTRICT HOSPITAL", code: "BYDH018", type: "DISTRICT HOSPITAL", province: "Northern" },
+  { name: "GAHINI DISTRICT HOSPITAL", code: "GHDH019", type: "DISTRICT HOSPITAL", province: "Eastern" },
+  { name: "GAKOMA DISTRICT HOSPITAL", code: "GAKDH", type: "DISTRICT HOSPITAL", province: "Southern" },
+  { name: "GATONDE DISTRICT HOSPITAL", code: "GTDH020", type: "DISTRICT HOSPITAL", province: "Northern" },
+  { name: "GATUNDA DISTRICT HOSPITAL", code: "GTNDH", type: "DISTRICT HOSPITAL", province: "Northern" },
+  { name: "GIHUNDWE DISTRICT HOSPITAL", code: "GIHDH", type: "DISTRICT HOSPITAL", province: "Western" },
+  { name: "GISENYI DISTRICT HOSPITAL", code: "GSYDH", type: "DISTRICT HOSPITAL", province: "Western" },
+  { name: "GITWE DISTRICT HOSPITAL", code: "GTWDH", type: "DISTRICT HOSPITAL", "province": "Southern" },
+  { name: "KABAYA DISTRICT HOSPITAL", code: "KBYDH", type: "DISTRICT HOSPITAL", province: "Western" },
+  { name: "KABGAYI DH", code: "KBGDH", type: "DISTRICT HOSPITAL", province: "Southern" },
+  { name: "KABUTARE DISTRICT HOSPITAL", code: "KBUTH", type: "DISTRICT HOSPITAL", province: "Southern" },
+  { name: "KACYIRU HOSPITAL", code: "KCH024", type: "DISTRICT HOSPITAL", province: "Kigali" },
+  { name: "KADUHA DH", code: "KDHDH", type: "DISTRICT HOSPITAL", province: "Southern" },
+  { name: "KIBAGABAGA DISTRICT HOSPITAL", code: "KBH021", type: "DISTRICT HOSPITAL", province: "Kigali" },
+  { name: "KIBIRIZI DISTRICT HOSPITAL(GISAGARA)", code: "KBDHG", type: "DISTRICT HOSPITAL", province: "Southern" },
+  { name: "KIBOGORA District Hospital", code: "KBGDH", type: "DISTRICT HOSPITAL", province: "Western" },
+  { name: "KIGEME DH", code: "KIGDH", type: "DISTRICT HOSPITAL", province: "Southern" },
+  { name: "KIREHE District Hospital", code: "KIRDH", type: "DISTRICT HOSPITAL", province: "Eastern" },
+  { name: "KIRINDA DH", code: "KRDH", type: "DISTRICT HOSPITAL", province: "Western" },
+  { name: "KIZIGURO District Hospital", code: "KZGDH", type: "DISTRICT HOSPITAL", province: "Eastern" },
+  { name: "MASAKA DISTRICT HOSPITAL", code: "MSKDH", type: "DISTRICT HOSPITAL", province: "Kigali" },
+  { name: "MIBIRIZI DISTRICT HOSPITAL", code: "MBDH", type: "DISTRICT HOSPITAL", province: "Western" },
+  { name: "MUGONERO DH", code: "MUGDH", type: "DISTRICT HOSPITAL", province: "Western" },
+  { name: "MUHIMA HOSPITAL", code: "MHH022", type: "DISTRICT HOSPITAL", province: "Kigali" },
+  { name: "MUHORORO DISTRICT HOSPITAL", code: "MHDRH", type: "DISTRICT HOSPITAL", province: "Western" },
+  { name: "MUNINI DH", code: "MNDH", type: "DISTRICT HOSPITAL", province: "Southern" },
+  { name: "MURUNDA DISTRICT HOSPITAL", code: "MRNDH", type: "DISTRICT HOSPITAL", province: "Western" },
+  { name: "NEMBA DH", code: "NBDH", type: "DISTRICT HOSPITAL", province: "Northern" },
+  { name: "NGARAMA DISTRICT HOSPITAL", code: "NGRDH", type: "DISTRICT HOSPITAL", province: "Eastern" },
+  { name: "NYAGATARE DISTRICT HOSPITAL", code: "NYGDH", type: "DISTRICT HOSPITAL", province: "Eastern" },
+  { name: "NYANZA DISTRICT HOSPITAL", code: "NZDH023", type: "DISTRICT HOSPITAL", province: "Southern" },
+  { name: "NYARUGENGE DISTRICT HOSPITAL", code: "NYRDH", type: "DISTRICT HOSPITAL", province: "Kigali" },
+  { name: "REMERA RUKOMA DH", code: "RMRDH", type: "DISTRICT HOSPITAL", province: "Southern" },
+  { name: "RULI DH", code: "RLIDH", type: "DISTRICT HOSPITAL", province: "Northern" },
+  { name: "RUTONGO DISTRICT HOSPITAL", code: "RTGDH", type: "DISTRICT HOSPITAL", province: "Northern" },
+  { name: "RWINKWAVU DISTRICT HOSPITAL", code: "RWKDH", type: "DISTRICT HOSPITAL", province: "Eastern" },
+  { name: "SHYIRA DISTRICT HOSPITAL", code: "SHYDH", type: "DISTRICT HOSPITAL", province: "Western" },
+
+  // HEALTH CENTERS (Sample Selection)
+  { name: 'MUHIMA HEALTH CENTER', code: 'MHC025', type: 'HEALTH CENTER', province: 'Kigali' },
+  { name: 'BIRYOGO HC', code: 'BYHC026', type: 'HEALTH CENTER', province: 'Kigali' },
+  { name: 'BUGARAMA HC', code: 'BGHC027', type: 'HEALTH CENTER', province: 'Western' },
+  { name: 'BUSHOKA HC', code: 'BSHC028', type: 'HEALTH CENTER', province: 'Northern' },
+  { name: 'BYUMBA HEALTH CENTER', code: 'BYHC029', type: 'HEALTH CENTER', province: 'Northern' },
+
+  // HEALTH POSTS (Sample Selection)
+  { name: 'AKAGARAMA HEALTH POST', code: 'AKHP030', type: 'HEALTH POST', province: 'Eastern' },
+  { name: 'BATIMA HEALTH POST', code: 'BTHP031', type: 'HEALTH POST', province: 'Eastern' },
+  { name: 'GIKUNDAMVURA HEALTH POST', code: 'GKHP032', type: 'HEALTH POST', province: 'Western' },
+  { name: 'KABUGA HEALTH POST', code: 'KBHP033', type: 'HEALTH POST', province: 'Kigali' },
+  { name: 'NYAGATOMA HEALTH POST', code: 'NGHP034', type: 'HEALTH POST', province: 'Eastern' },
+];
 
   console.log('Start seeding facilities...');
 
@@ -147,46 +161,96 @@ async function main() {
   console.log('Seeding diagnoses...');
   const diagnoses = [
     {
-      code: 'A09',
-      label: 'Infectious gastroenteritis and colitis, unspecified',
+      code: 'A96,98,99',
+      label: 'Hemorrhagic fevers',
     },
     {
-      code: 'J11.1',
-      label:
-        'Influenza due to unidentified influenza virus with other respiratory manifestations',
+      code: 'A15-19',
+      label: 'TB/the 13% of deaths (190,000) from M/XDR TB (100% of those)',
     },
     {
-      code: 'J45.909',
-      label: 'Unspecified asthma, uncomplicated',
+      code: 'A15-19',
+      label: 'TB/the 80,000 with M/XDR TB on treatment who have not died (100% of those)',
     },
     {
-      code: 'E11.9',
-      label: 'Type 2 diabetes mellitus without complications',
+      code: 'A15-19',
+      label: 'TB/the 87% (1.3 million) who died from TB that was NOT MDR (90% of those)',
     },
     {
-      code: 'I10',
-      label: 'Essential (primary) hypertension',
+      code: 'B20-24',
+      label: 'HIV disease / 100%',
     },
     {
-      code: 'B20',
-      label: 'Human immunodeficiency virus [HIV] disease',
+      code: 'C00-97',
+      label: 'Malignant neoplasms (except C91-95)',
     },
     {
-      code: 'O80',
-      label: 'Normal delivery',
+      code: 'C00-97',
+      label: 'Malignant neoplasms (except C91-95) Survivors',
     },
     {
-      code: 'A15.3',
-      label:
-        'Respiratory tuberculosis, confirmed bacteriologically and histologically',
+      code: 'C91-95',
+      label: 'Leukemia',
     },
     {
-      code: 'J06.9',
-      label: 'Upper respiratory infection, unspecified',
+      code: 'F00-04',
+      label: 'Dementia',
     },
     {
-      code: 'K29.70',
-      label: 'Gastritis, unspecified, without bleeding',
+      code: 'G00-09',
+      label: 'Inflammatory dz of CNS',
+    },
+    {
+      code: 'G20-26; G30-32; G35-37; G40-41; G80-83',
+      label: 'Extrapyramidal & mvt disorders; other degen dz of CNS; Demyelinating dz of CNS; Epilepsy; Cerebral palsy & other paralytic syndromes',
+    },
+    {
+      code: 'I60-69',
+      label: 'Cerebrovascular diseases',
+    },
+    {
+      code: 'I05-09; I25; I42 & I50',
+      label: 'Chronic rheumatic heart diseases; Cardiomyopathy & Heart failure',
+    },
+    {
+      code: 'I25',
+      label: 'Chronic ischemic heart disease',
+    },
+    {
+      code: 'J40-47; J60-70; J80-84; J95-99',
+      label: 'Chronic lower respiratory dz; lung dz due to external agents; interstitial lung dz; other dz of resp system',
+    },
+    {
+      code: 'K70-77',
+      label: 'Diseases of liver',
+    },
+    {
+      code: 'N17-19',
+      label: 'Renal failure',
+    },
+    {
+      code: 'P07; P10-15',
+      label: 'Low birth weight & prematurity; Birth trauma',
+    },
+    {
+      code: 'Q00-99',
+      label: 'Congenital malformations',
+    },
+    {
+      code: 'S00-99; T00-98; V01-Y98',
+      label: 'Injury, poisoning, external causes',
+    },
+    {
+      code: 'I70',
+      label: 'Atherosclerosis',
+    },
+    {
+      code: 'M00-97',
+      label: 'Musculoskeletal disorders',
+    },
+    {
+      code: 'E40-46',
+      label: 'Malnutrition',
     },
   ];
 
@@ -215,12 +279,28 @@ async function main() {
   // Seed medicines
   console.log('Seeding medicines...');
   const medicines = [
-    { name: 'Amitriptyline' },
-    { name: 'Oral Bisacodyl (Senna)' },
-    { name: 'Oral Dexamethasone' },
-    { name: 'Oral and Injectable Diphenhydramine' },
-    { name: 'Paracetamol' },
-    { name: 'Oral and Injectable Ibuprofen' },
+    { name: 'Amitriptyline, oral' },
+    { name: 'Bisacodyl (Senna), oral' },
+    { name: 'Dexamethasone, oral and injectable' },
+    { name: 'Diazepam, oral and injectable' },
+    { name: 'Diphenhydramine (chlorpheniramine or dimenhydrinate) oral & injectable' },
+    { name: 'Fluconazole, oral' },
+    { name: 'Fluoxetine (sertraline and citalopram), oral' },
+    { name: 'Furosemide, oral and injectable' },
+    { name: 'Hyoscine butylbromide, oral and injectable' },
+    { name: 'Haloperidol, oral and injectable' },
+    { name: 'Ibuprofen (naproxen, diclofenac, or meloxicam), oral' },
+    { name: 'Lactulose (sorbitol or polyethylene glycol), oral' },
+    { name: 'Loperamide, oral' },
+    { name: 'Metaclopramide, oral and injectable' },
+    { name: 'Metronidazole, oral - to be crushed for topical use' },
+    { name: 'Morphine, oral immediate release and injectable' },
+    { name: 'Naloxone, injectable' },
+    { name: 'Omeprazole oral' },
+    { name: 'Ondansetron, oral and injectable' },
+    { name: 'Oxygen' },
+    { name: 'Paracetamol, oral' },
+    { name: 'Petroleum jelly' },
   ];
 
   for (const medicine of medicines) {
@@ -284,16 +364,18 @@ async function main() {
   // Seed symptoms
   console.log('Seeding symptoms...');
   const symptoms = [
-    { name: 'Fever' },
-    { name: 'Headache' },
+    { name: 'Abdominal Pain' },
+    { name: 'Anxiety' },
+    { name: 'Back Pain' },
+    { name: 'Breathlessness (Dyspnea)' },
+    { name: 'Constipation' },
     { name: 'Cough' },
     { name: 'Fatigue' },
+    { name: 'Fever' },
+    { name: 'Headache' },
+    { name: 'Loss of Appetite' },
     { name: 'Nausea' },
-    { name: 'Vomiting' },
-    { name: 'Diarrhea' },
-    { name: 'Constipation' },
-    { name: 'Abdominal pain' },
-    { name: 'Back pain' },
+    { name: 'Restlessness / Delirium' },
   ];
 
   for (const symptom of symptoms) {
