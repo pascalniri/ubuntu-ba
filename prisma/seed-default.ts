@@ -786,7 +786,6 @@ async function main() {
       console.error(`Error creating pain severity option ${painOption.code}:`, error);
     }
     }
-  }
 
   // const interventions = [
   //   // Physical Interventions
