@@ -657,7 +657,7 @@ async function main() {
     'Bicycle',
     'Walking',
     'Wheelchair',
-    'Medical Transport Service',
+    'Active Treatment Transport Service',
     'Taxi',
     'Community Transport',
     'Air Ambulance',
@@ -733,142 +733,340 @@ async function main() {
     }
   }
 
+  // Seed pain severity scale
+  console.log('Seeding pain severity levels...');
+  const painSeverityOptions = [
+    {
+      code: 'PS-4',
+      name: 'Severe Pain',
+      min_value: 7,
+      max_value: 10,
+      description: 'Severe pain that significantly interferes with daily activities'
+    },
+    {
+      code: 'PS-3',
+      name: 'Moderate Pain',
+      min_value: 4,
+      max_value: 6,
+      description: 'Moderate pain that may interfere with some activities'
+    },
+    {
+      code: 'PS-2',
+      name: 'Mild Pain',
+      min_value: 1,
+      max_value: 3,
+      description: 'Mild pain that does not interfere with daily activities'
+    },
+    {
+      code: 'PS-1',
+      name: 'No Pain',
+      min_value: 0,
+      max_value: 0,
+      description: 'No pain experienced'
+    },
+  ];
+
+  for (const painOption of painSeverityOptions) {
+    try {
+      const existingPainOption = await prisma.painSeverity.findFirst({
+        where: {
+          code: painOption.code,
+        },
+      });
+
+      if (!existingPainOption) {
+        await prisma.painSeverity.create({
+          data: painOption,
+        });
+        console.log(`Created pain severity option: ${painOption.code} - ${painOption.name}`);
+      } else {
+        console.log(`Pain severity option already exists: ${painOption.code}`);
+      }
+    } catch (error) {
+      console.error(`Error creating pain severity option ${painOption.code}:`, error);
+    }
+    }
+  }
+
+  // const interventions = [
+  //   // Physical Interventions
+  //   {
+  //     name: 'Pain Management',
+  //     category: 'Physical',
+  //     description:
+  //       'Management of pain through medication and non-pharmacological methods',
+  //   },
+  //   {
+  //     name: 'Symptom Control',
+  //     category: 'Physical',
+  //     description:
+  //       'Control of symptoms like nausea, vomiting, breathlessness, and fatigue',
+  //   },
+  //   {
+  //     name: 'Wound Care',
+  //     category: 'Physical',
+  //     description: 'Specialized care for pressure ulcers and other wounds',
+  //   },
+  //   {
+  //     name: 'Mobility Support',
+  //     category: 'Physical',
+  //     description: 'Assistance with movement and physical comfort',
+  //   },
+  //   {
+  //     name: 'Nutrition Support',
+  //     category: 'Physical',
+  //     description: 'Dietary management and nutritional support',
+  //   },
+
+  //   // Psychological Interventions
+  //   {
+  //     name: 'Counseling',
+  //     category: 'Psychological',
+  //     description: 'Individual and family counseling sessions',
+  //   },
+  //   {
+  //     name: 'Grief Support',
+  //     category: 'Psychological',
+  //     description: 'Support for anticipatory grief and bereavement',
+  //   },
+  //   {
+  //     name: 'Anxiety Management',
+  //     category: 'Psychological',
+  //     description: 'Techniques and support for managing anxiety',
+  //   },
+  //   {
+  //     name: 'Depression Care',
+  //     category: 'Psychological',
+  //     description: 'Support and treatment for depression',
+  //   },
+  //   {
+  //     name: 'Coping Strategies',
+  //     category: 'Psychological',
+  //     description: 'Development of personal coping mechanisms',
+  //   },
+
+  //   // Social Interventions
+  //   {
+  //     name: 'Family Support',
+  //     category: 'Social',
+  //     description: 'Support for family members and caregivers',
+  //   },
+  //   {
+  //     name: 'Social Work Services',
+  //     category: 'Social',
+  //     description: 'Assistance with social and practical needs',
+  //   },
+  //   {
+  //     name: 'Community Integration',
+  //     category: 'Social',
+  //     description: 'Maintaining social connections and community involvement',
+  //   },
+  //   {
+  //     name: 'Financial Counseling',
+  //     category: 'Social',
+  //     description: 'Guidance on financial matters and resources',
+  //   },
+  //   {
+  //     name: 'Legal Support',
+  //     category: 'Social',
+  //     description: 'Assistance with legal matters and advance care planning',
+  //   },
+
+  //   // Spiritual Interventions
+  //   {
+  //     name: 'Spiritual Counseling',
+  //     category: 'Spiritual',
+  //     description: 'Support for spiritual and existential concerns',
+  //   },
+  //   {
+  //     name: 'Religious Support',
+  //     category: 'Spiritual',
+  //     description: 'Support for religious practices and beliefs',
+  //   },
+  //   {
+  //     name: 'Meaning-Making',
+  //     category: 'Spiritual',
+  //     description: 'Support in finding meaning and purpose',
+  //   },
+  //   {
+  //     name: 'Life Review',
+  //     category: 'Spiritual',
+  //     description: 'Assistance with life review and legacy work',
+  //   },
+  //   {
+  //     name: 'Ritual Support',
+  //     category: 'Spiritual',
+  //     description: 'Support for cultural and religious rituals',
+  //   },
+
+  //   // Practical Interventions
+  //   {
+  //     name: 'Equipment Provision',
+  //     category: 'Practical',
+  //     description: 'Provision of necessary medical equipment and supplies',
+  //   },
+  //   {
+  //     name: 'Home Modifications',
+  //     category: 'Practical',
+  //     description: 'Adaptations to living environment for comfort and safety',
+  //   },
+  //   {
+  //     name: 'Transportation Support',
+  //     category: 'Practical',
+  //     description: 'Assistance with transportation to appointments',
+  //   },
+  //   {
+  //     name: 'Respite Care',
+  //     category: 'Practical',
+  //     description: 'Temporary relief for caregivers',
+  //   },
+  //   {
+  //     name: '24/7 Support',
+  //     category: 'Practical',
+  //     description: 'Round-the-clock availability of support services',
+  //   },
+  // ];
+
+  // Seed interventions
+  console.log('Seeding interventions...');
   const interventions = [
-    // Physical Interventions
+    // Active Treatments
     {
-      name: 'Pain Management',
-      category: 'Physical',
-      description:
-        'Management of pain through medication and non-pharmacological methods',
+      name: 'Chemotherapy',
+      category: 'Active Treatment',
+      description: 'Cancer treatment using chemical substances to destroy cancer cells',
     },
     {
-      name: 'Symptom Control',
-      category: 'Physical',
-      description:
-        'Control of symptoms like nausea, vomiting, breathlessness, and fatigue',
+      name: 'Radiotherapy',
+      category: 'Active Treatment',
+      description: 'Cancer treatment using high-energy radiation to destroy cancer cells',
     },
     {
-      name: 'Wound Care',
-      category: 'Physical',
-      description: 'Specialized care for pressure ulcers and other wounds',
+      name: 'Dialysis',
+      category: 'Active Treatment',
+      description: 'Treatment for kidney failure to remove waste and excess fluid from blood',
     },
     {
-      name: 'Mobility Support',
-      category: 'Physical',
-      description: 'Assistance with movement and physical comfort',
+      name: 'Antiretroviral Therapy (ART)',
+      category: 'Active Treatment',
+      description: 'HIV treatment using combination of antiretroviral drugs',
     },
     {
-      name: 'Nutrition Support',
-      category: 'Physical',
-      description: 'Dietary management and nutritional support',
-    },
-
-    // Psychological Interventions
-    {
-      name: 'Counseling',
-      category: 'Psychological',
-      description: 'Individual and family counseling sessions',
+      name: 'Surgery / Stents',
+      category: 'Active Treatment',
+      description: 'Surgical procedures and stent placement for various conditions',
     },
     {
-      name: 'Grief Support',
-      category: 'Psychological',
-      description: 'Support for anticipatory grief and bereavement',
+      name: 'Anti-Tuberculosis Treatment',
+      category: 'Active Treatment',
+      description: 'Treatment for tuberculosis using combination of antibiotics',
     },
     {
-      name: 'Anxiety Management',
-      category: 'Psychological',
-      description: 'Techniques and support for managing anxiety',
+      name: 'Hormonal Therapy',
+      category: 'Active Treatment',
+      description: 'Treatment using hormones for various medical conditions',
     },
     {
-      name: 'Depression Care',
-      category: 'Psychological',
-      description: 'Support and treatment for depression',
+      name: 'Blood Transfusions',
+      category: 'Active Treatment',
+      description: 'Transfusion of blood or blood components',
     },
     {
-      name: 'Coping Strategies',
-      category: 'Psychological',
-      description: 'Development of personal coping mechanisms',
+      name: 'Diuretics & Cardiac Support',
+      category: 'Active Treatment',
+      description: 'Medications for heart conditions and fluid management',
+    },
+    {
+      name: 'Oxygen Therapy',
+      category: 'Active Treatment',
+      description: 'Supplemental oxygen treatment for respiratory conditions',
     },
 
-    // Social Interventions
+    // Non-pharmacological Interventions
     {
-      name: 'Family Support',
-      category: 'Social',
-      description: 'Support for family members and caregivers',
+      name: 'Positioning and repositioning',
+      category: 'Non-Pharmacological',
+      description: 'Proper positioning techniques to improve comfort and prevent complications',
     },
     {
-      name: 'Social Work Services',
-      category: 'Social',
-      description: 'Assistance with social and practical needs',
+      name: 'Massage therapy',
+      category: 'Non-Pharmacological',
+      description: 'Therapeutic massage to reduce pain and promote relaxation',
     },
     {
-      name: 'Community Integration',
-      category: 'Social',
-      description: 'Maintaining social connections and community involvement',
+      name: 'Heat application',
+      category: 'Non-Pharmacological',
+      description: 'Application of heat therapy for pain relief and muscle relaxation',
     },
     {
-      name: 'Financial Counseling',
-      category: 'Social',
-      description: 'Guidance on financial matters and resources',
+      name: 'Cold application',
+      category: 'Non-Pharmacological',
+      description: 'Application of cold therapy to reduce inflammation and pain',
     },
     {
-      name: 'Legal Support',
-      category: 'Social',
-      description: 'Assistance with legal matters and advance care planning',
-    },
-
-    // Spiritual Interventions
-    {
-      name: 'Spiritual Counseling',
-      category: 'Spiritual',
-      description: 'Support for spiritual and existential concerns',
+      name: 'Breathing techniques',
+      category: 'Non-Pharmacological',
+      description: 'Guided breathing exercises to improve respiratory function and reduce anxiety',
     },
     {
-      name: 'Religious Support',
-      category: 'Spiritual',
-      description: 'Support for religious practices and beliefs',
+      name: 'Oxygen therapy',
+      category: 'Non-Pharmacological',
+      description: 'Non-invasive oxygen support for respiratory comfort',
     },
     {
-      name: 'Meaning-Making',
-      category: 'Spiritual',
-      description: 'Support in finding meaning and purpose',
+      name: 'Hydration support',
+      category: 'Non-Pharmacological',
+      description: 'Assistance with maintaining adequate fluid intake',
     },
     {
-      name: 'Life Review',
-      category: 'Spiritual',
-      description: 'Assistance with life review and legacy work',
+      name: 'Nutrition support',
+      category: 'Non-Pharmacological',
+      description: 'Dietary assistance and nutritional guidance',
     },
     {
-      name: 'Ritual Support',
-      category: 'Spiritual',
-      description: 'Support for cultural and religious rituals',
-    },
-
-    // Practical Interventions
-    {
-      name: 'Equipment Provision',
-      category: 'Practical',
-      description: 'Provision of necessary medical equipment and supplies',
+      name: 'Physiotherapy',
+      category: 'Non-Pharmacological',
+      description: 'Physical therapy to maintain function and mobility',
     },
     {
-      name: 'Home Modifications',
-      category: 'Practical',
-      description: 'Adaptations to living environment for comfort and safety',
+      name: 'Gentle exercise',
+      category: 'Non-Pharmacological',
+      description: 'Low-impact exercises to maintain strength and mobility',
     },
     {
-      name: 'Transportation Support',
-      category: 'Practical',
-      description: 'Assistance with transportation to appointments',
+      name: 'Passive range-of-motion exercises',
+      category: 'Non-Pharmacological',
+      description: 'Assisted exercises to maintain joint flexibility',
     },
     {
-      name: 'Respite Care',
-      category: 'Practical',
-      description: 'Temporary relief for caregivers',
+      name: 'Skin care',
+      category: 'Non-Pharmacological',
+      description: 'Comprehensive skin care to prevent breakdown and promote comfort',
     },
     {
-      name: '24/7 Support',
-      category: 'Practical',
-      description: 'Round-the-clock availability of support services',
+      name: 'Mouth care',
+      category: 'Non-Pharmacological',
+      description: 'Oral hygiene and mouth care for comfort and health',
+    },
+    {
+      name: 'Pressure ulcer prevention',
+      category: 'Non-Pharmacological',
+      description: 'Strategies to prevent pressure sores and skin breakdown',
+    },
+    {
+      name: 'Use of pressure-relieving devices',
+      category: 'Non-Pharmacological',
+      description: 'Specialized equipment to reduce pressure on vulnerable areas',
+    },
+    {
+      name: 'Energy conservation techniques',
+      category: 'Non-Pharmacological',
+      description: 'Strategies to help patients conserve energy for important activities',
+    },
+    {
+      name: 'Use of assistive devices',
+      category: 'Non-Pharmacological',
+      description: 'Equipment and tools to assist with daily activities and mobility',
     },
   ];
 
