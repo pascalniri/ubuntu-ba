@@ -47,7 +47,7 @@ async function main() {
   { name: "GISENYI DISTRICT HOSPITAL", code: "GSYDH", type: "DISTRICT HOSPITAL", province: "Western" },
   { name: "GITWE DISTRICT HOSPITAL", code: "GTWDH", type: "DISTRICT HOSPITAL", "province": "Southern" },
   { name: "KABAYA DISTRICT HOSPITAL", code: "KBYDH", type: "DISTRICT HOSPITAL", province: "Western" },
-  { name: "KABGAYI DH", code: "KBGDH", type: "DISTRICT HOSPITAL", province: "Southern" },
+  { name: "KABGAYI DH", code: "KBYDH", type: "DISTRICT HOSPITAL", province: "Southern" },
   { name: "KABUTARE DISTRICT HOSPITAL", code: "KBUTH", type: "DISTRICT HOSPITAL", province: "Southern" },
   { name: "KACYIRU HOSPITAL", code: "KCH024", type: "DISTRICT HOSPITAL", province: "Kigali" },
   { name: "KADUHA DH", code: "KDHDH", type: "DISTRICT HOSPITAL", province: "Southern" },
