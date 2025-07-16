@@ -22,7 +22,7 @@ COPY . .
 RUN npx prisma generate
 
 # Expose port and debug port
-EXPOSE 3000 9229
+EXPOSE 5000 9229
 
 # Set environment
 ENV NODE_ENV=development
@@ -53,5 +53,5 @@ RUN npx prisma generate
 RUN addgroup -g 1001 -S nodejs && adduser -S nestjs -u 1001
 USER nestjs
 
-EXPOSE 3000
+EXPOSE 5000
 CMD ["node", "dist/src/main.js"]
