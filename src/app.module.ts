@@ -19,6 +19,7 @@ import { PsychosocialSupportTypesModule } from './psychosocial-support-types/psy
 import { TransportationModesModule } from './transportation-modes/transportation-modes.module';
 import { OccupationsModule } from './occupations/occupations.module';
 import { InterventionsModule } from './interventions/interventions.module';
+import { PatientPaperModule } from './patient-paper/patient-paper.module';
 
 @Module({
   imports: [
@@ -48,6 +49,7 @@ import { InterventionsModule } from './interventions/interventions.module';
     TransportationModesModule,
     OccupationsModule,
     InterventionsModule,
+    PatientPaperModule,
   ],
   controllers: [HealthController],
   providers: [],

@@ -111,21 +111,24 @@ enum PlaceOfDeath {
 }
 
 model Facility {
-  id        String   @id @default(uuid())
-  name      String
-  code      String   @unique
-  type      String
-  province  String
-  deleted_at DateTime?
-  created_at DateTime @default(now())
-  updated_at DateTime @default(now()) @updatedAt
-  users     User[]
+  id          String              @id @default(uuid())
+  name        String
+  code        String              @unique
+  type        String
+  province    String
+  deleted_at  DateTime?
+  created_at  DateTime            @default(now())
+  updated_at  DateTime            @default(now()) @updatedAt
+  users       User[]
   enrollments PatientEnrollment[]
+
+  // ✅ Back relation: One Facility → Many Patients referred from it
+  referredPatients Patient[] @relation("FacilityToReferredPatients")
 }
 
 model User {
-  id             String    @id @default(uuid())
-  email          String    @unique
+  id             String          @id @default(uuid())
+  email          String          @unique
   first_name     String
   last_name      String
   password       String
@@ -133,72 +136,89 @@ model User {
   gender         Gender
   facility_id    String
   role           UserRole
-  is_active      Boolean   @default(true)
-  is_superuser   Boolean   @default(false)
+  is_active      Boolean         @default(true)
+  is_superuser   Boolean         @default(false)
   deleted_at     DateTime?
-  created_at     DateTime  @default(now())
-  updated_at     DateTime  @default(now()) @updatedAt
-  facility       Facility  @relation(fields: [facility_id], references: [id])
+  created_at     DateTime        @default(now())
+  updated_at     DateTime        @default(now()) @updatedAt
+  facility       Facility        @relation(fields: [facility_id], references: [id])
   passwordResets PasswordReset[]
   patients       Patient[]
   patientVisits  PatientVisit[]
 }
 
 model PasswordReset {
-  id        String   @id @default(uuid())
-  token     String   @unique
-  userId    String
-  user      User     @relation(fields: [userId], references: [id])
+  id         String   @id @default(uuid())
+  token      String   @unique
+  userId     String
+  user       User     @relation(fields: [userId], references: [id])
   expires_at DateTime
   created_at DateTime @default(now())
   updated_at DateTime @default(now()) @updatedAt
 }
 
 model Patient {
-  id                   String         @id @default(uuid())
-  idType               IdType?
-  idNumber             String?        @unique(map: "patient_id_number_unique")
-  passportNumber       String?        @unique(map: "patient_passport_number_unique")
-  applicationNumber    String?        @unique(map: "patient_application_number_unique")
-  refugeeNumber        String?        @unique(map: "patient_refugee_number_unique")
-  refugeeCamp          String?
-  ubuntuHealthId       String?        @unique
-  firstname            String
-  lastname             String
-  dateOfBirth          DateTime
-  gender               Gender
-  maritalStatus        MaritalStatus?
-  primaryPhoneNumber   String?
-  secondaryPhoneNumber String?
-  emailAddress         String?
-  nationality          String?
-  province             String?
-  district             String?
-  sector               String?
-  cell                 String?
-  village              String?
-  livingAddress        String?
-  settlementArea       SettlementArea?
-  accessToElectricity  ElectricityAccess?
-  latitude             Float?
-  longitude            Float?
-  modeOfTransport      String?
-  occupation           String?
-  occupationOther      String?
-  income               String?
-  familySize           Int?
-  nextOfKinNames       String?
-  nextOfKinRelation    String?
-  nextOfKinPhoneNumber String?
-  hivStatus            HIVStatus?
-  createdBy            String
-  createdByUser        User           @relation(fields: [createdBy], references: [id])
-  deleted_at           DateTime?
-  created_at           DateTime       @default(now())
-  updated_at           DateTime       @default(now()) @updatedAt
-  visits               PatientVisit[]
-  enrollment           PatientEnrollment?
-  palliative_care      PatientPalliativeCare?
+  id                     String             @id @default(uuid())
+  registrationSource     Int                @default(0)
+  idType                 IdType?
+  idNumber               String?            @unique(map: "patient_id_number_unique")
+  passportNumber         String?            @unique(map: "patient_passport_number_unique")
+  applicationNumber      String?            @unique(map: "patient_application_number_unique")
+  refugeeNumber          String?            @unique(map: "patient_refugee_number_unique")
+  refugeeCamp            String?
+  ubuntuHealthId         String?            @unique
+  firstname              String
+  lastname               String
+  dateOfBirth            DateTime?
+  yearOfBirth            Int?
+  age                    Int?
+  gender                 Gender
+  maritalStatus          MaritalStatus?
+  primaryPhoneNumber     String?
+  secondaryPhoneNumber   String?
+  emailAddress           String?
+  nationality            String?
+  province               String?
+  district               String?
+  sector                 String?
+  cell                   String?
+  village                String?
+  livingAddress          String?
+  settlementArea         SettlementArea?
+  accessToElectricity    ElectricityAccess?
+  latitude               Float?
+  longitude              Float?
+  modeOfTransport        String?
+  occupation             String?
+  occupationOther        String?
+  income                 String?
+  familySize             Int?
+  nextOfKinNames         String?
+  nextOfKinRelation      String?
+  nextOfKinPhoneNumber   String?
+  hivStatus              HIVStatus?
+  dobType                String?
+  admissionDate          DateTime?
+  enrollmentDate         DateTime?
+  cancerDiagnosisId      String? // FK column
+  referredFromFacilityId String? // FK column
+  outcome                String?
+  status                 String?
+
+  createdBy     String
+  createdByUser User   @relation(fields: [createdBy], references: [id])
+
+  // NEW: Relations
+  cancerDiagnosis      Diagnosis? @relation("DiagnosisToPatients", fields: [cancerDiagnosisId], references: [id])
+  referredFromFacility Facility?  @relation("FacilityToReferredPatients", fields: [referredFromFacilityId], references: [id])
+
+  deleted_at DateTime?
+  created_at DateTime  @default(now())
+  updated_at DateTime  @default(now()) @updatedAt
+
+  visits          PatientVisit[]
+  enrollment      PatientEnrollment?
+  palliative_care PatientPalliativeCare?
 }
 
 model PatientVisit {
@@ -213,170 +233,173 @@ model PatientVisit {
   created_at          DateTime  @default(now())
   updated_at          DateTime  @default(now()) @updatedAt
   deleted_at          DateTime?
-  
+
   // Relations
-  patient             Patient   @relation(fields: [patient_id], references: [id])
-  attending_user      User      @relation(fields: [attending_user_id], references: [id])
+  patient        Patient @relation(fields: [patient_id], references: [id])
+  attending_user User    @relation(fields: [attending_user_id], references: [id])
 }
 
 model Medicine {
-  id        String   @id @default(uuid())
-  name      String
+  id         String    @id @default(uuid())
+  name       String
   deleted_at DateTime?
-  created_at DateTime @default(now())
-  updated_at DateTime @default(now()) @updatedAt
+  created_at DateTime  @default(now())
+  updated_at DateTime  @default(now()) @updatedAt
 }
 
 model TraditionalMedicine {
-  id        String   @id @default(uuid())
-  name      String   @unique
+  id         String    @id @default(uuid())
+  name       String    @unique
   deleted_at DateTime?
-  created_at DateTime @default(now())
-  updated_at DateTime @default(now()) @updatedAt
+  created_at DateTime  @default(now())
+  updated_at DateTime  @default(now()) @updatedAt
 }
 
 model Symptom {
-  id        String   @id @default(uuid())
-  name      String   @unique
+  id         String    @id @default(uuid())
+  name       String    @unique
   deleted_at DateTime?
-  created_at DateTime @default(now())
-  updated_at DateTime @default(now()) @updatedAt
+  created_at DateTime  @default(now())
+  updated_at DateTime  @default(now()) @updatedAt
 }
 
 model TerminalSymptom {
-  id        String   @id @default(uuid())
-  name      String   @unique
+  id         String    @id @default(uuid())
+  name       String    @unique
   deleted_at DateTime?
-  created_at DateTime @default(now())
-  updated_at DateTime @default(now()) @updatedAt
+  created_at DateTime  @default(now())
+  updated_at DateTime  @default(now()) @updatedAt
 }
 
 model Diagnosis {
-  id        String   @id @default(uuid())
-  code      String   @unique
-  label     String
+  id         String    @id @default(uuid())
+  code       String    @unique
+  label      String
   deleted_at DateTime?
-  created_at DateTime @default(now())
-  updated_at DateTime @default(now()) @updatedAt
+  created_at DateTime  @default(now())
+  updated_at DateTime  @default(now()) @updatedAt
+
+  // ✅ Back relation: One Diagnosis → Many Patients
+  patients Patient[] @relation("DiagnosisToPatients")
 }
 
 model DiagnosisStage {
-  id        String   @id @default(uuid())
-  name      String   @unique
+  id         String    @id @default(uuid())
+  name       String    @unique
   deleted_at DateTime?
-  created_at DateTime @default(now())
-  updated_at DateTime @default(now()) @updatedAt
+  created_at DateTime  @default(now())
+  updated_at DateTime  @default(now()) @updatedAt
 }
 
 model PainSeverity {
-  id          String   @id @default(uuid())
-  code        String   @unique
-  name        String   @unique
+  id          String    @id @default(uuid())
+  code        String    @unique
+  name        String    @unique
   min_value   Int
   max_value   Int
   description String
   deleted_at  DateTime?
-  created_at  DateTime @default(now())
-  updated_at  DateTime @default(now()) @updatedAt
+  created_at  DateTime  @default(now())
+  updated_at  DateTime  @default(now()) @updatedAt
 }
 
 model Frequencies {
-  id          String   @id @default(uuid())
-  code        String   @unique
-  name        String   @unique
+  id          String    @id @default(uuid())
+  code        String    @unique
+  name        String    @unique
   description String
   deleted_at  DateTime?
-  created_at  DateTime @default(now())
-  updated_at  DateTime @default(now()) @updatedAt
+  created_at  DateTime  @default(now())
+  updated_at  DateTime  @default(now()) @updatedAt
 }
 
 model PatientEnrollment {
-  id                  String         @id @default(uuid())
-  enrollmentType      EnrollmentType
-  transferIn          Boolean
-  registrationYear    String
-  primaryDiagnosis    String
-  diagnosisDate       DateTime
-  diagnosisStage      String?
-  secondaryDiagnoses  String[]
-  ecogScale           Int
-  patientId           String         @unique
-  patient             Patient        @relation(fields: [patientId], references: [id])
-  facilityId          String
-  facility            Facility       @relation(fields: [facilityId], references: [id])
-  created_at          DateTime       @default(now())
-  updated_at          DateTime       @default(now()) @updatedAt
-  deleted_at          DateTime?
+  id                 String         @id @default(uuid())
+  enrollmentType     EnrollmentType
+  transferIn         Boolean
+  registrationYear   String
+  primaryDiagnosis   String
+  diagnosisDate      DateTime
+  diagnosisStage     String?
+  secondaryDiagnoses String[]
+  ecogScale          Int
+  patientId          String         @unique
+  patient            Patient        @relation(fields: [patientId], references: [id])
+  facilityId         String
+  facility           Facility       @relation(fields: [facilityId], references: [id])
+  created_at         DateTime       @default(now())
+  updated_at         DateTime       @default(now()) @updatedAt
+  deleted_at         DateTime?
 }
 
 model SupportProvider {
-  id        String   @id @default(uuid())
-  name      String   @unique
+  id         String    @id @default(uuid())
+  name       String    @unique
   deleted_at DateTime?
-  created_at DateTime @default(now())
-  updated_at DateTime @default(now()) @updatedAt
+  created_at DateTime  @default(now())
+  updated_at DateTime  @default(now()) @updatedAt
 }
 
 model PsychosocialSupportType {
-  id        String   @id @default(uuid())
-  name      String   @unique
+  id         String    @id @default(uuid())
+  name       String    @unique
   deleted_at DateTime?
-  created_at DateTime @default(now())
-  updated_at DateTime @default(now()) @updatedAt
+  created_at DateTime  @default(now())
+  updated_at DateTime  @default(now()) @updatedAt
 }
 
 model TransportationMode {
-  id        String   @id @default(uuid())
-  name      String   @unique
+  id         String    @id @default(uuid())
+  name       String    @unique
   deleted_at DateTime?
-  created_at DateTime @default(now())
-  updated_at DateTime @updatedAt
+  created_at DateTime  @default(now())
+  updated_at DateTime  @updatedAt
 }
 
 model Occupation {
-  id         String   @id @default(uuid())
-  name       String   @unique
+  id         String    @id @default(uuid())
+  name       String    @unique
   deleted_at DateTime?
-  created_at DateTime @default(now())
-  updated_at DateTime @updatedAt
+  created_at DateTime  @default(now())
+  updated_at DateTime  @updatedAt
 }
 
 model Intervention {
-  id          String   @id @default(uuid())
-  name        String   @unique
+  id          String    @id @default(uuid())
+  name        String    @unique
   category    String
   description String
-  created_at  DateTime @default(now())
-  updated_at  DateTime @updatedAt
+  created_at  DateTime  @default(now())
+  updated_at  DateTime  @updatedAt
   deleted_at  DateTime?
 
   @@map("interventions")
 }
 
 model PatientPalliativeCare {
-  id                              String    @id @default(uuid())
-  patient_id                      String    @unique
-  patient                         Patient   @relation(fields: [patient_id], references: [id])
-  
+  id         String  @id @default(uuid())
+  patient_id String  @unique
+  patient    Patient @relation(fields: [patient_id], references: [id])
+
   // Active Treatments
-  active_treatments               Json?     // Array of {intervention: string, start_date: date, goal: TreatmentGoal}
-  
+  active_treatments Json? // Array of {intervention: string, start_date: date, goal: TreatmentGoal}
+
   // Symptom Treatments
-  symptom_treatments              Json?     // Array of {symptom_name: string, treatment_type: TreatmentType, drug: string, dose: string, non_pharmacological_intervention: string}
-  
+  symptom_treatments Json? // Array of {symptom_name: string, treatment_type: TreatmentType, drug: string, dose: string, non_pharmacological_intervention: string}
+
   // Non-pharmacological Interventions
-  non_pharmacological_interventions String[]  @default([])
-  
+  non_pharmacological_interventions String[] @default([])
+
   // Psychosocial Supports
-  psychosocial_supports           String[]  @default([])
-  
+  psychosocial_supports String[] @default([])
+
   // End of Life Care
-  end_of_life_care               Json?     // Object with status, eol_decision_date, preferred_place, bereavement_plan, next_followup_date, death_details
-  
+  end_of_life_care Json? // Object with status, eol_decision_date, preferred_place, bereavement_plan, next_followup_date, death_details
+
   // Traditional Medicine
-  traditional_medicine            Json?     // Object with used: boolean, types: string[]
-  
-  created_at                      DateTime  @default(now())
-  updated_at                      DateTime  @updatedAt
-  deleted_at                      DateTime?
+  traditional_medicine Json? // Object with used: boolean, types: string[]
+
+  created_at DateTime  @default(now())
+  updated_at DateTime  @updatedAt
+  deleted_at DateTime?
 }
