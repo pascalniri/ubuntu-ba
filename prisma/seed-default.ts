@@ -16,77 +16,6 @@ const prisma = new PrismaClient();
 async function main() {
 
   const facilities = [
-    {
-      name: 'Kigali Central Hospital',
-      code: 'KCH001',
-      type: 'Referral Hospital',
-      province: 'Kigali',
-    },
-    {
-      name: 'Butaro District Hospital',
-      code: 'BDH002',
-      type: 'District Hospital',
-      province: 'Northern',
-    },
-    {
-      name: 'Kibagabaga Hospital',
-      code: 'KBH003',
-      type: 'District Hospital',
-      province: 'Kigali',
-    },
-    {
-      name: 'Ruhengeri Referral Hospital',
-      code: 'RRH004',
-      type: 'Referral Hospital',
-      province: 'Northern',
-    },
-    {
-      name: 'Kibuye District Hospital',
-      code: 'KDH005',
-      type: 'District Hospital',
-      province: 'Western',
-    },
-    {
-      name: 'Gisenyi District Hospital',
-      code: 'GDH006',
-      type: 'District Hospital',
-      province: 'Western',
-    },
-    {
-      name: 'Nyamata District Hospital',
-      code: 'NDH007',
-      type: 'District Hospital',
-      province: 'Eastern',
-    },
-    {
-      name: 'Rwamagana Provincial Hospital',
-      code: 'RPH008',
-      type: 'Provincial Hospital',
-      province: 'Eastern',
-    },
-    {
-      name: 'Huye District Hospital',
-      code: 'HDH009',
-      type: 'District Hospital',
-      province: 'Southern',
-    },
-    {
-      name: 'Muhima Health Center',
-      code: 'MHC010',
-      type: 'Health Center',
-      province: 'Kigali',
-    },
-    // Specialized Palliative Care Hospitals
-    {
-      name: 'Hospice St. Jean Paul II',
-      code: 'HSJ010',
-      type: 'Specialized Palliative Care Hospital',
-      province: 'Kigali',
-    },
-  ];
-
-
-  const facilities = [
   // REFERRAL AND TEACHING HOSPITAL
   { name: 'CHUK', code: 'CHUK001', type: 'REFERRAL AND TEACHING HOSPITAL', province: 'Kigali' },
   { name: 'CENTRE HOSPITALIER UNIVERSITAIRE- CHUB', code: 'CHUB002', type: 'REFERRAL AND TEACHING HOSPITAL', province: 'Southern' },
@@ -160,6 +89,15 @@ async function main() {
   { name: 'GIKUNDAMVURA HEALTH POST', code: 'GKHP032', type: 'HEALTH POST', province: 'Western' },
   { name: 'KABUGA HEALTH POST', code: 'KBHP033', type: 'HEALTH POST', province: 'Kigali' },
   { name: 'NYAGATOMA HEALTH POST', code: 'NGHP034', type: 'HEALTH POST', province: 'Eastern' },
+
+
+  // Specialized Palliative Care Hospitals
+  {
+    name: 'Hospice St. Jean Paul II',
+    code: 'HSJ010',
+    type: 'Specialized Palliative Care Hospital',
+    province: 'Kigali',
+  },
 ];
 
 
