@@ -40,7 +40,7 @@ export class PatientPaperService {
 
       return await this.prisma.patient.create({
         data: {
-            firstname: dto.firstname,
+           firstname: dto.firstname,
             lastname: dto.lastname,
             idType: dto.idType,
             idNumber: dto.idNumber,

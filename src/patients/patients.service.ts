@@ -53,7 +53,7 @@ export class PatientsService {
     }
   }
 
-  async findAll(query: FindAllPatientsDto) {
+  async findAll(query: FindAllPatientsDto, user: any) {
     const {
       page = 1,
       limit = 10,
@@ -71,38 +71,37 @@ export class PatientsService {
 
     const skip = (page - 1) * limit;
 
-    // Build the where clause
     const where: any = {
       deleted_at: null,
+      referredFromFacilityId: user.facility_id,
+      AND: [],
     };
 
-    // Add search condition if provided
     if (search) {
-      where.OR = [
-        { firstname: { contains: search, mode: 'insensitive' } },
-        { lastname: { contains: search, mode: 'insensitive' } },
-        { ubuntuHealthId: { contains: search, mode: 'insensitive' } },
-        { idNumber: { contains: search, mode: 'insensitive' } },
-        { passportNumber: { contains: search, mode: 'insensitive' } },
-        { refugeeNumber: { contains: search, mode: 'insensitive' } },
-      ];
+      where.AND.push({
+        OR: [
+          { firstname: { contains: search, mode: 'insensitive' } },
+          { lastname: { contains: search, mode: 'insensitive' } },
+          { ubuntuHealthId: { contains: search, mode: 'insensitive' } },
+          { idNumber: { contains: search, mode: 'insensitive' } },
+          { passportNumber: { contains: search, mode: 'insensitive' } },
+          { refugeeNumber: { contains: search, mode: 'insensitive' } },
+        ],
+      });
     }
 
-    // Add specific field filters
-    if (firstname) where.firstname = { contains: firstname, mode: 'insensitive' };
-    if (lastname) where.lastname = { contains: lastname, mode: 'insensitive' };
-    if (ubuntuHealthId) where.ubuntuHealthId = { contains: ubuntuHealthId, mode: 'insensitive' };
-    if (idType) where.idType = idType;
-    if (idNumber) where.idNumber = { contains: idNumber, mode: 'insensitive' };
-    if (passportNumber) where.passportNumber = { contains: passportNumber, mode: 'insensitive' };
-    if (refugeeNumber) where.refugeeNumber = { contains: refugeeNumber, mode: 'insensitive' };
-    if (gender) where.gender = gender;
-    if (nationality) where.nationality = { contains: nationality, mode: 'insensitive' };
+    if (firstname) where.AND.push({ firstname: { contains: firstname, mode: 'insensitive' } });
+    if (lastname) where.AND.push({ lastname: { contains: lastname, mode: 'insensitive' } });
+    if (ubuntuHealthId) where.AND.push({ ubuntuHealthId: { contains: ubuntuHealthId, mode: 'insensitive' } });
+    if (idType) where.AND.push({ idType });
+    if (idNumber) where.AND.push({ idNumber: { contains: idNumber, mode: 'insensitive' } });
+    if (passportNumber) where.AND.push({ passportNumber: { contains: passportNumber, mode: 'insensitive' } });
+    if (refugeeNumber) where.AND.push({ refugeeNumber: { contains: refugeeNumber, mode: 'insensitive' } });
+    if (gender) where.AND.push({ gender });
+    if (nationality) where.AND.push({ nationality: { contains: nationality, mode: 'insensitive' } });
 
-    // Get total count for pagination
     const total = await this.prisma.patient.count({ where });
 
-    // Get paginated results
     const patients = await this.prisma.patient.findMany({
       where,
       skip,
@@ -129,6 +128,8 @@ export class PatientsService {
     };
   }
 
+
+
   async findOne(id: string) {
     const patient = await this.prisma.patient.findFirst({
       where: {
@@ -148,24 +149,25 @@ export class PatientsService {
     return patient;
   }
 
-  async update(id: string, updatePatientDto: UpdatePatientDto) {
-    const patient = await this.findOne(id);
+async update(id: string, updatePatientDto: UpdatePatientDto) {
+  const patient = await this.findOne(id);
 
-    // Handle undefined values by setting them to null in the database
-    const data = Object.entries(updatePatientDto).reduce((acc, [key, value]) => {
-      if (value === undefined) {
-        acc[key] = { set: null };
-      } else {
-        acc[key] = value;
-      }
-      return acc;
-    }, {} as any);
+  const data: Prisma.PatientUpdateInput = Object.entries(updatePatientDto).reduce((acc, [key, value]) => {
+    if (key === 'createdBy') {
+      // Skip this key, do not add to acc
+    } else if (value === undefined) {
+      acc[key] = { set: null };
+    } else {
+      acc[key] = value;
+    }
+    return acc;
+  }, {} as Prisma.PatientUpdateInput);
 
-    return this.prisma.patient.update({
-      where: { id },
-      data,
-    });
-  }
+  return this.prisma.patient.update({
+    where: { id },
+    data,
+  });
+}
 
   async remove(id: string) {
     const patient = await this.findOne(id);

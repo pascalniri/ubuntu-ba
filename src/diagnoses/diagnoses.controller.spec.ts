@@ -16,7 +16,7 @@ describe('DiagnosesController', () => {
   let testUser: any;
   let testDiagnosis: any;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     const module: TestingModule = await Test.createTestingModule({
       imports: [PrismaModule],
       controllers: [DiagnosesController],
@@ -26,7 +26,9 @@ describe('DiagnosesController', () => {
     controller = module.get<DiagnosesController>(DiagnosesController);
     service = module.get<DiagnosesService>(DiagnosesService);
     prisma = module.get<PrismaService>(PrismaService);
+  });
 
+  beforeEach(async () => {
     // Create a test admin user
     testUser = await prisma.user.create({
       data: {

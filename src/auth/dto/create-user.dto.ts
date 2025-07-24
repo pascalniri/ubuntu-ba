@@ -15,14 +15,14 @@ export enum Gender {
 }
 
 export enum UserRole {
-  Admin = 'Admin',
-  HospitalDataManager = 'HospitalDataManager',
-  HospitalME = 'HospitalME',
-  PeerTrainerDoctor = 'PeerTrainerDoctor',
-  PeerTrainerNurse = 'PeerTrainerNurse',
-  CHWRepresentative = 'CHWRepresentative',
-  Doctor = 'Doctor',
-  Nurse = 'Nurse',
+  Admin= 'Admin',
+  DataManager= 'Data Manager',
+  MEOfficer= 'M&E Officer',
+  Doctor= 'Doctor',
+  Nurse= 'Nurse',
+  FocalPointStaff= 'Palliative Care Focal Point',
+  CHO= 'CHW Officer',
+  CHOSupervisor= 'CHO Supervisor',
 }
 
 export class CreateUserDto {

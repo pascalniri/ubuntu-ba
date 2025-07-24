@@ -14,6 +14,21 @@ import * as bcrypt from 'bcrypt';
 const prisma = new PrismaClient();
 
 async function main() {
+  // Clear all tables (order matters due to foreign key constraints)
+  await prisma.intervention.deleteMany({});
+  await prisma.occupation.deleteMany({});
+  await prisma.transportationMode.deleteMany({});
+  await prisma.psychosocialSupportType.deleteMany({});
+  await prisma.supportProvider.deleteMany({});
+  await prisma.frequencies.deleteMany({});
+  await prisma.diagnosisStage.deleteMany({});
+  await prisma.terminalSymptom.deleteMany({});
+  await prisma.symptom.deleteMany({});
+  await prisma.traditionalMedicine.deleteMany({});
+  await prisma.medicine.deleteMany({});
+  await prisma.diagnosis.deleteMany({});
+  await prisma.user.deleteMany({});
+  await prisma.facility.deleteMany({});
   const facilities = [
     {
       name: 'Kigali Central Hospital',
@@ -73,6 +88,13 @@ async function main() {
       name: 'Muhima Health Center',
       code: 'MHC010',
       type: 'Health Center',
+      province: 'Kigali',
+    },
+    // Specialized Palliative Care Hospitals
+    {
+      name: 'Hospice St. Jean Paul II',
+      code: 'HSJ010',
+      type: 'Specialized Palliative Care Hospital',
       province: 'Kigali',
     },
   ];

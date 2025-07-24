@@ -14,7 +14,7 @@ describe('PsychosocialSupportTypesController', () => {
   let testUser: any;
   let testType: any;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     const module: TestingModule = await Test.createTestingModule({
       imports: [PrismaModule],
       controllers: [PsychosocialSupportTypesController],
@@ -24,6 +24,15 @@ describe('PsychosocialSupportTypesController', () => {
     controller = module.get<PsychosocialSupportTypesController>(PsychosocialSupportTypesController);
     service = module.get<PsychosocialSupportTypesService>(PsychosocialSupportTypesService);
     prisma = module.get<PrismaService>(PrismaService);
+  });
+
+  beforeEach(async () => {
+    // Clear all relevant tables before each test
+    await prisma.$transaction([
+      prisma.psychosocialSupportType.deleteMany({}),
+      prisma.user.deleteMany({}),
+      prisma.facility.deleteMany({}),
+    ]);
 
     // Create a test admin user
     testUser = await prisma.user.create({
@@ -55,7 +64,6 @@ describe('PsychosocialSupportTypesController', () => {
       },
     });
   });
-
   afterAll(async () => {
     await prisma.$disconnect();
   });

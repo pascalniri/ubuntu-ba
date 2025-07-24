@@ -322,7 +322,7 @@ model PatientEnrollment {
   diagnosisDate      DateTime
   diagnosisStage     String?
   secondaryDiagnoses String[]
-  ecogScale          Int
+  ecogScale          Int?
   patientId          String         @unique
   patient            Patient        @relation(fields: [patientId], references: [id])
   facilityId         String
