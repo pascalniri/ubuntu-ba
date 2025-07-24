@@ -9,13 +9,13 @@ datasource db {
 
 enum UserRole {
   Admin
-  HospitalDataManager
-  HospitalME
-  PeerTrainerDoctor
-  PeerTrainerNurse
-  CHWRepresentative
+  DataManager
+  MEOfficer  
   Doctor
   Nurse
+  FocalPointStaff
+  CHO
+  CHOSupervisor
 }
 
 enum Gender {
