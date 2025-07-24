@@ -4,7 +4,7 @@ import { TransportationModesService } from './transportation-modes.service';
 import { PrismaModule } from '../prisma/prisma.module';
 import { PrismaService } from '../prisma/prisma.service';
 import { faker } from '@faker-js/faker';
-import { UserRole } from '../auth/dto/create-user.dto';
+import { UserRole } from '@prisma/client';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 
 describe('TransportationModesController', () => {
