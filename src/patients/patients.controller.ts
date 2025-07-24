@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Request, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Request, Query, Req } from '@nestjs/common';
 import { PatientsService } from './patients.service';
 import { CreatePatientDto } from './dto/create-patient.dto';
 import { UpdatePatientDto } from './dto/update-patient.dto';
@@ -26,10 +26,10 @@ export class PatientsController {
   }
 
   @Get()
-  @ApiOperation({ summary: 'Get all patients' })
-  @ApiResponse({ status: 200, description: 'Return all patients.' })
-  findAll(@Query() query: FindAllPatientsDto) {
-    return this.patientsService.findAll(query);
+  // @ApiResponse({ status: 200, description: 'Return all patients.' })
+  @ApiOperation({ summary: 'Get all patients' })@UseGuards(JwtAuthGuard)
+  async findAll(@Query() query: FindAllPatientsDto, @Req() req) {
+    return this.patientsService.findAll(query, req.user);
   }
 
   @Get(':id')

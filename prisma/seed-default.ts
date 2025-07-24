@@ -89,7 +89,17 @@ async function main() {
   { name: 'GIKUNDAMVURA HEALTH POST', code: 'GKHP032', type: 'HEALTH POST', province: 'Western' },
   { name: 'KABUGA HEALTH POST', code: 'KBHP033', type: 'HEALTH POST', province: 'Kigali' },
   { name: 'NYAGATOMA HEALTH POST', code: 'NGHP034', type: 'HEALTH POST', province: 'Eastern' },
+
+
+  // Specialized Palliative Care Hospitals
+  {
+    name: 'Hospice St. Jean Paul II',
+    code: 'HSJ010',
+    type: 'Specialized Palliative Care Hospital',
+    province: 'Kigali',
+  },
 ];
+
 
   console.log('Start seeding facilities...');
 
@@ -786,145 +796,6 @@ async function main() {
       console.error(`Error creating pain severity option ${painOption.code}:`, error);
     }
     }
-
-  // const interventions = [
-  //   // Physical Interventions
-  //   {
-  //     name: 'Pain Management',
-  //     category: 'Physical',
-  //     description:
-  //       'Management of pain through medication and non-pharmacological methods',
-  //   },
-  //   {
-  //     name: 'Symptom Control',
-  //     category: 'Physical',
-  //     description:
-  //       'Control of symptoms like nausea, vomiting, breathlessness, and fatigue',
-  //   },
-  //   {
-  //     name: 'Wound Care',
-  //     category: 'Physical',
-  //     description: 'Specialized care for pressure ulcers and other wounds',
-  //   },
-  //   {
-  //     name: 'Mobility Support',
-  //     category: 'Physical',
-  //     description: 'Assistance with movement and physical comfort',
-  //   },
-  //   {
-  //     name: 'Nutrition Support',
-  //     category: 'Physical',
-  //     description: 'Dietary management and nutritional support',
-  //   },
-
-  //   // Psychological Interventions
-  //   {
-  //     name: 'Counseling',
-  //     category: 'Psychological',
-  //     description: 'Individual and family counseling sessions',
-  //   },
-  //   {
-  //     name: 'Grief Support',
-  //     category: 'Psychological',
-  //     description: 'Support for anticipatory grief and bereavement',
-  //   },
-  //   {
-  //     name: 'Anxiety Management',
-  //     category: 'Psychological',
-  //     description: 'Techniques and support for managing anxiety',
-  //   },
-  //   {
-  //     name: 'Depression Care',
-  //     category: 'Psychological',
-  //     description: 'Support and treatment for depression',
-  //   },
-  //   {
-  //     name: 'Coping Strategies',
-  //     category: 'Psychological',
-  //     description: 'Development of personal coping mechanisms',
-  //   },
-
-  //   // Social Interventions
-  //   {
-  //     name: 'Family Support',
-  //     category: 'Social',
-  //     description: 'Support for family members and caregivers',
-  //   },
-  //   {
-  //     name: 'Social Work Services',
-  //     category: 'Social',
-  //     description: 'Assistance with social and practical needs',
-  //   },
-  //   {
-  //     name: 'Community Integration',
-  //     category: 'Social',
-  //     description: 'Maintaining social connections and community involvement',
-  //   },
-  //   {
-  //     name: 'Financial Counseling',
-  //     category: 'Social',
-  //     description: 'Guidance on financial matters and resources',
-  //   },
-  //   {
-  //     name: 'Legal Support',
-  //     category: 'Social',
-  //     description: 'Assistance with legal matters and advance care planning',
-  //   },
-
-  //   // Spiritual Interventions
-  //   {
-  //     name: 'Spiritual Counseling',
-  //     category: 'Spiritual',
-  //     description: 'Support for spiritual and existential concerns',
-  //   },
-  //   {
-  //     name: 'Religious Support',
-  //     category: 'Spiritual',
-  //     description: 'Support for religious practices and beliefs',
-  //   },
-  //   {
-  //     name: 'Meaning-Making',
-  //     category: 'Spiritual',
-  //     description: 'Support in finding meaning and purpose',
-  //   },
-  //   {
-  //     name: 'Life Review',
-  //     category: 'Spiritual',
-  //     description: 'Assistance with life review and legacy work',
-  //   },
-  //   {
-  //     name: 'Ritual Support',
-  //     category: 'Spiritual',
-  //     description: 'Support for cultural and religious rituals',
-  //   },
-
-  //   // Practical Interventions
-  //   {
-  //     name: 'Equipment Provision',
-  //     category: 'Practical',
-  //     description: 'Provision of necessary medical equipment and supplies',
-  //   },
-  //   {
-  //     name: 'Home Modifications',
-  //     category: 'Practical',
-  //     description: 'Adaptations to living environment for comfort and safety',
-  //   },
-  //   {
-  //     name: 'Transportation Support',
-  //     category: 'Practical',
-  //     description: 'Assistance with transportation to appointments',
-  //   },
-  //   {
-  //     name: 'Respite Care',
-  //     category: 'Practical',
-  //     description: 'Temporary relief for caregivers',
-  //   },
-  //   {
-  //     name: '24/7 Support',
-  //     category: 'Practical',
-  //     description: 'Round-the-clock availability of support services',
-  //   },
-  // ];
 
   // Seed interventions
   console.log('Seeding interventions...');

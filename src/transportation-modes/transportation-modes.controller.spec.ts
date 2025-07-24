@@ -4,7 +4,7 @@ import { TransportationModesService } from './transportation-modes.service';
 import { PrismaModule } from '../prisma/prisma.module';
 import { PrismaService } from '../prisma/prisma.service';
 import { faker } from '@faker-js/faker';
-import { UserRole } from '../auth/dto/create-user.dto';
+import { UserRole } from '@prisma/client';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 
 describe('TransportationModesController', () => {
@@ -14,7 +14,7 @@ describe('TransportationModesController', () => {
   let testUser: any;
   let testMode: any;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     const module: TestingModule = await Test.createTestingModule({
       imports: [PrismaModule],
       controllers: [TransportationModesController],
@@ -24,6 +24,15 @@ describe('TransportationModesController', () => {
     controller = module.get<TransportationModesController>(TransportationModesController);
     service = module.get<TransportationModesService>(TransportationModesService);
     prisma = module.get<PrismaService>(PrismaService);
+  });
+
+  beforeEach(async () => {
+    // Clear all relevant tables before each test
+    await prisma.$transaction([
+      prisma.transportationMode.deleteMany({}),
+      prisma.user.deleteMany({}),
+      prisma.facility.deleteMany({}),
+    ]);
 
     // Create a test admin user
     testUser = await prisma.user.create({
@@ -55,9 +64,10 @@ describe('TransportationModesController', () => {
       },
     });
   });
-
   afterAll(async () => {
-    await prisma.$disconnect();
+    if (prisma) {
+      await prisma.$disconnect();
+    }
   });
 
   it('should be defined', () => {

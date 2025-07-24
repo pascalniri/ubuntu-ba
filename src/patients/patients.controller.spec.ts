@@ -17,6 +17,9 @@ describe('PatientsController (Integration)', () => {
   let testVisitId: string;
   let testUser: any;
 
+  // Helper function to create mock request object
+  const createMockRequest = () => ({ user: { sub: testUser.id } });
+
   beforeAll(async () => {
     const module: TestingModule = await Test.createTestingModule({
       imports: [PrismaModule, PatientsModule],
@@ -760,7 +763,7 @@ describe('PatientsController (Integration)', () => {
     });
 
     it('should return paginated results with default values', async () => {
-      const result = await controller.findAll({});
+      const result = await controller.findAll({}, createMockRequest());
 
       expect(result.data).toBeDefined();
       expect(result.meta).toBeDefined();
@@ -773,54 +776,54 @@ describe('PatientsController (Integration)', () => {
 
     it('should filter by search term across multiple fields', async () => {
       // Search by firstname
-      const result1 = await controller.findAll({ search: 'John' });
+      const result1 = await controller.findAll({ search: 'John' }, createMockRequest());
       expect(result1.data[0].firstname).toBe('John');
 
       // Search by lastname
-      const result2 = await controller.findAll({ search: 'Doe' });
+      const result2 = await controller.findAll({ search: 'Doe' }, createMockRequest());
       expect(result2.data.length).toBeGreaterThanOrEqual(3);
 
       // Search by ubuntuHealthId
-      const result3 = await controller.findAll({ search: 'UB-' });
+      const result3 = await controller.findAll({ search: 'UB-' }, createMockRequest());
       expect(result3.data.length).toBeGreaterThanOrEqual(3);
 
       // Search by idNumber if it exists
       const patient = result1.data[0];
       if (patient.idNumber) {
-        const result4 = await controller.findAll({ search: patient.idNumber });
+        const result4 = await controller.findAll({ search: patient.idNumber }, createMockRequest());
         expect(result4.data[0].idNumber).toBe(patient.idNumber);
       }
     });
 
     it('should perform case-insensitive search', async () => {
       // Search with lowercase
-      const result1 = await controller.findAll({ search: 'john' });
+      const result1 = await controller.findAll({ search: 'john' }, createMockRequest());
       expect(result1.data[0].firstname).toBe('John');
 
       // Search with uppercase
-      const result2 = await controller.findAll({ search: 'JOHN' });
+      const result2 = await controller.findAll({ search: 'JOHN' }, createMockRequest());
       expect(result2.data[0].firstname).toBe('John');
 
       // Search with mixed case
-      const result3 = await controller.findAll({ search: 'JoHn' });
+      const result3 = await controller.findAll({ search: 'JoHn' }, createMockRequest());
       expect(result3.data[0].firstname).toBe('John');
     });
 
     it('should filter by specific fields with case-insensitive mode', async () => {
       // Filter by firstname
-      const result1 = await controller.findAll({ firstname: 'jane' });
+      const result1 = await controller.findAll({ firstname: 'jane' }, createMockRequest());
       expect(result1.data[0].firstname).toBe('Jane');
 
       // Filter by lastname
-      const result2 = await controller.findAll({ lastname: 'doe' });
+      const result2 = await controller.findAll({ lastname: 'doe' }, createMockRequest());
       expect(result2.data.length).toBeGreaterThanOrEqual(3);
 
       // Filter by ubuntuHealthId
-      const result3 = await controller.findAll({ ubuntuHealthId: 'UB-' });
+      const result3 = await controller.findAll({ ubuntuHealthId: 'UB-' }, createMockRequest());
       expect(result3.data.length).toBeGreaterThanOrEqual(3);
 
       // Filter by nationality
-      const result4 = await controller.findAll({ nationality: 'kenya' });
+      const result4 = await controller.findAll({ nationality: 'kenya' }, createMockRequest());
       expect(result4.data[0].nationality).toBe('Kenya');
     });
 
@@ -830,7 +833,7 @@ describe('PatientsController (Integration)', () => {
       const result = await controller.findAll({
         page,
         limit,
-      });
+      }, createMockRequest());
 
       expect(result.data.length).toBe(2);
       expect(result.meta.total).toBeGreaterThanOrEqual(3);
@@ -842,7 +845,7 @@ describe('PatientsController (Integration)', () => {
     it('should return empty results when no matches found', async () => {
       const result = await controller.findAll({
         search: 'NonExistentPatient',
-      });
+      }, createMockRequest());
 
       expect(result.data.length).toBe(0);
       expect(result.meta.total).toBe(0);
@@ -853,14 +856,14 @@ describe('PatientsController (Integration)', () => {
 
     it('should exclude soft deleted patients', async () => {
       // Get all patients
-      const allPatients = await controller.findAll({});
+      const allPatients = await controller.findAll({}, createMockRequest());
       const patientToDelete = allPatients.data[0];
 
       // Delete a patient
       await controller.remove(patientToDelete.id);
 
       // Get patients again
-      const result = await controller.findAll({});
+      const result = await controller.findAll({}, createMockRequest());
 
       expect(result.data.length).toBeGreaterThanOrEqual(2);
       expect(result.meta.total).toBeGreaterThanOrEqual(2);
@@ -869,7 +872,7 @@ describe('PatientsController (Integration)', () => {
 
     it('should include restored patients', async () => {
       // Get all patients
-      const allPatients = await controller.findAll({});
+      const allPatients = await controller.findAll({}, createMockRequest());
       const patientToDelete = allPatients.data[0];
 
       // Delete and restore a patient
@@ -877,7 +880,7 @@ describe('PatientsController (Integration)', () => {
       await controller.restore(patientToDelete.id);
 
       // Get patients again
-      const result = await controller.findAll({});
+      const result = await controller.findAll({}, createMockRequest());
 
       expect(result.data.length).toBeGreaterThanOrEqual(3);
       expect(result.meta.total).toBeGreaterThanOrEqual(3);
@@ -886,7 +889,7 @@ describe('PatientsController (Integration)', () => {
 
     it('should filter by ID type and number fields', async () => {
       // Get all patients first to have their IDs
-      const allPatients = await controller.findAll({});
+      const allPatients = await controller.findAll({}, createMockRequest());
       
       // Find a patient with NationalId
       const nationalIdPatient = allPatients.data.find(p => p.idType === IdType.NationalId);
@@ -894,7 +897,7 @@ describe('PatientsController (Integration)', () => {
         const result1 = await controller.findAll({ 
           idType: IdType.NationalId,
           idNumber: nationalIdPatient.idNumber
-        });
+        }, createMockRequest());
         expect(result1.data[0].idType).toBe(IdType.NationalId);
         expect(result1.data[0].idNumber).toBe(nationalIdPatient.idNumber);
       }
@@ -905,7 +908,7 @@ describe('PatientsController (Integration)', () => {
         const result2 = await controller.findAll({ 
           idType: IdType.Passport,
           passportNumber: passportPatient.passportNumber
-        });
+        }, createMockRequest());
         expect(result2.data[0].idType).toBe(IdType.Passport);
         expect(result2.data[0].passportNumber).toBe(passportPatient.passportNumber);
       }
@@ -916,7 +919,7 @@ describe('PatientsController (Integration)', () => {
         const result3 = await controller.findAll({ 
           idType: IdType.RefugeeId,
           refugeeNumber: refugeePatient.refugeeNumber
-        });
+        }, createMockRequest());
         expect(result3.data[0].idType).toBe(IdType.RefugeeId);
         expect(result3.data[0].refugeeNumber).toBe(refugeePatient.refugeeNumber);
       }
@@ -924,17 +927,17 @@ describe('PatientsController (Integration)', () => {
 
     it('should filter by gender', async () => {
       // Filter by male gender
-      const maleResult = await controller.findAll({ gender: Gender.Male });
+      const maleResult = await controller.findAll({ gender: Gender.Male }, createMockRequest());
       expect(maleResult.data.every(p => p.gender === Gender.Male)).toBe(true);
 
       // Filter by female gender
-      const femaleResult = await controller.findAll({ gender: Gender.Female });
+      const femaleResult = await controller.findAll({ gender: Gender.Female }, createMockRequest());
       expect(femaleResult.data.every(p => p.gender === Gender.Female)).toBe(true);
     });
 
     it('should handle case-insensitive ID number searches', async () => {
       // Get all patients first to have their IDs
-      const allPatients = await controller.findAll({});
+      const allPatients = await controller.findAll({}, createMockRequest());
       
       // Find a patient with NationalId
       const nationalIdPatient = allPatients.data.find(p => p.idType === IdType.NationalId);
@@ -942,13 +945,13 @@ describe('PatientsController (Integration)', () => {
         // Test with lowercase
         const result1 = await controller.findAll({ 
           idNumber: nationalIdPatient.idNumber.toLowerCase()
-        });
+        }, createMockRequest());
         expect(result1.data[0].idNumber).toBe(nationalIdPatient.idNumber);
 
         // Test with uppercase
         const result2 = await controller.findAll({ 
           idNumber: nationalIdPatient.idNumber.toUpperCase()
-        });
+        }, createMockRequest());
         expect(result2.data[0].idNumber).toBe(nationalIdPatient.idNumber);
       }
 
@@ -958,13 +961,13 @@ describe('PatientsController (Integration)', () => {
         // Test with lowercase
         const result3 = await controller.findAll({ 
           passportNumber: passportPatient.passportNumber.toLowerCase()
-        });
+        }, createMockRequest());
         expect(result3.data[0].passportNumber).toBe(passportPatient.passportNumber);
 
         // Test with uppercase
         const result4 = await controller.findAll({ 
           passportNumber: passportPatient.passportNumber.toUpperCase()
-        });
+        }, createMockRequest());
         expect(result4.data[0].passportNumber).toBe(passportPatient.passportNumber);
       }
 
@@ -974,13 +977,13 @@ describe('PatientsController (Integration)', () => {
         // Test with lowercase
         const result5 = await controller.findAll({ 
           refugeeNumber: refugeePatient.refugeeNumber.toLowerCase()
-        });
+        }, createMockRequest());
         expect(result5.data[0].refugeeNumber).toBe(refugeePatient.refugeeNumber);
 
         // Test with uppercase
         const result6 = await controller.findAll({ 
           refugeeNumber: refugeePatient.refugeeNumber.toUpperCase()
-        });
+        }, createMockRequest());
         expect(result6.data[0].refugeeNumber).toBe(refugeePatient.refugeeNumber);
       }
     });

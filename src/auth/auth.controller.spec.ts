@@ -9,7 +9,8 @@ import * as bcrypt from 'bcrypt';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { faker } from '@faker-js/faker';
-import { CreateUserDto, Gender, UserRole } from './dto/create-user.dto';
+import { CreateUserDto, Gender } from './dto/create-user.dto';
+import { UserRole } from '@prisma/client';
 
 describe('AuthController', () => {
   let controller: AuthController;

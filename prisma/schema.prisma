@@ -9,13 +9,13 @@ datasource db {
 
 enum UserRole {
   Admin
-  HospitalDataManager
-  HospitalME
-  PeerTrainerDoctor
-  PeerTrainerNurse
-  CHWRepresentative
+  DataManager
+  MEOfficer  
   Doctor
   Nurse
+  FocalPointStaff
+  CHO
+  CHOSupervisor
 }
 
 enum Gender {
@@ -322,7 +322,7 @@ model PatientEnrollment {
   diagnosisDate      DateTime
   diagnosisStage     String?
   secondaryDiagnoses String[]
-  ecogScale          Int
+  ecogScale          Int?
   patientId          String         @unique
   patient            Patient        @relation(fields: [patientId], references: [id])
   facilityId         String

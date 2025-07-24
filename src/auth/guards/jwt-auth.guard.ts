@@ -17,14 +17,17 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
     const token = this.extractTokenFromHeader(request);
 
     if (!token) {
+      console.log('JwtAuthGuard: No token provided');
       throw new UnauthorizedException('No token provided');
     }
 
     try {
       const payload = await this.jwtService.verifyAsync(token);
       request.user = payload;
+      console.log('JwtAuthGuard: Token verified, payload:', payload);
       return true;
-    } catch {
+    } catch (e) {
+      console.log('JwtAuthGuard: Invalid token:', e);
       throw new UnauthorizedException('Invalid token');
     }
   }

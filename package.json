@@ -22,7 +22,6 @@
     "prisma:seed-default": "node dist/prisma/seed-default.js",
     "prisma:seed-sample-dev-data": "node dist/prisma/seed-dev.js",
     "prisma:seed": "prisma db seed"
-    
   },
   "prisma": {
     "seed": "ts-node --transpile-only prisma/seed-default.ts"

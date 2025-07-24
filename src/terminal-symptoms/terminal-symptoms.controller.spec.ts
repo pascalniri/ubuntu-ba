@@ -4,7 +4,7 @@ import { TerminalSymptomsService } from './terminal-symptoms.service';
 import { PrismaModule } from '../prisma/prisma.module';
 import { PrismaService } from '../prisma/prisma.service';
 import { faker } from '@faker-js/faker';
-import { UserRole } from '../auth/dto/create-user.dto';
+import { UserRole } from '@prisma/client';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 
 describe('TerminalSymptomsController', () => {
@@ -14,7 +14,7 @@ describe('TerminalSymptomsController', () => {
   let testUser: any;
   let testTerminalSymptom: any;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     const module: TestingModule = await Test.createTestingModule({
       imports: [PrismaModule],
       controllers: [TerminalSymptomsController],
@@ -24,6 +24,15 @@ describe('TerminalSymptomsController', () => {
     controller = module.get<TerminalSymptomsController>(TerminalSymptomsController);
     service = module.get<TerminalSymptomsService>(TerminalSymptomsService);
     prisma = module.get<PrismaService>(PrismaService);
+  });
+
+  beforeEach(async () => {
+    // Clear all relevant tables before each test
+    await prisma.$transaction([
+      prisma.terminalSymptom.deleteMany({}),
+      prisma.user.deleteMany({}),
+      prisma.facility.deleteMany({}),
+    ]);
 
     // Create a test admin user
     testUser = await prisma.user.create({

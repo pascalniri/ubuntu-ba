@@ -6,23 +6,13 @@ import {
   MinLength,
 } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
+import { UserRole } from '@prisma/client';
 
 export enum Gender {
   Male = 'Male',
   Female = 'Female',
   Other = 'Other',
   PreferNotToSay = 'PreferNotToSay',
-}
-
-export enum UserRole {
-  Admin = 'Admin',
-  HospitalDataManager = 'HospitalDataManager',
-  HospitalME = 'HospitalME',
-  PeerTrainerDoctor = 'PeerTrainerDoctor',
-  PeerTrainerNurse = 'PeerTrainerNurse',
-  CHWRepresentative = 'CHWRepresentative',
-  Doctor = 'Doctor',
-  Nurse = 'Nurse',
 }
 
 export class CreateUserDto {
