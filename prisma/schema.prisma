@@ -16,6 +16,9 @@ enum UserRole {
   FocalPointStaff
   CHO
   CHOSupervisor
+  FocalPointStaff
+  CHO
+  CHOSupervisor
 }
 
 enum Gender {
