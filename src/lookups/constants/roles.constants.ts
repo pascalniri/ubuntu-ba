@@ -8,28 +8,28 @@ export const ROLES: RoleDto[] = [
   },
   {
     id: 2,
-    name: 'HospitalDataManager',
+    name: 'DataManager',
     description: 'Manages hospital data and records',
   },
   {
     id: 3,
-    name: 'HospitalME',
+    name: 'MEOfficer',
     description: 'Hospital Medical Executive',
   },
   {
     id: 4,
-    name: 'PeerTrainerDoctor',
-    description: 'Doctor who trains other doctors',
+    name: 'CHOSupervisor',
+    description: 'CHO Supervisor',
   },
   {
     id: 5,
-    name: 'PeerTrainerNurse',
-    description: 'Nurse who trains other nurses',
+    name: 'FocalPointStaff',
+    description: 'Palliative Care Focal Point',
   },
   {
     id: 6,
-    name: 'CHWRepresentative',
-    description: 'Community Health Worker Representative',
+    name: 'CHO',
+    description: 'Community Health Worker Officer',
   },
   {
     id: 7,

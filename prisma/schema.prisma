@@ -9,13 +9,13 @@ datasource db {
 
 enum UserRole {
   Admin
-  HospitalDataManager
-  HospitalME
-  PeerTrainerDoctor
-  PeerTrainerNurse
-  CHWRepresentative
+  DataManager
+  MEOfficer
   Doctor
   Nurse
+  FocalPointStaff
+  CHO
+  CHOSupervisor
 }
 
 enum Gender {
@@ -124,6 +124,7 @@ model Facility {
 
   // ✅ Back relation: One Facility → Many Patients referred from it
   referredPatients Patient[] @relation("FacilityToReferredPatients")
+  patients         Patient[] @relation("FacilityToPatients")
 }
 
 model User {
@@ -167,12 +168,12 @@ model Patient {
   refugeeNumber          String?            @unique(map: "patient_refugee_number_unique")
   refugeeCamp            String?
   ubuntuHealthId         String?            @unique
-  firstname              String
-  lastname               String
+  firstname              String?
+  lastname               String?
   dateOfBirth            DateTime?
   yearOfBirth            Int?
   age                    Int?
-  gender                 Gender
+  gender                 Gender?
   maritalStatus          MaritalStatus?
   primaryPhoneNumber     String?
   secondaryPhoneNumber   String?
@@ -204,6 +205,16 @@ model Patient {
   referredFromFacilityId String? // FK column
   outcome                String?
   status                 String?
+  emrPatientId           String?
+  hospitalisedId         String?
+  freeTextDiagnosis      String?
+  painScore              String?
+  painMedicine           String?
+  otherPainMedicine      String?
+  placeOfDeath           String?
+  dateOfDeath            String?
+  selectedFacilityType   String?
+  facilityId             String?
 
   createdBy     String
   createdByUser User   @relation(fields: [createdBy], references: [id])
@@ -211,6 +222,7 @@ model Patient {
   // NEW: Relations
   cancerDiagnosis      Diagnosis? @relation("DiagnosisToPatients", fields: [cancerDiagnosisId], references: [id])
   referredFromFacility Facility?  @relation("FacilityToReferredPatients", fields: [referredFromFacilityId], references: [id])
+  facility             Facility?  @relation("FacilityToPatients", fields: [facilityId], references: [id])
 
   deleted_at DateTime?
   created_at DateTime  @default(now())
@@ -323,6 +335,7 @@ model PatientEnrollment {
   diagnosisStage     String?
   secondaryDiagnoses String[]
   ecogScale          Int?
+  ppsScale           Int?
   patientId          String         @unique
   patient            Patient        @relation(fields: [patientId], references: [id])
   facilityId         String

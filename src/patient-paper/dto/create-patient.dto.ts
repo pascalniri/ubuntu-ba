@@ -210,10 +210,10 @@ export class CreatePatientDto {
   @IsOptional()
   hivStatus?: HIVStatus;
 
-  @ApiProperty()
+  @ApiProperty({ required: false })
   @IsString()
-  @IsNotEmpty()
-  createdBy: string;
+  @IsOptional()
+  createdBy?: string;
 
   // ✅ NEW FIELDS
   @ApiProperty({ required: false })
@@ -250,4 +250,54 @@ export class CreatePatientDto {
   @IsString()
   @IsOptional()
   status?: string;
+  // Additional optional fields for patient creation
+  @ApiProperty({ required: false })
+  @IsString()
+  @IsOptional()
+  emrPatientId?: string | null;
+
+  @ApiProperty({ required: false })
+  @IsString()
+  @IsOptional()
+  hospitalisedId?: string | null;
+
+  @ApiProperty({ required: false })
+  @IsString()
+  @IsOptional()
+  freeTextDiagnosis?: string | null;
+
+  @ApiProperty({ required: false })
+  @IsString()
+  @IsOptional()
+  painScore?: string | null;
+
+  @ApiProperty({ required: false })
+  @IsString()
+  @IsOptional()
+  painMedicine?: string | null;
+
+  @ApiProperty({ required: false })
+  @IsString()
+  @IsOptional()
+  otherPainMedicine?: string | null;
+
+  @ApiProperty({ required: false })
+  @IsString()
+  @IsOptional()
+  placeOfDeath?: string | null;
+
+  @ApiProperty({ required: false })
+  @IsDateString()
+  @IsOptional()
+  dateOfDeath?: string | null;
+
+  @ApiProperty({ required: false })
+  @IsString()
+  @IsOptional()
+  selectedFacilityType?: string | null;
+
+  @ApiProperty({ required: false })
+  @IsString()
+  @IsOptional()
+  facilityId?: string | null;
 }

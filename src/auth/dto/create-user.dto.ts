@@ -1,3 +1,4 @@
+import { UserRole } from '@prisma/client';
 import {
   IsEmail,
   IsString,
@@ -14,16 +15,8 @@ export enum Gender {
   PreferNotToSay = 'PreferNotToSay',
 }
 
-export enum UserRole {
-  Admin= 'Admin',
-  DataManager= 'Data Manager',
-  MEOfficer= 'M&E Officer',
-  Doctor= 'Doctor',
-  Nurse= 'Nurse',
-  FocalPointStaff= 'Palliative Care Focal Point',
-  CHO= 'CHW Officer',
-  CHOSupervisor= 'CHO Supervisor',
-}
+
+
 
 export class CreateUserDto {
   @ApiProperty({
