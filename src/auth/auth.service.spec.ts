@@ -6,7 +6,7 @@ import { ConfigService } from '@nestjs/config';
 import { UnauthorizedException } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 import { PrismaModule } from '../prisma/prisma.module';
-import { UserRole } from '../auth/dto/create-user.dto';
+import { UserRole } from '@prisma/client';
 import { faker } from '@faker-js/faker';
 
 describe('AuthService', () => {

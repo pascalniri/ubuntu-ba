@@ -5,7 +5,7 @@ import { PrismaModule } from '../prisma/prisma.module';
 import { PrismaService } from '../prisma/prisma.service';
 import { faker } from '@faker-js/faker';
 import * as bcrypt from 'bcrypt';
-import { UserRole } from '../auth/dto/create-user.dto';
+import { UserRole } from '@prisma/client';
 
 describe('FacilitiesController', () => {
   let controller: FacilitiesController;
