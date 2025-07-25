@@ -18,6 +18,9 @@ export class PatientPaperService {
 
   async create(dto: CreatePatientDto) {
     try {
+      if (!dto.createdBy) {
+        throw new BadRequestException('createdBy is required');
+      }
       // Validate enums explicitly (optional, for early feedback)
       if (dto.idType && !Object.values(IdType).includes(dto.idType)) {
         throw new BadRequestException('Invalid idType');
@@ -40,7 +43,7 @@ export class PatientPaperService {
 
       return await this.prisma.patient.create({
         data: {
-           firstname: dto.firstname,
+            firstname: dto.firstname,
             lastname: dto.lastname,
             idType: dto.idType,
             idNumber: dto.idNumber,
@@ -86,6 +89,16 @@ export class PatientPaperService {
             cancerDiagnosisId: dto.cancerDiagnosisId ? String(dto.cancerDiagnosisId) : undefined,
             referredFromFacilityId: dto.referredFromFacilityId ? String(dto.referredFromFacilityId) : undefined,
             registrationSource: 1,
+            emrPatientId: dto.emrPatientId ?? null,
+            hospitalisedId: dto.hospitalisedId ?? null,
+            freeTextDiagnosis: dto.freeTextDiagnosis ?? null,
+            painScore: dto.painScore ?? null,
+            painMedicine: dto.painMedicine ?? null,
+            otherPainMedicine: dto.otherPainMedicine ?? null,
+            placeOfDeath: dto.placeOfDeath ?? null,
+            dateOfDeath: dto.dateOfDeath ?? null,
+            selectedFacilityType: dto.selectedFacilityType ?? null,
+            facilityId: dto.facilityId ?? null,
         },
       });
     } catch (error) {

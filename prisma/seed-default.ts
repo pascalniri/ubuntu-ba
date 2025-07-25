@@ -128,7 +128,8 @@ async function main() {
   // Seed admin user
   console.log('Seeding admin user...');
   const adminPassword = await bcrypt.hash('Admin@123', 10);
-  const adminUser = {
+  const firstFacility = await prisma.facility.findFirst();
+  const adminUser: any = {
     email: 'admin@ubuntuhealth.org',
     first_name: 'System',
     last_name: 'Administrator',
@@ -138,8 +139,10 @@ async function main() {
     role: UserRole.Admin,
     is_active: true,
     is_superuser: true,
-    facility_id: '', // Will be updated after getting a facility
   };
+  if (firstFacility) {
+    adminUser.facility = { connect: { id: firstFacility.id } };
+  }
 
   try {
     const existingAdmin = await prisma.user.findUnique({
@@ -147,10 +150,7 @@ async function main() {
     });
 
     if (!existingAdmin) {
-      // Get the first facility for admin
-      const firstFacility = await prisma.facility.findFirst();
       if (firstFacility) {
-        adminUser.facility_id = firstFacility.id;
         const createdAdmin = await prisma.user.create({
           data: adminUser,
         });
