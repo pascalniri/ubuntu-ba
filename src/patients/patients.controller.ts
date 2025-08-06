@@ -36,32 +36,32 @@ export class PatientsController {
   @ApiOperation({ summary: 'Get a patient by id' })
   @ApiResponse({ status: 200, description: 'Return the patient.' })
   @ApiResponse({ status: 404, description: 'Patient not found.' })
-  findOne(@Param('id') id: string) {
-    return this.patientsService.findOne(id);
+  findOne(@Param('id') id: string, @Request() req) {
+    return this.patientsService.findOne(id, req.user);
   }
 
   @Patch(':id')
   @ApiOperation({ summary: 'Update a patient' })
   @ApiResponse({ status: 200, description: 'Patient successfully updated.' })
   @ApiResponse({ status: 404, description: 'Patient not found.' })
-  update(@Param('id') id: string, @Body() updatePatientDto: UpdatePatientDto) {
-    return this.patientsService.update(id, updatePatientDto);
+  update(@Param('id') id: string, @Body() updatePatientDto: UpdatePatientDto, @Request() req) {
+    return this.patientsService.update(id, updatePatientDto, req.user);
   }
 
   @Delete(':id')
   @ApiOperation({ summary: 'Delete a patient' })
   @ApiResponse({ status: 200, description: 'Patient successfully deleted.' })
   @ApiResponse({ status: 404, description: 'Patient not found.' })
-  remove(@Param('id') id: string) {
-    return this.patientsService.remove(id);
+  remove(@Param('id') id: string, @Request() req) {
+    return this.patientsService.remove(id, req.user);
   }
 
   @Patch(':id/restore')
   @ApiOperation({ summary: 'Restore a deleted patient' })
   @ApiResponse({ status: 200, description: 'Patient successfully restored.' })
   @ApiResponse({ status: 404, description: 'Patient not found.' })
-  restore(@Param('id') id: string) {
-    return this.patientsService.restore(id);
+  restore(@Param('id') id: string, @Request() req) {
+    return this.patientsService.restore(id, req.user);
   }
 
   @Post(':id/visits')
@@ -134,6 +134,6 @@ export class PatientsController {
     @Body() createFollowUpDto: CreateFollowUpDto,
     @Request() req,
   ) {
-    return this.patientsService.createFollowUp(id, createFollowUpDto, req.user.sub);
+    return this.patientsService.createFollowUp(id, createFollowUpDto, req.user.sub, req.user);
   }
 } 
