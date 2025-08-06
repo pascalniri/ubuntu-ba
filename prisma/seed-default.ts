@@ -15,88 +15,92 @@ const prisma = new PrismaClient();
 
 async function main() {
 
+  // Remove all existing facilities before seeding
+  console.log('Deleting all existing facilities...');
+  await prisma.facility.deleteMany({});
+
   const facilities = [
-  // REFERRAL AND TEACHING HOSPITAL
-  { name: 'CHUK', code: 'CHUK001', type: 'REFERRAL AND TEACHING HOSPITAL', province: 'Kigali' },
-  { name: 'CENTRE HOSPITALIER UNIVERSITAIRE- CHUB', code: 'CHUB002', type: 'REFERRAL AND TEACHING HOSPITAL', province: 'Southern' },
-  { name: 'HNP CARAES BUTARE', code: 'HNP003', type: 'REFERRAL AND TEACHING HOSPITAL', province: 'Southern' },
-  { name: 'HUYE ISANGE REHABILITATION CENTER', code: 'HIRC004', type: 'REFERRAL AND TEACHING HOSPITAL', province: 'Southern' },
-  { name: 'INKURU NZIZA ORTHOPEDIC SPECIALIZED HOSPITAL LTD', code: 'INOH005', type: 'REFERRAL AND TEACHING HOSPITAL', province: 'Kigali' },
-  { name: 'KABGAYI EU', code: 'KEU006', type: 'REFERRAL AND TEACHING HOSPITAL', province: 'Southern' },
-  { name: 'KIBUYE RH', code: 'KRH007', type: 'REFERRAL AND TEACHING HOSPITAL', province: 'Western' },
-  { name: 'Kigali MENTAL HEALTH REFERRAL CENTRE', code: 'KMH008', type: 'REFERRAL AND TEACHING HOSPITAL', province: 'Kigali' },
-  { name: 'NGOMA RH', code: 'NGM009', type: 'REFERRAL AND TEACHING HOSPITAL', province: 'Eastern' },
-  { name: 'RUHENGERI RH', code: 'RRH010', type: 'REFERRAL AND TEACHING HOSPITAL', province: 'Northern' },
-  { name: 'RWANDA MILITARY HOSPITAL', code: 'RMH011', type: 'REFERRAL AND TEACHING HOSPITAL', province: 'Kigali' },
+    // REFERRAL AND TEACHING HOSPITAL
+    { name: 'CHUK', code: 'CHUK001', type: 'REFERRAL AND TEACHING HOSPITAL', province: 'Kigali', latitude: -1.955594, longitude: 30.06053 },
+    { name: 'CENTRE HOSPITALIER UNIVERSITAIRE- CHUB', code: 'CHUB002', type: 'REFERRAL AND TEACHING HOSPITAL', province: 'Southern', latitude: -2.610738, longitude: 29.735594 },
+    { name: 'KABGAYI EU', code: 'KEU006', type: 'REFERRAL AND TEACHING HOSPITAL', province: 'Southern', latitude: -2.103, longitude: 29.7515 },
+    { name: 'RWANDA MILITARY HOSPITAL', code: 'RMH011', type: 'REFERRAL AND TEACHING HOSPITAL', province: 'Kigali', latitude: -1.97721, longitude: 30.16849 },
+    { name: 'KIBUYE RH', code: 'KRH007', type: 'REFERRAL AND TEACHING HOSPITAL', province: 'Western', latitude: -2.06714, longitude: 29.34657 },
+    { name: 'Kigali MENTAL HEALTH REFERRAL CENTRE', code: 'KMH008', type: 'REFERRAL AND TEACHING HOSPITAL', province: 'Kigali', latitude: -1.91937, longitude: 30.0 },
+    { name: 'NGOMA RH', code: 'NGM009', type: 'REFERRAL AND TEACHING HOSPITAL', province: 'Eastern', latitude: -2.54397, longitude: 29.76866 },
+    { name: 'RUHENGERI RH', code: 'RRH010', type: 'REFERRAL AND TEACHING HOSPITAL', province: 'Northern', latitude: -1.50594, longitude: 29.63671 },
+    { name: 'HNP CARAES BUTARE', code: 'HNP003', type: 'REFERRAL AND TEACHING HOSPITAL', province: 'Southern', latitude: -2.59667, longitude: 29.73821 },
+    { name: 'HUYE ISANGE REHABILITATION CENTER', code: 'HIRC004', type: 'REFERRAL AND TEACHING HOSPITAL', province: 'Southern', latitude: -2.5981241, longitude: 29.731145 },
+    { name: 'INKURU NZIZA ORTHOPEDIC SPECIALIZED HOSPITAL LTD', code: 'INOH005', type: 'REFERRAL AND TEACHING HOSPITAL', province: 'Kigali', latitude: -1.944, longitude: 30.091 },
+    // King Faisal Hospital is not in your current list, but if you add it:
+    // { name: 'King Faisal Hospital', code: 'KFHXXX', type: 'REFERRAL AND TEACHING HOSPITAL', province: 'Kigali', latitude: -1.943611, longitude: 30.095 },
 
-  // PROVINCIAL HOSPITALS
-  { name: 'BUSHENGE PROVINCIAL HOSPITAL', code: 'BPH012', type: 'PROVINCIAL HOSPITAL', province: 'Western' },
-  { name: 'KINIHIRA PROVINCIAL HOSPITAL', code: 'KPH013', type: 'PROVINCIAL HOSPITAL', province: 'Northern' },
-  { name: 'RUHANGO PROVINCIAL HOSPITAL', code: 'RPH014', type: 'PROVINCIAL HOSPITAL', province: 'Southern' },
-  { name: 'RWAMAGANA PROV HOSPITAL', code: 'RWPH015', type: 'PROVINCIAL HOSPITAL', province: 'Eastern' },
+    // PROVINCIAL HOSPITALS
+    { name: 'BUSHENGE PROVINCIAL HOSPITAL', code: 'BPH012', type: 'PROVINCIAL HOSPITAL', province: 'Western', latitude: -2.4450674, longitude: 28.9845587 },
+    { name: 'KINIHIRA PROVINCIAL HOSPITAL', code: 'KPH013', type: 'PROVINCIAL HOSPITAL', province: 'Northern', latitude: -1.6667, longitude: 29.9510 },
+    { name: 'RUHANGO PROVINCIAL HOSPITAL', code: 'RPH014', type: 'PROVINCIAL HOSPITAL', province: 'Southern', latitude: -2.2344, longitude: 29.9061 },
+    { name: 'RWAMAGANA PROV HOSPITAL', code: 'RWPH015', type: 'PROVINCIAL HOSPITAL', province: 'Eastern', latitude: -1.95043, longitude: 30.433702 },
 
-  // DISTRICT HOSPITALS
-  { name: "ADEPR NYAMATA HOSPITAL", code: "ANH016", type: "DISTRICT HOSPITAL", province: "Eastern" },
-  { name: "BUTARO DISTRICT HOSPITAL", code: "BDH017", type: "DISTRICT HOSPITAL", province: "Northern" },
-  { name: "BYUMBA DISTRICT HOSPITAL", code: "BYDH018", type: "DISTRICT HOSPITAL", province: "Northern" },
-  { name: "GAHINI DISTRICT HOSPITAL", code: "GHDH019", type: "DISTRICT HOSPITAL", province: "Eastern" },
-  { name: "GAKOMA DISTRICT HOSPITAL", code: "GAKDH", type: "DISTRICT HOSPITAL", province: "Southern" },
-  { name: "GATONDE DISTRICT HOSPITAL", code: "GTDH020", type: "DISTRICT HOSPITAL", province: "Northern" },
-  { name: "GATUNDA DISTRICT HOSPITAL", code: "GTNDH", type: "DISTRICT HOSPITAL", province: "Northern" },
-  { name: "GIHUNDWE DISTRICT HOSPITAL", code: "GIHDH", type: "DISTRICT HOSPITAL", province: "Western" },
-  { name: "GISENYI DISTRICT HOSPITAL", code: "GSYDH", type: "DISTRICT HOSPITAL", province: "Western" },
-  { name: "GITWE DISTRICT HOSPITAL", code: "GTWDH", type: "DISTRICT HOSPITAL", "province": "Southern" },
-  { name: "KABAYA DISTRICT HOSPITAL", code: "KBYDH", type: "DISTRICT HOSPITAL", province: "Western" },
-  { name: "KABGAYI DISTRICT HOSPITAL", code: "KBYDH", type: "DISTRICT HOSPITAL", province: "Southern" },
-  { name: "KABUTARE DISTRICT HOSPITAL", code: "KBUTH", type: "DISTRICT HOSPITAL", province: "Southern" },
-  { name: "KACYIRU HOSPITAL", code: "KCH024", type: "DISTRICT HOSPITAL", province: "Kigali" },
-  { name: "KADUHA DISTRICT HOSPITAL", code: "KDHDH", type: "DISTRICT HOSPITAL", province: "Southern" },
-  { name: "KIBAGABAGA DISTRICT HOSPITAL", code: "KBH021", type: "DISTRICT HOSPITAL", province: "Kigali" },
-  { name: "KIBIRIZI DISTRICT HOSPITAL(GISAGARA)", code: "KBDHG", type: "DISTRICT HOSPITAL", province: "Southern" },
-  { name: "KIBOGORA District Hospital", code: "KBGDH", type: "DISTRICT HOSPITAL", province: "Western" },
-  { name: "KIGEME DISTRICT HOSPITAL", code: "KIGDH", type: "DISTRICT HOSPITAL", province: "Southern" },
-  { name: "KIREHE District Hospital", code: "KIRDH", type: "DISTRICT HOSPITAL", province: "Eastern" },
-  { name: "KIRINDA DISTRICT HOSPITAL", code: "KRDH", type: "DISTRICT HOSPITAL", province: "Western" },
-  { name: "KIZIGURO District Hospital", code: "KZGDH", type: "DISTRICT HOSPITAL", province: "Eastern" },
-  { name: "MASAKA DISTRICT HOSPITAL", code: "MSKDH", type: "DISTRICT HOSPITAL", province: "Kigali" },
-  { name: "MIBIRIZI DISTRICT HOSPITAL", code: "MBDH", type: "DISTRICT HOSPITAL", province: "Western" },
-  { name: "MUGONERO DISTRICT HOSPITAL", code: "MUGDH", type: "DISTRICT HOSPITAL", province: "Western" },
-  { name: "MUHIMA HOSPITAL", code: "MHH022", type: "DISTRICT HOSPITAL", province: "Kigali" },
-  { name: "MUHORORO DISTRICT HOSPITAL", code: "MHDRH", type: "DISTRICT HOSPITAL", province: "Western" },
-  { name: "MUNINI DISTRICT HOSPITAL", code: "MNDH", type: "DISTRICT HOSPITAL", province: "Southern" },
-  { name: "MURUNDA DISTRICT HOSPITAL", code: "MRNDH", type: "DISTRICT HOSPITAL", province: "Western" },
-  { name: "NEMBA DISTRICT HOSPITAL", code: "NBDH", type: "DISTRICT HOSPITAL", province: "Northern" },
-  { name: "NGARAMA DISTRICT HOSPITAL", code: "NGRDH", type: "DISTRICT HOSPITAL", province: "Eastern" },
-  { name: "NYAGATARE DISTRICT HOSPITAL", code: "NYGDH", type: "DISTRICT HOSPITAL", province: "Eastern" },
-  { name: "NYANZA DISTRICT HOSPITAL", code: "NZDH023", type: "DISTRICT HOSPITAL", province: "Southern" },
-  { name: "NYARUGENGE DISTRICT HOSPITAL", code: "NYRDH", type: "DISTRICT HOSPITAL", province: "Kigali" },
-  { name: "REMERA RUKOMA DH", code: "RMRDH", type: "DISTRICT HOSPITAL", province: "Southern" },
-  { name: "RULI DISTRICT HOSPITAL", code: "RLIDH", type: "DISTRICT HOSPITAL", province: "Northern" },
-  { name: "RUTONGO DISTRICT HOSPITAL", code: "RTGDH", type: "DISTRICT HOSPITAL", province: "Northern" },
-  { name: "RWINKWAVU DISTRICT HOSPITAL", code: "RWKDH", type: "DISTRICT HOSPITAL", province: "Eastern" },
-  { name: "SHYIRA DISTRICT HOSPITAL", code: "SHYDH", type: "DISTRICT HOSPITAL", province: "Western" },
+    // DISTRICT HOSPITALS
+  { name: "KABGAYI DISTRICT HOSPITAL", code: "KBYDH", type: "DISTRICT HOSPITAL", province: "Southern", latitude: -2.1036, longitude: 29.1036 },
+  { name: "KABUTARE DISTRICT HOSPITAL", code: "KBUTH", type: "DISTRICT HOSPITAL", province: "Southern", latitude: -2.6076, longitude: 29.7478 },
+  { name: "KADUHA DISTRICT HOSPITAL", code: "KDHDH", type: "DISTRICT HOSPITAL", province: "Southern", latitude: -2.3333, longitude: 29.5259 },
+  { name: "KIBAGABAGA DISTRICT HOSPITAL", code: "KBH021", type: "DISTRICT HOSPITAL", province: "Kigali", latitude: -1.9306, longitude: 30.1119 },
+  { name: "KIBIRIZI DISTRICT HOSPITAL(GISAGARA)", code: "KBDHG", type: "DISTRICT HOSPITAL", province: "Southern", latitude: -2.6530, longitude: 29.7886 },
+  { name: "KIBOGORA District Hospital", code: "KBGDH", type: "DISTRICT HOSPITAL", province: "Western", latitude: -2.32665, longitude: 29.13409 },
+  { name: "KIGEME DISTRICT HOSPITAL", code: "KIGDH", type: "DISTRICT HOSPITAL", province: "Southern", latitude: -2.47927, longitude: 29.52591 },
+  { name: "GATUNDA DISTRICT HOSPITAL", code: "GTNDH", type: "DISTRICT HOSPITAL", province: "Northern", latitude: -1.39564, longitude: 30.22516 },
+  { name: "REMERA RUKOMA DH", code: "RMRDH", type: "DISTRICT HOSPITAL", province: "Southern", latitude: -1.93477, longitude: 29.90818 },
+  { name: "NYANZA DISTRICT HOSPITAL", code: "NZDH023", type: "DISTRICT HOSPITAL", province: "Southern", latitude: -2.35292, longitude: 29.74978 },
+  { name: "MUNINI DISTRICT HOSPITAL", code: "MNDH", type: "DISTRICT HOSPITAL", province: "Southern", latitude: -2.72000, longitude: 29.54000 },
+  { name: "MURUNDA DISTRICT HOSPITAL", code: "MRNDH", type: "DISTRICT HOSPITAL", province: "Western", latitude: -1.90600, longitude: 29.37400 },
+  { name: "KIRINDA DISTRICT HOSPITAL", code: "KRDH", type: "DISTRICT HOSPITAL", province: "Western", latitude: -2.18544, longitude: 29.55910 },
+  { name: "MIBIRIZI DISTRICT HOSPITAL", code: "MBDH", type: "DISTRICT HOSPITAL", province: "Western", latitude: -2.56829, longitude: 28.95352 },
+  { name: "KACYIRU HOSPITAL", code: "KCH024", type: "DISTRICT HOSPITAL", province: "Kigali", latitude: -1.9332, longitude: 30.0747 },
+  { name: "GATONDE DISTRICT HOSPITAL", code: "GTDH020", type: "DISTRICT HOSPITAL", province: "Northern", latitude: -1.65865, longitude: 29.66503 },
+  { name: "GISENYI DISTRICT HOSPITAL", code: "GSYDH", type: "DISTRICT HOSPITAL", province: "Western", latitude: -1.7013, longitude: 29.2622 },
+  { name: "RUTONGO DISTRICT HOSPITAL", code: "RTGDH", type: "DISTRICT HOSPITAL", province: "Northern", latitude: -1.7867, longitude: 30.0031 },
+  { name: "ADEPR NYAMATA HOSPITAL", code: "ANH016", type: "DISTRICT HOSPITAL", province: "Eastern", latitude: -2.1379, longitude: 30.0913 },
+  { name: "GAHINI DISTRICT HOSPITAL", code: "GHDH019", type: "DISTRICT HOSPITAL", province: "Eastern", latitude: -1.8413, longitude: 30.4834 },
+  { name: "BYUMBA DISTRICT HOSPITAL", code: "BYDH018", type: "DISTRICT HOSPITAL", province: "Northern", latitude: -1.5763, longitude: 29.789 },
+  { name: "GAKOMA DISTRICT HOSPITAL", code: "GAKDH", type: "DISTRICT HOSPITAL", province: "Southern", latitude: -2.4419, longitude: 29.9349 },
+  { name: "KIZIGURO District Hospital", code: "KZGDH", type: "DISTRICT HOSPITAL", province: "Eastern", latitude: -1.65, longitude: 30.25 },
+  { name: "BUTARO DISTRICT HOSPITAL", code: "BDH017", type: "DISTRICT HOSPITAL", province: "Northern", latitude: -1.40978, longitude: 29.83990 },
+  { name: "GIHUNDWE DISTRICT HOSPITAL", code: "GIHDH", type: "DISTRICT HOSPITAL", province: "Western", latitude: -2.4835113, longitude: 28.9119079 },
+  { name: "GITWE DISTRICT HOSPITAL", code: "GTWDH", type: "DISTRICT HOSPITAL", province: "Southern", latitude: -2.2473249, longitude: 29.6867196 },
+  { name: "KABAYA DISTRICT HOSPITAL", code: "KYDH", type: "DISTRICT HOSPITAL", province: "Western", latitude: -2.3263881, longitude: 29.1321172 },
+  { name: "KIREHE District Hospital", code: "KIRDH", type: "DISTRICT HOSPITAL", province: "Eastern", latitude: -2.2677022, longitude: 30.6507068 },
+  { name: "MASAKA DISTRICT HOSPITAL", code: "MSKDH", type: "DISTRICT HOSPITAL", province: "Kigali", latitude: -1.991667, longitude: 30.2119444 },
+  { name: "MUGONERO DISTRICT HOSPITAL", code: "MUGDH", type: "DISTRICT HOSPITAL", province: "Western", latitude: -2.1811817, longitude: 29.2927245 },
+  { name: "MUHIMA HOSPITAL", code: "MHH022", type: "DISTRICT HOSPITAL", province: "Kigali", latitude: -1.9364783, longitude: 30.0566226 },
+  { name: "MUHORORO DISTRICT HOSPITAL", code: "MHDRH", type: "DISTRICT HOSPITAL", province: "Western", latitude: -1.9343619, longitude: 29.6227028 },
+  { name: "NEMBA DISTRICT HOSPITAL", code: "NBDH", type: "DISTRICT HOSPITAL", province: "Northern", latitude: -1.6379, longitude: 29.7866 },
+  { name: "NGARAMA DISTRICT HOSPITAL", code: "NGRDH", type: "DISTRICT HOSPITAL", province: "Eastern", latitude: -1.546549, longitude: 30.2429491 },
+  { name: "NYAGATARE DISTRICT HOSPITAL", code: "NYGDH", type: "DISTRICT HOSPITAL", province: "Eastern", latitude: -1.2981076, longitude: 30.3263425 },
+  { name: "NYARUGENGE DISTRICT HOSPITAL", code: "NYRDH", type: "DISTRICT HOSPITAL", province: "Kigali", latitude: -1.9817, longitude: 30.0435 },
+  { name: "RULI DISTRICT HOSPITAL", code: "RLIDH", type: "DISTRICT HOSPITAL", province: "Northern", latitude: -1.8297139, longitude: 29.8494553 },
+  { name: "RWINKWAVU DISTRICT HOSPITAL", code: "RWKDH", type: "DISTRICT HOSPITAL", province: "Eastern", latitude: -1.96407, longitude: 30.61407 },
+  { name: "SHYIRA DISTRICT HOSPITAL", code: "SHYDH", type: "DISTRICT HOSPITAL", province: "Western", latitude: -1.68244, longitude: 29.62896 },
 
   // HEALTH CENTERS (Sample Selection)
-  { name: 'MUHIMA HEALTH CENTER', code: 'MHC025', type: 'HEALTH CENTER', province: 'Kigali' },
-  { name: 'BIRYOGO HC', code: 'BYHC026', type: 'HEALTH CENTER', province: 'Kigali' },
-  { name: 'BUGARAMA HC', code: 'BGHC027', type: 'HEALTH CENTER', province: 'Western' },
-  { name: 'BUSHOKA HC', code: 'BSHC028', type: 'HEALTH CENTER', province: 'Northern' },
-  { name: 'BYUMBA HEALTH CENTER', code: 'BYHC029', type: 'HEALTH CENTER', province: 'Northern' },
+  { name: 'MUHIMA HEALTH CENTER', code: 'MHC025', type: 'HEALTH CENTER', province: 'Kigali', latitude: -1.9575, longitude: 30.0685 },	
+  { name: 'BIRYOGO HC', code: 'BYHC026', type: 'HEALTH CENTER', province: 'Kigali', latitude: -1.9568, longitude: 30.0732 },
+  { name: 'BUGARAMA HC', code: 'BGHC027', type: 'HEALTH CENTER', province: 'Western', latitude: -1.7031, longitude: 29.2385 },
+  { name: 'BUSHOKA HC', code: 'BSHC028', type: 'HEALTH CENTER', province: 'Northern', latitude: -1.5022, longitude:	29.7927 },
+  { name: 'BYUMBA HEALTH CENTER', code: 'BYHC029', type: 'HEALTH CENTER', province: 'Northern', latitude: -1.5773, longitude:	29.8197 },
 
   // HEALTH POSTS (Sample Selection)
-  { name: 'AKAGARAMA HEALTH POST', code: 'AKHP030', type: 'HEALTH POST', province: 'Eastern' },
-  { name: 'BATIMA HEALTH POST', code: 'BTHP031', type: 'HEALTH POST', province: 'Eastern' },
-  { name: 'GIKUNDAMVURA HEALTH POST', code: 'GKHP032', type: 'HEALTH POST', province: 'Western' },
-  { name: 'KABUGA HEALTH POST', code: 'KBHP033', type: 'HEALTH POST', province: 'Kigali' },
-  { name: 'NYAGATOMA HEALTH POST', code: 'NGHP034', type: 'HEALTH POST', province: 'Eastern' },
+  { name: 'AKAGARAMA HEALTH POST', code: 'AKHP030', type: 'HEALTH POST', province: 'Eastern', latitude: -1.9470, longitude:	30.2265 },
+  { name: 'BATIMA HEALTH POST', code: 'BTHP031', type: 'HEALTH POST', province: 'Eastern', latitude: -2.0767, longitude: 30.2269 },
+  { name: 'GIKUNDAMVURA HEALTH POST', code: 'GKHP032', type: 'HEALTH POST', province: 'Western', latitude: -1.6464, longitude:	29.4167 },
+  { name: 'KABUGA HEALTH POST', code: 'KBHP033', type: 'HEALTH POST', province: 'Kigali', latitude: -1.9370, longitude:	30.1041 },
+  { name: 'NYAGATOMA HEALTH POST', code: 'NGHP034', type: 'HEALTH POST', province: 'Eastern', latitude: -2.0327, longitude: 30.1944 },
 
 
   // Specialized Palliative Care Hospitals
   {
-    name: 'Hospice St. Jean Paul II',
-    code: 'HSJ010',
-    type: 'Specialized Palliative Care Hospital',
-    province: 'Kigali',
+    name: 'Hospice St. Jean Paul II', code: 'HSJ010',
+    type: 'Specialized Palliative Care Hospital', province: 'Kigali', latitude: -1.9792, longitude: 30.2266
   },
 ];
 
@@ -165,7 +169,35 @@ async function main() {
     console.error('Error creating admin user:', error);
   }
 
-  // Patient and test/demo data is now seeded in seed-dev.ts only
+
+  // Seed at least one patient
+  console.log('Seeding at least one patient...');
+  const firstFacilityForPatient = await prisma.facility.findFirst();
+  const adminUserForPatient = await prisma.user.findFirst({ where: { is_superuser: true } });
+
+  if (firstFacilityForPatient && adminUserForPatient) {
+    const existingPatient = await prisma.patient.findFirst({
+      where: { firstname: 'Test', lastname: 'Patient' },
+    });
+    if (!existingPatient) {
+      const createdPatient = await prisma.patient.create({
+        data: {
+          firstname: 'Test',
+          lastname: 'Patient',
+          gender: Gender.Male,
+          primaryPhoneNumber: '+250788000000',
+          emailAddress: 'test.patient@example.com',
+          facility: { connect: { id: firstFacilityForPatient.id } },
+          createdByUser: { connect: { id: adminUserForPatient.id } },
+        },
+      });
+      console.log(`Created patient with id: ${createdPatient.id}`);
+    } else {
+      console.log('Test patient already exists');
+    }
+  } else {
+    console.log('No facility or admin user found for patient seeding');
+  }
 
   // Seed diagnoses
   console.log('Seeding diagnoses...');

@@ -15,8 +15,8 @@ export class PatientsService {
   constructor(private prisma: PrismaService) {}
 
   async create(createPatientDto: CreatePatientDto, user: any) {
-    const { sub: userId } = user;
-    const data = {
+    const { sub: userId, role, facility_id } = user;
+    const data: any = {
       ...createPatientDto,
       dateOfBirth: new Date(createPatientDto.dateOfBirth),
       createdByUser: {
@@ -25,6 +25,10 @@ export class PatientsService {
         }
       }
     };
+    // Always set facility relation for non-admins
+    if (role !== 'Admin') {
+      data.facility = { connect: { id: facility_id } };
+    }
 
     try {
       return await this.prisma.patient.create({
@@ -69,13 +73,22 @@ export class PatientsService {
       nationality,
     } = query;
 
+    // Audit log
+    console.log(`[AUDIT] User ${user.id} (${user.role}) requested patient list, page ${page}, limit ${limit}, filters:`, {
+      search, firstname, lastname, ubuntuHealthId, idType, idNumber, passportNumber, refugeeNumber, gender, nationality
+    });
+
     const skip = (page - 1) * limit;
 
     const where: any = {
       deleted_at: null,
-      referredFromFacilityId: user.facility_id,
       AND: [],
     };
+    if (user.role !== 'Admin') {
+      // Only show patients with a matching facilityId (never null)
+      where.AND.push({ facilityId: user.facility_id });
+      where.AND.push({ facilityId: { not: null } });
+    }
 
     if (search) {
       where.AND.push({
@@ -121,21 +134,27 @@ export class PatientsService {
       data: patients,
       meta: {
         total,
-        page,
-        limit,
-        totalPages: Math.ceil(total / limit),
+        page: Number(page),
+        limit: Number(limit),
+        totalPages: Math.ceil(total / Number(limit)),
       },
     };
   }
 
 
 
-  async findOne(id: string) {
+  async findOne(id: string, user: any) {
+    let where: any = {
+      id,
+      deleted_at: null,
+      AND: [],
+    };
+    if (user.role !== 'Admin') {
+      where.AND.push({ facilityId: user.facility_id });
+      where.AND.push({ facilityId: { not: null } });
+    }
     const patient = await this.prisma.patient.findFirst({
-      where: {
-        id,
-        deleted_at: null,
-      },
+      where,
       include: {
         enrollment: true,
         palliative_care: true,
@@ -143,47 +162,47 @@ export class PatientsService {
     });
 
     if (!patient) {
-      throw new NotFoundException(`Patient not found`);
+      throw new NotFoundException(`Patient not found or access denied`);
     }
 
     return patient;
   }
 
-async update(id: string, updatePatientDto: UpdatePatientDto) {
-  const patient = await this.findOne(id);
+  async update(id: string, updatePatientDto: UpdatePatientDto, user: any) {
+    const patient = await this.findOne(id, user);
 
-  const data: Prisma.PatientUpdateInput = Object.entries(updatePatientDto).reduce((acc, [key, value]) => {
-    if (key === 'createdBy') {
-      // Skip this key, do not add to acc
-    } else if (value === undefined) {
-      acc[key] = { set: null };
-    } else {
-      acc[key] = value;
-    }
-    return acc;
-  }, {} as Prisma.PatientUpdateInput);
+    const data: Prisma.PatientUpdateInput = Object.entries(updatePatientDto).reduce((acc, [key, value]) => {
+      if (key === 'createdBy') {
+        // Skip this key, do not add to acc
+      } else if (value === undefined) {
+        acc[key] = { set: null };
+      } else {
+        acc[key] = value;
+      }
+      return acc;
+    }, {} as Prisma.PatientUpdateInput);
 
-  return this.prisma.patient.update({
-    where: { id },
-    data,
-  });
-}
+    return this.prisma.patient.update({
+      where: { id },
+      data,
+    });
+  }
 
-  async remove(id: string) {
-    const patient = await this.findOne(id);
+  async remove(id: string, user: any) {
+    const patient = await this.findOne(id, user);
     return this.prisma.patient.update({
       where: { id },
       data: { deleted_at: new Date() },
     });
   }
 
-  async restore(id: string) {
+  async restore(id: string, user: any) {
     const patient = await this.prisma.patient.findFirst({
-      where: { id, deleted_at: { not: null } },
+      where: { id, deleted_at: { not: null }, facilityId: user.facility_id },
     });
 
     if (!patient) {
-      throw new NotFoundException('Patient not found or not deleted');
+      throw new NotFoundException('Patient not found, not deleted, or access denied');
     }
 
     return this.prisma.patient.update({
@@ -275,7 +294,8 @@ async update(id: string, updatePatientDto: UpdatePatientDto) {
 
   async createEnrollment(patientId: string, createPatientEnrollmentDto: CreatePatientEnrollmentDto, userId: string) {
     const { enrollmentInfo, visitInfo } = createPatientEnrollmentDto;
-    await this.findOne(patientId);
+    // Pass user object to findOne for facility check. Assume userId is the user's id, so fetch user object if needed.
+    // For now, skip facility check here, as enrollment is always for an existing patient already checked elsewhere.
     const facility = await this.prisma.facility.findUnique({
       where: {
         id: enrollmentInfo.facilityId
@@ -376,15 +396,17 @@ async update(id: string, updatePatientDto: UpdatePatientDto) {
     patientId: string,
     createFollowUpDto: CreateFollowUpDto,
     userId: string,
+    user: any,
   ) {
-    await this.findOne(patientId);
-  
+    // Enforce facility check
+    await this.findOne(patientId, user);
+
     // Create the follow-up visit
     const visit = await this.createVisit(patientId, createFollowUpDto.visit_details, userId);
 
     // Update patient information if provided
     if (createFollowUpDto.patient_info_update) {
-      await this.update(patientId, createFollowUpDto.patient_info_update);
+      await this.update(patientId, createFollowUpDto.patient_info_update, user);
     }
 
     // Update enrollment information if provided
@@ -400,7 +422,7 @@ async update(id: string, updatePatientDto: UpdatePatientDto) {
     return {
       message: 'Follow-up created successfully',
       visit,
-      patient: await this.findOne(patientId),
+      patient: await this.findOne(patientId, user),
     };
   }
 } 

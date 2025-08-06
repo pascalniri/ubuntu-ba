@@ -1,0 +1,33 @@
+import { Controller, Get, Request, UseGuards } from '@nestjs/common';
+import { ApiOkResponse, ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
+import { DashboardStatsDto } from './dto/dashboard-stats.dto';
+import { DashboardService } from './dashboard.service';
+import { Query } from '@nestjs/common';
+import { LostToFollowUpPatientDto } from './dto/lost-to-follow-up.dto';
+import { LostToFollowUpQueryDto } from './dto/lost-to-follow-up-query.dto';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+
+@ApiTags('Dashboard')
+@ApiBearerAuth()
+@Controller('dashboard')
+@UseGuards(JwtAuthGuard)
+export class DashboardController {
+  constructor(private dashboardService: DashboardService) {}
+
+  @Get('admin')
+  @ApiOkResponse({ type: DashboardStatsDto, description: 'Dashboard statistics' })
+  getAdminDashboard(): Promise<DashboardStatsDto> {
+    return this.dashboardService.getAdminDashboard();
+  }
+
+  @Get('lost-to-follow-up')
+  @ApiOperation({ summary: 'Get lost to follow up patients', description: 'Returns lost to follow up patients. Admins see all, others see only their facility.' })
+  @ApiOkResponse({ type: [LostToFollowUpPatientDto], description: 'List of lost to follow up patients' })
+  async getLostToFollowUp(
+    @Query() query: LostToFollowUpQueryDto,
+    @Request() req,
+  ): Promise<LostToFollowUpPatientDto[]> {
+    const user = req.user;
+    return this.dashboardService.getLostToFollowUpPatients(query, user);
+  }
+}

@@ -22,7 +22,7 @@ import {
   IsEmail,
 } from 'class-validator';
 
-export class CreatePatientDto {
+export class CreatePaperPatientDto {
   
   @ApiProperty()
   @IsString()
@@ -95,17 +95,17 @@ export class CreatePatientDto {
   @IsOptional()
   maritalStatus?: MaritalStatus;
 
-  @ApiProperty({ required: false })
+  @ApiProperty({ required: false, description: 'Primary phone number' })
   @IsString()
   @IsOptional()
   primaryPhoneNumber?: string;
 
-  @ApiProperty({ required: false })
+  @ApiProperty({ required: false, description: 'Secondary phone number' })
   @IsString()
   @IsOptional()
   secondaryPhoneNumber?: string;
 
-  @ApiProperty({ required: false })
+  @ApiProperty({ required: false, description: 'Email address' })
   @IsEmail()
   @IsOptional()
   emailAddress?: string;

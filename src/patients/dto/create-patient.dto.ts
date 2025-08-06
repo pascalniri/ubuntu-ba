@@ -108,7 +108,8 @@ export class CreatePatientDto {
 
   @ApiProperty({
     description: 'Primary phone number',
-    example: '+250788123456'
+    example: '+250788123456',
+    required: false
   })
   @IsString()
   @IsOptional()
@@ -116,7 +117,8 @@ export class CreatePatientDto {
 
   @ApiProperty({
     description: 'Secondary phone number',
-    example: '+250788123456'
+    example: '+250788123456',
+    required: false
   })
   @IsString()
   @IsOptional()
@@ -124,7 +126,8 @@ export class CreatePatientDto {
 
   @ApiProperty({
     description: 'Email address',
-    example: 'admin@ubuntuhealth.org'
+    example: 'admin@ubuntuhealth.org',
+    required: false
   })
   @IsEmail()
   @IsOptional()

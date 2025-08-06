@@ -6,7 +6,7 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 
 function parseCorsOrigins(corsOriginsString: string): string[] | boolean {
   if (!corsOriginsString) {
-    console.warn('No CORS_ORIGINS specified, allowing all origins');
+    // ...existing code...
     return true; // Allow all origins if none specified
   }
 
@@ -19,7 +19,7 @@ function parseCorsOrigins(corsOriginsString: string): string[] | boolean {
         new URL(origin);
         return true;
       } catch {
-        console.warn(`Invalid CORS origin ignored: ${origin}`);
+        // ...existing code...
         return false;
       }
     });
@@ -37,6 +37,9 @@ async function bootstrap() {
   // Parse and validate CORS origins
   const corsOriginsString = configService.get<string>('CORS_ORIGINS', '');
   const corsOrigins = parseCorsOrigins(corsOriginsString);
+  if (!corsOriginsString) {
+    console.warn('No CORS_ORIGINS specified, allowing all origins');
+  }
 
   // Enable CORS
   app.enableCors({
@@ -45,6 +48,11 @@ async function bootstrap() {
     allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
     credentials: true,
   });
+  if (Array.isArray(corsOrigins)) {
+    console.log(`CORS enabled for origins: ${corsOrigins.join(', ')}`);
+  } else {
+    console.log('CORS enabled for all origins');
+  }
 
   // Set global prefix
   app.setGlobalPrefix(configService.get('API_PREFIX', 'api'));
@@ -63,11 +71,5 @@ async function bootstrap() {
   await app.listen(port);
   console.log(`Application is running on: http://localhost:${port}`);
   console.log(`Swagger documentation is available at: http://localhost:${port}/docs`);
-  
-  if (Array.isArray(corsOrigins)) {
-    console.log(`CORS enabled for origins: ${corsOrigins.join(', ')}`);
-  } else {
-    console.log('CORS enabled for all origins');
-  }
 }
 bootstrap();

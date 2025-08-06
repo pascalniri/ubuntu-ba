@@ -20,6 +20,8 @@ import { TransportationModesModule } from './transportation-modes/transportation
 import { OccupationsModule } from './occupations/occupations.module';
 import { InterventionsModule } from './interventions/interventions.module';
 import { PatientPaperModule } from './patient-paper/patient-paper.module';
+import { DashboardModule } from './dashboard/dashboard.module';
+import { MapModule } from './admin/map/map.module';
 
 @Module({
   imports: [
@@ -50,6 +52,8 @@ import { PatientPaperModule } from './patient-paper/patient-paper.module';
     OccupationsModule,
     InterventionsModule,
     PatientPaperModule,
+    DashboardModule,
+    MapModule,
   ],
   controllers: [HealthController],
   providers: [],

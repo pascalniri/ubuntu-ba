@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { SymptomsController } from './symptoms.controller';
 import { SymptomsService } from './symptoms.service';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import { PrismaModule } from 'src/prisma/prisma.module';
+import { PrismaModule } from '../prisma/prisma.module';
 import { JwtModule } from '@nestjs/jwt';
 
 @Module({

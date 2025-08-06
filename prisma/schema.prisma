@@ -116,6 +116,8 @@ model Facility {
   code        String              @unique
   type        String
   province    String
+  latitude    Float?
+  longitude   Float?
   deleted_at  DateTime?
   created_at  DateTime            @default(now())
   updated_at  DateTime            @default(now()) @updatedAt

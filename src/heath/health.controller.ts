@@ -1,10 +1,11 @@
+
 import { Controller, Get } from '@nestjs/common';
 
-@Controller('health')
+@Controller()
 export class HealthController {
   private readonly startTime = Date.now();
 
-  @Get()
+  @Get('health')
   health() {
     const uptime = process.uptime();
     const uptimeFormatted = this.formatUptime(uptime);
@@ -14,6 +15,11 @@ export class HealthController {
       timestamp: new Date().toISOString(),
       uptime: uptimeFormatted,
     };
+  }
+
+  @Get('/')
+  root() {
+    return 'Hello World!';
   }
 
   private formatUptime(uptime: number): string {
