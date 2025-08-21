@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateTraditionalMedicineDto } from './dto/create-traditional-medicine.dto';
 import { UpdateTraditionalMedicineDto } from './dto/update-traditional-medicine.dto';
@@ -12,11 +16,12 @@ export class TraditionalMedicinesService {
       throw new BadRequestException('Name is required');
     }
 
-    const existingTraditionalMedicine = await this.prisma.traditionalMedicine.findFirst({
-      where: {
-        name: createTraditionalMedicineDto.name,
-      },
-    });
+    const existingTraditionalMedicine =
+      await this.prisma.traditionalMedicine.findFirst({
+        where: {
+          name: createTraditionalMedicineDto.name,
+        },
+      });
 
     if (existingTraditionalMedicine) {
       throw new BadRequestException('Traditional medicine type already exists');
@@ -39,12 +44,14 @@ export class TraditionalMedicinesService {
   }
 
   async findOne(id: string) {
-    const traditionalMedicine = await this.prisma.traditionalMedicine.findFirst({
-      where: {
-        id,
-        deleted_at: null,
+    const traditionalMedicine = await this.prisma.traditionalMedicine.findFirst(
+      {
+        where: {
+          id,
+          deleted_at: null,
+        },
       },
-    });
+    );
 
     if (!traditionalMedicine) {
       throw new NotFoundException('Traditional medicine type not found');
@@ -53,11 +60,14 @@ export class TraditionalMedicinesService {
     return traditionalMedicine;
   }
 
-  async update(id: string, updateTraditionalMedicineDto: UpdateTraditionalMedicineDto) {
+  async update(
+    id: string,
+    updateTraditionalMedicineDto: UpdateTraditionalMedicineDto,
+  ) {
     if (!updateTraditionalMedicineDto.name) {
-        throw new BadRequestException('Name is required');
+      throw new BadRequestException('Name is required');
     }
-  
+
     await this.findOne(id);
 
     return this.prisma.traditionalMedicine.update({
@@ -76,4 +86,4 @@ export class TraditionalMedicinesService {
       },
     });
   }
-} 
+}

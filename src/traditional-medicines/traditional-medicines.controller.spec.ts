@@ -21,8 +21,12 @@ describe('TraditionalMedicinesController', () => {
       providers: [TraditionalMedicinesService],
     }).compile();
 
-    controller = module.get<TraditionalMedicinesController>(TraditionalMedicinesController);
-    service = module.get<TraditionalMedicinesService>(TraditionalMedicinesService);
+    controller = module.get<TraditionalMedicinesController>(
+      TraditionalMedicinesController,
+    );
+    service = module.get<TraditionalMedicinesService>(
+      TraditionalMedicinesService,
+    );
     prisma = module.get<PrismaService>(PrismaService);
 
     // Create a test admin user
@@ -41,7 +45,11 @@ describe('TraditionalMedicinesController', () => {
           create: {
             name: faker.company.name(),
             code: faker.string.alphanumeric(6).toUpperCase(),
-            type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+            type: faker.helpers.arrayElement([
+              'Hospital',
+              'Clinic',
+              'Health Center',
+            ]),
             province: faker.location.state(),
           },
         },
@@ -85,9 +93,9 @@ describe('TraditionalMedicinesController', () => {
         name: '',
       };
 
-      await expect(controller.create(createTraditionalMedicineDto))
-        .rejects
-        .toThrow(BadRequestException);
+      await expect(
+        controller.create(createTraditionalMedicineDto),
+      ).rejects.toThrow(BadRequestException);
     });
 
     it('should throw BadRequestException when traditional medicine type already exists', async () => {
@@ -95,9 +103,9 @@ describe('TraditionalMedicinesController', () => {
         name: testTraditionalMedicine.name,
       };
 
-      await expect(controller.create(createTraditionalMedicineDto))
-        .rejects
-        .toThrow(BadRequestException);
+      await expect(
+        controller.create(createTraditionalMedicineDto),
+      ).rejects.toThrow(BadRequestException);
     });
   });
 
@@ -122,11 +130,15 @@ describe('TraditionalMedicinesController', () => {
 
     it('should not return deleted traditional medicine types', async () => {
       // Create and delete a traditional medicine
-      const traditionalMedicine = await controller.create({ name: faker.commerce.productName() });
+      const traditionalMedicine = await controller.create({
+        name: faker.commerce.productName(),
+      });
       await controller.remove(traditionalMedicine.id);
 
       const result = await controller.findAll();
-      expect(result.find(m => m.id === traditionalMedicine.id)).toBeUndefined();
+      expect(
+        result.find((m) => m.id === traditionalMedicine.id),
+      ).toBeUndefined();
     });
   });
 
@@ -140,9 +152,9 @@ describe('TraditionalMedicinesController', () => {
 
     it('should throw NotFoundException when traditional medicine type does not exist', async () => {
       const nonExistentId = faker.string.uuid();
-      await expect(controller.findOne(nonExistentId))
-        .rejects
-        .toThrow(NotFoundException);
+      await expect(controller.findOne(nonExistentId)).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
@@ -152,7 +164,10 @@ describe('TraditionalMedicinesController', () => {
         name: faker.commerce.productName(),
       };
 
-      const result = await controller.update(testTraditionalMedicine.id, updateTraditionalMedicineDto);
+      const result = await controller.update(
+        testTraditionalMedicine.id,
+        updateTraditionalMedicineDto,
+      );
       expect(result).toBeDefined();
       expect(result.id).toBe(testTraditionalMedicine.id);
       expect(result.name).toBe(updateTraditionalMedicineDto.name);
@@ -163,9 +178,12 @@ describe('TraditionalMedicinesController', () => {
         name: '',
       };
 
-      await expect(controller.update(testTraditionalMedicine.id, updateTraditionalMedicineDto))
-        .rejects
-        .toThrow(BadRequestException);
+      await expect(
+        controller.update(
+          testTraditionalMedicine.id,
+          updateTraditionalMedicineDto,
+        ),
+      ).rejects.toThrow(BadRequestException);
     });
 
     it('should throw NotFoundException when traditional medicine type does not exist', async () => {
@@ -174,9 +192,9 @@ describe('TraditionalMedicinesController', () => {
         name: faker.commerce.productName(),
       };
 
-      await expect(controller.update(nonExistentId, updateTraditionalMedicineDto))
-        .rejects
-        .toThrow(NotFoundException);
+      await expect(
+        controller.update(nonExistentId, updateTraditionalMedicineDto),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 
@@ -188,14 +206,18 @@ describe('TraditionalMedicinesController', () => {
 
       // Verify the traditional medicine type is not returned in findAll
       const allTraditionalMedicines = await controller.findAll();
-      expect(allTraditionalMedicines.find(m => m.id === testTraditionalMedicine.id)).toBeUndefined();
+      expect(
+        allTraditionalMedicines.find(
+          (m) => m.id === testTraditionalMedicine.id,
+        ),
+      ).toBeUndefined();
     });
 
     it('should throw NotFoundException when traditional medicine type does not exist', async () => {
       const nonExistentId = faker.string.uuid();
-      await expect(controller.remove(nonExistentId))
-        .rejects
-        .toThrow(NotFoundException);
+      await expect(controller.remove(nonExistentId)).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
-}); 
+});

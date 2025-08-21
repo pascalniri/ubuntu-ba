@@ -6,4 +6,4 @@ export class SectorDto {
     example: 'Kacyiru',
   })
   name: string;
-} 
+}

@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateFrequencyDto } from './dto/create-frequency.dto';
 import { UpdateFrequencyDto } from './dto/update-frequency.dto';
@@ -16,12 +20,14 @@ export class FrequenciesService {
       where: {
         OR: [
           { code: createFrequencyDto.code },
-          { name: createFrequencyDto.name }
-        ]
-      }
+          { name: createFrequencyDto.name },
+        ],
+      },
     });
     if (existingFrequency) {
-      throw new BadRequestException('Frequency with this code or name already exists');
+      throw new BadRequestException(
+        'Frequency with this code or name already exists',
+      );
     }
     return this.prisma.frequencies.create({ data: createFrequencyDto });
   }
@@ -31,7 +37,9 @@ export class FrequenciesService {
   }
 
   async findOne(id: string) {
-    const frequency = await this.prisma.frequencies.findUnique({ where: { id } });
+    const frequency = await this.prisma.frequencies.findUnique({
+      where: { id },
+    });
     if (!frequency || frequency.deleted_at) {
       throw new NotFoundException('Frequency not found');
     }
@@ -44,21 +52,26 @@ export class FrequenciesService {
       where: {
         OR: [
           { code: updateFrequencyDto.code },
-          { name: updateFrequencyDto.name }
+          { name: updateFrequencyDto.name },
         ],
-        NOT: { id }
-      }
+        NOT: { id },
+      },
     });
 
     if (existingFrequency) {
-      throw new BadRequestException('Frequency with this code or name already exists');
+      throw new BadRequestException(
+        'Frequency with this code or name already exists',
+      );
     }
-    
+
     if (!updateFrequencyDto.name && !updateFrequencyDto.code) {
       throw new BadRequestException('Name and code are required');
     }
 
-    return this.prisma.frequencies.update({ where: { id }, data: updateFrequencyDto });
+    return this.prisma.frequencies.update({
+      where: { id },
+      data: updateFrequencyDto,
+    });
   }
 
   async remove(id: string) {
@@ -68,4 +81,4 @@ export class FrequenciesService {
       data: { deleted_at: new Date() },
     });
   }
-} 
+}

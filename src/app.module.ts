@@ -22,6 +22,9 @@ import { InterventionsModule } from './interventions/interventions.module';
 import { PatientPaperModule } from './patient-paper/patient-paper.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { MapModule } from './admin/map/map.module';
+import { AnalyticsModule } from './analytics/analytics.module';
+import { GoalsOfCareModule } from './goals-of-care/goals-of-care.module';
+import { TreatmentsModule } from './treatments/treatments.module';
 
 @Module({
   imports: [
@@ -54,6 +57,9 @@ import { MapModule } from './admin/map/map.module';
     PatientPaperModule,
     DashboardModule,
     MapModule,
+    GoalsOfCareModule,
+  TreatmentsModule,
+    AnalyticsModule,
   ],
   controllers: [HealthController],
   providers: [],

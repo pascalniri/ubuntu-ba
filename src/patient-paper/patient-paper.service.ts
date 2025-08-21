@@ -1,4 +1,4 @@
-  import { Injectable, BadRequestException } from '@nestjs/common';
+import { Injectable, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreatePaperPatientDto } from './dto/create-patient.dto';
 import {
@@ -10,22 +10,27 @@ import {
   HIVStatus,
 } from '@prisma/client';
 
-
 @Injectable()
 export class PatientPaperService {
   constructor(private readonly prisma: PrismaService) {}
 
-// src/patient-paper/patient-paper.service.ts
+  // src/patient-paper/patient-paper.service.ts
 
   async create(dto: CreatePaperPatientDto, user: any) {
     if (!dto.createdBy || typeof dto.createdBy !== 'string') {
-      throw new BadRequestException('createdBy is required and must be a string');
+      throw new BadRequestException(
+        'createdBy is required and must be a string',
+      );
     }
     if (!user.facility_id) {
-      throw new BadRequestException('User is not associated with any facility. Cannot create patient.');
+      throw new BadRequestException(
+        'User is not associated with any facility. Cannot create patient.',
+      );
     }
     // Audit log
-    console.log(`[AUDIT] User ${user.id} (${user.role}) created a patient with UbuntuHealthId: ${dto.ubuntuHealthId}`);
+    console.log(
+      `[AUDIT] User ${user.id} (${user.role}) created a patient with UbuntuHealthId: ${dto.ubuntuHealthId}`,
+    );
     try {
       // Validate enums explicitly (optional, for early feedback)
       if (dto.idType && !Object.values(IdType).includes(dto.idType)) {
@@ -34,13 +39,22 @@ export class PatientPaperService {
       if (!Object.values(Gender).includes(dto.gender)) {
         throw new BadRequestException('Invalid gender');
       }
-      if (dto.maritalStatus && !Object.values(MaritalStatus).includes(dto.maritalStatus)) {
+      if (
+        dto.maritalStatus &&
+        !Object.values(MaritalStatus).includes(dto.maritalStatus)
+      ) {
         throw new BadRequestException('Invalid maritalStatus');
       }
-      if (dto.settlementArea && !Object.values(SettlementArea).includes(dto.settlementArea)) {
+      if (
+        dto.settlementArea &&
+        !Object.values(SettlementArea).includes(dto.settlementArea)
+      ) {
         throw new BadRequestException('Invalid settlementArea');
       }
-      if (dto.accessToElectricity && !Object.values(ElectricityAccess).includes(dto.accessToElectricity)) {
+      if (
+        dto.accessToElectricity &&
+        !Object.values(ElectricityAccess).includes(dto.accessToElectricity)
+      ) {
         throw new BadRequestException('Invalid accessToElectricity');
       }
       if (dto.hivStatus && !Object.values(HIVStatus).includes(dto.hivStatus)) {
@@ -90,11 +104,17 @@ export class PatientPaperService {
           dobType: dto.dobType ?? null,
           dateOfBirth: dto.dateOfBirth ? new Date(dto.dateOfBirth) : null,
           admissionDate: dto.admissionDate ? new Date(dto.admissionDate) : null,
-          enrollmentDate: dto.enrollmentDate ? new Date(dto.enrollmentDate) : null,
+          enrollmentDate: dto.enrollmentDate
+            ? new Date(dto.enrollmentDate)
+            : null,
           outcome: dto.outcome ?? null,
           status: dto.status ?? null,
-          cancerDiagnosisId: dto.cancerDiagnosisId ? String(dto.cancerDiagnosisId) : null,
-          referredFromFacilityId: dto.referredFromFacilityId ? String(dto.referredFromFacilityId) : null,
+          cancerDiagnosisId: dto.cancerDiagnosisId
+            ? String(dto.cancerDiagnosisId)
+            : null,
+          referredFromFacilityId: dto.referredFromFacilityId
+            ? String(dto.referredFromFacilityId)
+            : null,
           registrationSource: 1,
           emrPatientId: dto.emrPatientId ?? null,
           hospitalisedId: dto.hospitalisedId ?? null,
@@ -128,9 +148,11 @@ export class PatientPaperService {
       gender,
       nationality,
     } = filters;
-    
+
     if (!user.facility_id && user.role !== 'Admin') {
-      throw new BadRequestException('User is not associated with any facility. Cannot filter patients.');
+      throw new BadRequestException(
+        'User is not associated with any facility. Cannot filter patients.',
+      );
     }
 
     const skip = (page - 1) * limit;
@@ -140,7 +162,6 @@ export class PatientPaperService {
     };
     if (user.role !== 'Admin') {
       where.facilityId = user.facility_id;
-      
     }
     if (search) {
       where.AND.push({
@@ -154,15 +175,32 @@ export class PatientPaperService {
         ],
       });
     }
-    if (firstname) where.AND.push({ firstname: { contains: firstname, mode: 'insensitive' } });
-    if (lastname) where.AND.push({ lastname: { contains: lastname, mode: 'insensitive' } });
-    if (ubuntuHealthId) where.AND.push({ ubuntuHealthId: { contains: ubuntuHealthId, mode: 'insensitive' } });
+    if (firstname)
+      where.AND.push({
+        firstname: { contains: firstname, mode: 'insensitive' },
+      });
+    if (lastname)
+      where.AND.push({ lastname: { contains: lastname, mode: 'insensitive' } });
+    if (ubuntuHealthId)
+      where.AND.push({
+        ubuntuHealthId: { contains: ubuntuHealthId, mode: 'insensitive' },
+      });
     if (idType) where.AND.push({ idType });
-    if (idNumber) where.AND.push({ idNumber: { contains: idNumber, mode: 'insensitive' } });
-    if (passportNumber) where.AND.push({ passportNumber: { contains: passportNumber, mode: 'insensitive' } });
-    if (refugeeNumber) where.AND.push({ refugeeNumber: { contains: refugeeNumber, mode: 'insensitive' } });
+    if (idNumber)
+      where.AND.push({ idNumber: { contains: idNumber, mode: 'insensitive' } });
+    if (passportNumber)
+      where.AND.push({
+        passportNumber: { contains: passportNumber, mode: 'insensitive' },
+      });
+    if (refugeeNumber)
+      where.AND.push({
+        refugeeNumber: { contains: refugeeNumber, mode: 'insensitive' },
+      });
     if (gender) where.AND.push({ gender });
-    if (nationality) where.AND.push({ nationality: { contains: nationality, mode: 'insensitive' } });
+    if (nationality)
+      where.AND.push({
+        nationality: { contains: nationality, mode: 'insensitive' },
+      });
 
     const [patients, total] = await Promise.all([
       this.prisma.patient.findMany({
@@ -205,9 +243,12 @@ export class PatientPaperService {
       where: { id },
     });
   }
-  
-  
-  async update(id: string, updatePatientDto: Partial<CreatePaperPatientDto>, user: any) {
+
+  async update(
+    id: string,
+    updatePatientDto: Partial<CreatePaperPatientDto>,
+    user: any,
+  ) {
     try {
       // Admin can update any, others only their facility's patients
       const patient = await this.prisma.patient.findUnique({ where: { id } });
@@ -218,7 +259,9 @@ export class PatientPaperService {
         throw new BadRequestException('Access denied: not your facility');
       }
       // Audit log
-      console.log(`[AUDIT] User ${user.id} (${user.role}) updated patient ${id}`);
+      console.log(
+        `[AUDIT] User ${user.id} (${user.role}) updated patient ${id}`,
+      );
       console.log('[DEBUG] Update DTO:', updatePatientDto);
       return await this.prisma.patient.update({
         where: { id },

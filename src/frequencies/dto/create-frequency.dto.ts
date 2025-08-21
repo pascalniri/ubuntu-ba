@@ -25,4 +25,4 @@ export class CreateFrequencyDto {
   @IsString()
   @IsNotEmpty()
   description: string;
-} 
+}

@@ -21,4 +21,4 @@ import { JwtModule } from '@nestjs/jwt';
   providers: [PainSeverityService],
   exports: [PainSeverityService],
 })
-export class PainSeverityModule {} 
+export class PainSeverityModule {}

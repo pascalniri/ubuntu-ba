@@ -41,7 +41,11 @@ describe('OccupationsController', () => {
           create: {
             name: faker.company.name(),
             code: faker.string.alphanumeric(6).toUpperCase(),
-            type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+            type: faker.helpers.arrayElement([
+              'Hospital',
+              'Clinic',
+              'Health Center',
+            ]),
             province: faker.location.state(),
           },
         },
@@ -70,7 +74,10 @@ describe('OccupationsController', () => {
         name: faker.person.jobTitle(),
       };
 
-      const result = await controller.create({ user: { sub: testUser.id } }, createOccupationDto);
+      const result = await controller.create(
+        { user: { sub: testUser.id } },
+        createOccupationDto,
+      );
 
       expect(result).toBeDefined();
       expect(result.name).toBe(createOccupationDto.name);
@@ -81,9 +88,9 @@ describe('OccupationsController', () => {
         name: '',
       };
 
-      await expect(controller.create({ user: { sub: testUser.id } }, createOccupationDto))
-        .rejects
-        .toThrow(BadRequestException);
+      await expect(
+        controller.create({ user: { sub: testUser.id } }, createOccupationDto),
+      ).rejects.toThrow(BadRequestException);
     });
 
     it('should throw BadRequestException when occupation already exists', async () => {
@@ -91,9 +98,9 @@ describe('OccupationsController', () => {
         name: testOccupation.name,
       };
 
-      await expect(controller.create({ user: { sub: testUser.id } }, createOccupationDto))
-        .rejects
-        .toThrow(BadRequestException);
+      await expect(
+        controller.create({ user: { sub: testUser.id } }, createOccupationDto),
+      ).rejects.toThrow(BadRequestException);
     });
   });
 
@@ -122,9 +129,9 @@ describe('OccupationsController', () => {
 
     it('should throw NotFoundException when occupation does not exist', async () => {
       const nonExistentId = faker.string.uuid();
-      await expect(controller.findOne(nonExistentId))
-        .rejects
-        .toThrow(NotFoundException);
+      await expect(controller.findOne(nonExistentId)).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
@@ -134,7 +141,11 @@ describe('OccupationsController', () => {
         name: faker.person.jobTitle(),
       };
 
-      const result = await controller.update({ user: { sub: testUser.id } }, testOccupation.id, updateOccupationDto);
+      const result = await controller.update(
+        { user: { sub: testUser.id } },
+        testOccupation.id,
+        updateOccupationDto,
+      );
 
       expect(result).toBeDefined();
       expect(result.id).toBe(testOccupation.id);
@@ -147,9 +158,13 @@ describe('OccupationsController', () => {
         name: faker.person.jobTitle(),
       };
 
-      await expect(controller.update({ user: { sub: testUser.id } }, nonExistentId, updateOccupationDto))
-        .rejects
-        .toThrow(NotFoundException);
+      await expect(
+        controller.update(
+          { user: { sub: testUser.id } },
+          nonExistentId,
+          updateOccupationDto,
+        ),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('should throw BadRequestException when name is not provided', async () => {
@@ -157,9 +172,13 @@ describe('OccupationsController', () => {
         name: '',
       };
 
-      await expect(controller.update({ user: { sub: testUser.id } }, testOccupation.id, updateOccupationDto))
-        .rejects
-        .toThrow(BadRequestException);
+      await expect(
+        controller.update(
+          { user: { sub: testUser.id } },
+          testOccupation.id,
+          updateOccupationDto,
+        ),
+      ).rejects.toThrow(BadRequestException);
     });
 
     it('should throw BadRequestException when updating with existing name', async () => {
@@ -174,28 +193,37 @@ describe('OccupationsController', () => {
         name: anotherOccupation.name,
       };
 
-      await expect(controller.update({ user: { sub: testUser.id } }, testOccupation.id, updateOccupationDto))
-        .rejects
-        .toThrow(BadRequestException);
+      await expect(
+        controller.update(
+          { user: { sub: testUser.id } },
+          testOccupation.id,
+          updateOccupationDto,
+        ),
+      ).rejects.toThrow(BadRequestException);
     });
   });
 
   describe('remove', () => {
     it('should soft delete an occupation successfully', async () => {
-      const result = await controller.remove({ user: { sub: testUser.id } }, testOccupation.id);
+      const result = await controller.remove(
+        { user: { sub: testUser.id } },
+        testOccupation.id,
+      );
       expect(result).toBeDefined();
       expect(result.deleted_at).not.toBeNull();
 
       // Verify the occupation is not returned in findAll
       const allOccupations = await controller.findAll();
-      expect(allOccupations.find(o => o.id === testOccupation.id)).toBeUndefined();
+      expect(
+        allOccupations.find((o) => o.id === testOccupation.id),
+      ).toBeUndefined();
     });
 
     it('should throw NotFoundException when deleting non-existent occupation', async () => {
       const nonExistentId = faker.string.uuid();
-      await expect(controller.remove({ user: { sub: testUser.id } }, nonExistentId))
-        .rejects
-        .toThrow(NotFoundException);
+      await expect(
+        controller.remove({ user: { sub: testUser.id } }, nonExistentId),
+      ).rejects.toThrow(NotFoundException);
     });
   });
-}); 
+});

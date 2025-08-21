@@ -1,6 +1,21 @@
-import { IsString, IsOptional, IsEnum, IsDate, IsNumber, IsEmail, ValidateIf } from 'class-validator';
+import {
+  IsString,
+  IsOptional,
+  IsEnum,
+  IsDate,
+  IsNumber,
+  IsEmail,
+  ValidateIf,
+} from 'class-validator';
 import { Type } from 'class-transformer';
-import { Gender, IdType, MaritalStatus, SettlementArea, ElectricityAccess, HIVStatus } from '@prisma/client';
+import {
+  Gender,
+  IdType,
+  MaritalStatus,
+  SettlementArea,
+  ElectricityAccess,
+  HIVStatus,
+} from '@prisma/client';
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 
@@ -8,7 +23,7 @@ export class CreatePatientDto {
   @ApiProperty({
     description: 'Type of the patient ID',
     enum: IdType,
-    example: IdType.NationalId
+    example: IdType.NationalId,
   })
   @IsEnum(IdType)
   @IsOptional()
@@ -16,68 +31,70 @@ export class CreatePatientDto {
 
   @ApiProperty({
     description: 'National ID number',
-    example: '1234567890'
+    example: '1234567890',
   })
-  @ValidateIf(o => o.idType === IdType.NationalId || o.idType === IdType.ForeignId)
+  @ValidateIf(
+    (o) => o.idType === IdType.NationalId || o.idType === IdType.ForeignId,
+  )
   @IsString()
   idNumber?: string;
 
   @ApiProperty({
     description: 'Passport number',
-    example: '1234567890'
+    example: '1234567890',
   })
-  @ValidateIf(o => o.idType === IdType.Passport)
+  @ValidateIf((o) => o.idType === IdType.Passport)
   @IsString()
   passportNumber?: string;
 
   @ApiProperty({
     description: 'Application number',
-    example: '1234567890'
+    example: '1234567890',
   })
-  @ValidateIf(o => o.idType === IdType.ApplicationNumber)
+  @ValidateIf((o) => o.idType === IdType.ApplicationNumber)
   @IsString()
   applicationNumber?: string;
 
   @ApiProperty({
     description: 'Refugee ID number',
-    example: '1234567890'
+    example: '1234567890',
   })
-  @ValidateIf(o => o.idType === IdType.RefugeeId)
+  @ValidateIf((o) => o.idType === IdType.RefugeeId)
   @IsString()
   refugeeNumber?: string;
 
   @ApiProperty({
     description: 'Refugee camp',
-    example: 'Mahama'
+    example: 'Mahama',
   })
-  @ValidateIf(o => o.idType === IdType.RefugeeId)
+  @ValidateIf((o) => o.idType === IdType.RefugeeId)
   @IsString()
   refugeeCamp?: string;
 
   @ApiProperty({
     description: 'Ubuntu Health ID',
-    example: '1234567890'
+    example: '1234567890',
   })
   @IsString()
   ubuntuHealthId: string;
 
   @ApiProperty({
     description: 'First name',
-    example: 'John'
+    example: 'John',
   })
   @IsString()
   firstname: string;
 
   @ApiProperty({
     description: 'Last name',
-    example: 'Doe'
+    example: 'Doe',
   })
   @IsString()
   lastname: string;
 
   @ApiProperty({
     description: 'Date of birth',
-    example: '2000-01-01'
+    example: '2000-01-01',
   })
   @Type(() => Date)
   @IsDate()
@@ -92,7 +109,7 @@ export class CreatePatientDto {
   @ApiProperty({
     description: 'Gender',
     enum: Gender,
-    example: Gender.Male
+    example: Gender.Male,
   })
   @IsEnum(Gender)
   gender: Gender;
@@ -100,7 +117,7 @@ export class CreatePatientDto {
   @ApiProperty({
     description: 'Marital status',
     enum: MaritalStatus,
-    example: MaritalStatus.Single
+    example: MaritalStatus.Single,
   })
   @IsEnum(MaritalStatus)
   @IsOptional()
@@ -109,7 +126,7 @@ export class CreatePatientDto {
   @ApiProperty({
     description: 'Primary phone number',
     example: '+250788123456',
-    required: false
+    required: false,
   })
   @IsString()
   @IsOptional()
@@ -118,7 +135,7 @@ export class CreatePatientDto {
   @ApiProperty({
     description: 'Secondary phone number',
     example: '+250788123456',
-    required: false
+    required: false,
   })
   @IsString()
   @IsOptional()
@@ -127,7 +144,7 @@ export class CreatePatientDto {
   @ApiProperty({
     description: 'Email address',
     example: 'admin@ubuntuhealth.org',
-    required: false
+    required: false,
   })
   @IsEmail()
   @IsOptional()
@@ -135,7 +152,7 @@ export class CreatePatientDto {
 
   @ApiProperty({
     description: 'Nationality',
-    example: 'Rwanda'
+    example: 'Rwanda',
   })
   @IsString()
   @IsOptional()
@@ -143,47 +160,47 @@ export class CreatePatientDto {
 
   @ApiProperty({
     description: 'Province',
-    example: 'Kigali'
+    example: 'Kigali',
   })
-  @ValidateIf(o => o.nationality === 'Rwanda')
+  @ValidateIf((o) => o.nationality === 'Rwanda')
   @IsString()
   province?: string;
 
   @ApiProperty({
     description: 'District',
-    example: 'Gasabo'
+    example: 'Gasabo',
   })
-  @ValidateIf(o => o.nationality === 'Rwanda')
+  @ValidateIf((o) => o.nationality === 'Rwanda')
   @IsString()
   district?: string;
 
   @ApiProperty({
     description: 'Sector',
-    example: 'Kinyinya'
+    example: 'Kinyinya',
   })
-  @ValidateIf(o => o.nationality === 'Rwanda')
+  @ValidateIf((o) => o.nationality === 'Rwanda')
   @IsString()
   sector?: string;
 
   @ApiProperty({
     description: 'Cell',
-    example: 'Gacuriro'
+    example: 'Gacuriro',
   })
-  @ValidateIf(o => o.nationality === 'Rwanda')
+  @ValidateIf((o) => o.nationality === 'Rwanda')
   @IsString()
   cell?: string;
 
   @ApiProperty({
     description: 'Village',
-    example: 'Kagugu'
+    example: 'Kagugu',
   })
-  @ValidateIf(o => o.nationality === 'Rwanda')
+  @ValidateIf((o) => o.nationality === 'Rwanda')
   @IsString()
   village?: string;
 
   @ApiProperty({
     description: 'Living address',
-    example: 'Kigali'
+    example: 'Kigali',
   })
   @IsString()
   @IsOptional()
@@ -192,7 +209,7 @@ export class CreatePatientDto {
   @ApiProperty({
     description: 'Settlement area',
     enum: SettlementArea,
-    example: SettlementArea.Urban
+    example: SettlementArea.Urban,
   })
   @IsEnum(SettlementArea)
   @IsOptional()
@@ -201,7 +218,7 @@ export class CreatePatientDto {
   @ApiProperty({
     description: 'Access to electricity',
     enum: ElectricityAccess,
-    example: ElectricityAccess.Yes
+    example: ElectricityAccess.Yes,
   })
   @IsEnum(ElectricityAccess)
   @IsOptional()
@@ -209,7 +226,7 @@ export class CreatePatientDto {
 
   @ApiProperty({
     description: 'Latitude',
-    example: 1.23456789
+    example: 1.23456789,
   })
   @IsNumber()
   @IsOptional()
@@ -217,7 +234,7 @@ export class CreatePatientDto {
 
   @ApiProperty({
     description: 'Longitude',
-    example: 1.23456789
+    example: 1.23456789,
   })
   @IsNumber()
   @IsOptional()
@@ -225,7 +242,7 @@ export class CreatePatientDto {
 
   @ApiProperty({
     description: 'Mode of transport',
-    example: 'Bicycle'
+    example: 'Bicycle',
   })
   @IsString()
   @IsOptional()
@@ -233,7 +250,7 @@ export class CreatePatientDto {
 
   @ApiProperty({
     description: 'Occupation',
-    example: 'Student'
+    example: 'Student',
   })
   @IsString()
   @IsOptional()
@@ -241,7 +258,7 @@ export class CreatePatientDto {
 
   @ApiProperty({
     description: 'Occupation other',
-    example: 'Student'
+    example: 'Student',
   })
   @IsString()
   @IsOptional()
@@ -249,7 +266,7 @@ export class CreatePatientDto {
 
   @ApiProperty({
     description: 'Income',
-    example: 'below_30000'
+    example: 'below_30000',
   })
   @IsString()
   @IsOptional()
@@ -257,7 +274,7 @@ export class CreatePatientDto {
 
   @ApiProperty({
     description: 'Family size',
-    example: 5
+    example: 5,
   })
   @IsNumber()
   @IsOptional()
@@ -265,7 +282,7 @@ export class CreatePatientDto {
 
   @ApiProperty({
     description: 'Next of kin names',
-    example: 'John Doe'
+    example: 'John Doe',
   })
   @IsString()
   @IsOptional()
@@ -273,7 +290,7 @@ export class CreatePatientDto {
 
   @ApiProperty({
     description: 'Next of kin relation',
-    example: 'Brother'
+    example: 'Brother',
   })
   @IsString()
   @IsOptional()
@@ -281,7 +298,7 @@ export class CreatePatientDto {
 
   @ApiProperty({
     description: 'Next of kin phone number',
-    example: '+250788123456'
+    example: '+250788123456',
   })
   @IsString()
   @IsOptional()
@@ -290,9 +307,9 @@ export class CreatePatientDto {
   @ApiProperty({
     description: 'HIV status',
     enum: HIVStatus,
-    example: HIVStatus.Positive
+    example: HIVStatus.Positive,
   })
   @IsEnum(HIVStatus)
   @IsOptional()
   hivStatus?: HIVStatus;
-} 
+}

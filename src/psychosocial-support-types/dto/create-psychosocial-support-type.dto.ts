@@ -9,4 +9,4 @@ export class CreatePsychosocialSupportTypeDto {
   @IsString()
   @IsNotEmpty()
   name: string;
-} 
+}

@@ -5,7 +5,11 @@ import { PrismaModule } from '../prisma/prisma.module';
 import { PrismaService } from '../prisma/prisma.service';
 import { faker } from '@faker-js/faker';
 import { UserRole } from '@prisma/client';
-import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import { CreateDiagnosisDto } from './dto/create-diagnosis.dto';
 import { UpdateDiagnosisDto } from './dto/update-diagnosis.dto';
 
@@ -29,30 +33,30 @@ describe('DiagnosesController', () => {
   });
 
   beforeEach(async () => {
-    // Create a test admin user
-    testUser = await prisma.user.create({
-      data: {
-        email: faker.internet.email(),
-        password: faker.internet.password(),
-        first_name: faker.person.firstName(),
-        last_name: faker.person.lastName(),
-        phone_number: faker.phone.number(),
-        gender: faker.helpers.arrayElement(['Male', 'Female']),
-        role: UserRole.Admin,
-        is_active: true,
-        is_superuser: false,
-        facility: {
-          create: {
-            name: faker.company.name(),
-            code: faker.string.alphanumeric(6).toUpperCase(),
-            type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
-            province: faker.location.state(),
+    await prisma.diagnosis.deleteMany({});
+    if (!testUser) {
+      testUser = await prisma.user.create({
+        data: {
+          email: faker.internet.email(),
+          password: faker.internet.password(),
+          first_name: faker.person.firstName(),
+          last_name: faker.person.lastName(),
+          phone_number: faker.phone.number(),
+          gender: 'Male',
+          role: UserRole.Admin,
+          is_active: true,
+          is_superuser: false,
+          facility: {
+            create: {
+              name: faker.company.name(),
+              code: faker.string.alphanumeric(6).toUpperCase(),
+              type: 'Hospital',
+              province: faker.location.state(),
+            },
           },
         },
-      },
-    });
-
-    // Create a test diagnosis
+      });
+    }
     testDiagnosis = await prisma.diagnosis.create({
       data: {
         code: faker.string.alphanumeric(6).toUpperCase(),
@@ -76,7 +80,10 @@ describe('DiagnosesController', () => {
         label: faker.commerce.productName(),
       };
 
-      const result = await controller.create({ user: { sub: testUser.id } }, createDiagnosisDto);
+      const result = await controller.create(
+        { user: { sub: testUser.id } },
+        createDiagnosisDto,
+      );
 
       expect(result).toBeDefined();
       expect(result.code).toBe(createDiagnosisDto.code);
@@ -89,9 +96,9 @@ describe('DiagnosesController', () => {
         label: faker.commerce.productName(),
       };
 
-      await expect(controller.create({ user: { sub: testUser.id } }, createDiagnosisDto))
-        .rejects
-        .toThrow(BadRequestException);
+      await expect(
+        controller.create({ user: { sub: testUser.id } }, createDiagnosisDto),
+      ).rejects.toThrow(BadRequestException);
     });
 
     it('should throw BadRequestException when label is too short', async () => {
@@ -100,9 +107,9 @@ describe('DiagnosesController', () => {
         label: 'AB', // Too short
       };
 
-      await expect(controller.create({ user: { sub: testUser.id } }, createDiagnosisDto))
-        .rejects
-        .toThrow(BadRequestException);
+      await expect(
+        controller.create({ user: { sub: testUser.id } }, createDiagnosisDto),
+      ).rejects.toThrow(BadRequestException);
     });
 
     it('should throw ConflictException when code already exists', async () => {
@@ -111,9 +118,9 @@ describe('DiagnosesController', () => {
         label: faker.commerce.productName(),
       };
 
-      await expect(controller.create({ user: { sub: testUser.id } }, createDiagnosisDto))
-        .rejects
-        .toThrow(ConflictException);
+      await expect(
+        controller.create({ user: { sub: testUser.id } }, createDiagnosisDto),
+      ).rejects.toThrow(ConflictException);
     });
   });
 
@@ -157,9 +164,9 @@ describe('DiagnosesController', () => {
 
     it('should throw NotFoundException when diagnosis does not exist', async () => {
       const nonExistentId = faker.string.uuid();
-      await expect(controller.findOne(nonExistentId))
-        .rejects
-        .toThrow(NotFoundException);
+      await expect(controller.findOne(nonExistentId)).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
@@ -172,7 +179,7 @@ describe('DiagnosesController', () => {
       const result = await controller.update(
         { user: { sub: testUser.id } },
         testDiagnosis.id,
-        updateDiagnosisDto
+        updateDiagnosisDto,
       );
 
       expect(result).toBeDefined();
@@ -187,13 +194,13 @@ describe('DiagnosesController', () => {
         label: faker.commerce.productName(),
       };
 
-      await expect(controller.update(
-        { user: { sub: testUser.id } },
-        nonExistentId,
-        updateDiagnosisDto
-      ))
-        .rejects
-        .toThrow(NotFoundException);
+      await expect(
+        controller.update(
+          { user: { sub: testUser.id } },
+          nonExistentId,
+          updateDiagnosisDto,
+        ),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('should throw ConflictException when updating to existing code', async () => {
@@ -209,32 +216,37 @@ describe('DiagnosesController', () => {
         code: anotherDiagnosis.code, // Using existing code
       };
 
-      await expect(controller.update(
-        { user: { sub: testUser.id } },
-        testDiagnosis.id,
-        updateDiagnosisDto
-      ))
-        .rejects
-        .toThrow(ConflictException);
+      await expect(
+        controller.update(
+          { user: { sub: testUser.id } },
+          testDiagnosis.id,
+          updateDiagnosisDto,
+        ),
+      ).rejects.toThrow(ConflictException);
     });
   });
 
   describe('remove', () => {
     it('should soft delete a diagnosis successfully', async () => {
-      const result = await controller.remove({ user: { sub: testUser.id } }, testDiagnosis.id);
+      const result = await controller.remove(
+        { user: { sub: testUser.id } },
+        testDiagnosis.id,
+      );
       expect(result).toBeDefined();
       expect(result.deleted_at).not.toBeNull();
 
       // Verify the diagnosis is not returned in findAll
       const allDiagnoses = await controller.findAll();
-      expect(allDiagnoses.find(d => d.id === testDiagnosis.id)).toBeUndefined();
+      expect(
+        allDiagnoses.find((d) => d.id === testDiagnosis.id),
+      ).toBeUndefined();
     });
 
     it('should throw NotFoundException when deleting non-existent diagnosis', async () => {
       const nonExistentId = faker.string.uuid();
-      await expect(controller.remove({ user: { sub: testUser.id } }, nonExistentId))
-        .rejects
-        .toThrow(NotFoundException);
+      await expect(
+        controller.remove({ user: { sub: testUser.id } }, nonExistentId),
+      ).rejects.toThrow(NotFoundException);
     });
   });
-}); 
+});

@@ -21,18 +21,19 @@ describe('TransportationModesController', () => {
       providers: [TransportationModesService],
     }).compile();
 
-    controller = module.get<TransportationModesController>(TransportationModesController);
-    service = module.get<TransportationModesService>(TransportationModesService);
+    controller = module.get<TransportationModesController>(
+      TransportationModesController,
+    );
+    service = module.get<TransportationModesService>(
+      TransportationModesService,
+    );
     prisma = module.get<PrismaService>(PrismaService);
   });
 
   beforeEach(async () => {
-    // Clear all relevant tables before each test
-    await prisma.$transaction([
-      prisma.transportationMode.deleteMany({}),
-      prisma.user.deleteMany({}),
-      prisma.facility.deleteMany({}),
-    ]);
+    // Clear only transportation modes to avoid FK issues with seeded superuser & patients.
+    // DO NOT mass delete users/facilities because seeded data (e.g., Patient.createdBy) references them.
+    await prisma.transportationMode.deleteMany({});
 
     // Create a test admin user
     testUser = await prisma.user.create({
@@ -50,7 +51,11 @@ describe('TransportationModesController', () => {
           create: {
             name: faker.company.name(),
             code: faker.string.alphanumeric(6).toUpperCase(),
-            type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+            type: faker.helpers.arrayElement([
+              'Hospital',
+              'Clinic',
+              'Health Center',
+            ]),
             province: faker.location.state(),
           },
         },
@@ -82,11 +87,14 @@ describe('TransportationModesController', () => {
           'Private Vehicle',
           'Public Transport',
           'Motorcycle',
-          'Bicycle'
+          'Bicycle',
         ]),
       };
 
-      const result = await controller.create({ user: { sub: testUser.id } }, createModeDto);
+      const result = await controller.create(
+        { user: { sub: testUser.id } },
+        createModeDto,
+      );
 
       expect(result).toBeDefined();
       expect(result.name).toBe(createModeDto.name);
@@ -97,9 +105,9 @@ describe('TransportationModesController', () => {
         name: '',
       };
 
-      await expect(controller.create({ user: { sub: testUser.id } }, createModeDto))
-        .rejects
-        .toThrow(BadRequestException);
+      await expect(
+        controller.create({ user: { sub: testUser.id } }, createModeDto),
+      ).rejects.toThrow(BadRequestException);
     });
 
     it('should throw BadRequestException when mode already exists', async () => {
@@ -107,9 +115,9 @@ describe('TransportationModesController', () => {
         name: testMode.name,
       };
 
-      await expect(controller.create({ user: { sub: testUser.id } }, createModeDto))
-        .rejects
-        .toThrow(BadRequestException);
+      await expect(
+        controller.create({ user: { sub: testUser.id } }, createModeDto),
+      ).rejects.toThrow(BadRequestException);
     });
   });
 
@@ -138,9 +146,9 @@ describe('TransportationModesController', () => {
 
     it('should throw NotFoundException when mode does not exist', async () => {
       const nonExistentId = faker.string.uuid();
-      await expect(controller.findOne(nonExistentId))
-        .rejects
-        .toThrow(NotFoundException);
+      await expect(controller.findOne(nonExistentId)).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
@@ -150,7 +158,11 @@ describe('TransportationModesController', () => {
         name: faker.commerce.productName(),
       };
 
-      const result = await controller.update({ user: { sub: testUser.id } }, testMode.id, updateModeDto);
+      const result = await controller.update(
+        { user: { sub: testUser.id } },
+        testMode.id,
+        updateModeDto,
+      );
 
       expect(result).toBeDefined();
       expect(result.id).toBe(testMode.id);
@@ -163,9 +175,13 @@ describe('TransportationModesController', () => {
         name: faker.commerce.productName(),
       };
 
-      await expect(controller.update({ user: { sub: testUser.id } }, nonExistentId, updateModeDto))
-        .rejects
-        .toThrow(NotFoundException);
+      await expect(
+        controller.update(
+          { user: { sub: testUser.id } },
+          nonExistentId,
+          updateModeDto,
+        ),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('should throw BadRequestException when name is not provided', async () => {
@@ -173,9 +189,13 @@ describe('TransportationModesController', () => {
         name: '',
       };
 
-      await expect(controller.update({ user: { sub: testUser.id } }, testMode.id, updateModeDto))
-        .rejects
-        .toThrow(BadRequestException);
+      await expect(
+        controller.update(
+          { user: { sub: testUser.id } },
+          testMode.id,
+          updateModeDto,
+        ),
+      ).rejects.toThrow(BadRequestException);
     });
 
     it('should throw BadRequestException when updating with existing name', async () => {
@@ -190,28 +210,35 @@ describe('TransportationModesController', () => {
         name: anotherMode.name,
       };
 
-      await expect(controller.update({ user: { sub: testUser.id } }, testMode.id, updateModeDto))
-        .rejects
-        .toThrow(BadRequestException);
+      await expect(
+        controller.update(
+          { user: { sub: testUser.id } },
+          testMode.id,
+          updateModeDto,
+        ),
+      ).rejects.toThrow(BadRequestException);
     });
   });
 
   describe('remove', () => {
     it('should soft delete a transportation mode successfully', async () => {
-      const result = await controller.remove({ user: { sub: testUser.id } }, testMode.id);
+      const result = await controller.remove(
+        { user: { sub: testUser.id } },
+        testMode.id,
+      );
       expect(result).toBeDefined();
       expect(result.deleted_at).not.toBeNull();
 
       // Verify the mode is not returned in findAll
       const allModes = await controller.findAll();
-      expect(allModes.find(m => m.id === testMode.id)).toBeUndefined();
+      expect(allModes.find((m) => m.id === testMode.id)).toBeUndefined();
     });
 
     it('should throw NotFoundException when deleting non-existent mode', async () => {
       const nonExistentId = faker.string.uuid();
-      await expect(controller.remove({ user: { sub: testUser.id } }, nonExistentId))
-        .rejects
-        .toThrow(NotFoundException);
+      await expect(
+        controller.remove({ user: { sub: testUser.id } }, nonExistentId),
+      ).rejects.toThrow(NotFoundException);
     });
   });
-}); 
+});

@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateSupportProviderDto } from './dto/create-support-provider.dto';
 import { UpdateSupportProviderDto } from './dto/update-support-provider.dto';
@@ -13,20 +17,28 @@ export class SupportProvidersService {
     }
 
     const existingProvider = await this.prisma.supportProvider.findFirst({
-      where: { name: createSupportProviderDto.name }
+      where: { name: createSupportProviderDto.name },
     });
     if (existingProvider) {
-      throw new BadRequestException('Support provider with this name already exists');
+      throw new BadRequestException(
+        'Support provider with this name already exists',
+      );
     }
-    return this.prisma.supportProvider.create({ data: createSupportProviderDto });
+    return this.prisma.supportProvider.create({
+      data: createSupportProviderDto,
+    });
   }
 
   async findAll() {
-    return this.prisma.supportProvider.findMany({ where: { deleted_at: null } });
+    return this.prisma.supportProvider.findMany({
+      where: { deleted_at: null },
+    });
   }
 
   async findOne(id: string) {
-    const provider = await this.prisma.supportProvider.findUnique({ where: { id } });
+    const provider = await this.prisma.supportProvider.findUnique({
+      where: { id },
+    });
     if (!provider || provider.deleted_at) {
       throw new NotFoundException('Support provider not found');
     }
@@ -38,19 +50,24 @@ export class SupportProvidersService {
     const existingProvider = await this.prisma.supportProvider.findFirst({
       where: {
         name: updateSupportProviderDto.name,
-        NOT: { id }
-      }
+        NOT: { id },
+      },
     });
 
     if (existingProvider) {
-      throw new BadRequestException('Support provider with this name already exists');
+      throw new BadRequestException(
+        'Support provider with this name already exists',
+      );
     }
-    
+
     if (!updateSupportProviderDto.name) {
       throw new BadRequestException('Name is required');
     }
 
-    return this.prisma.supportProvider.update({ where: { id }, data: updateSupportProviderDto });
+    return this.prisma.supportProvider.update({
+      where: { id },
+      data: updateSupportProviderDto,
+    });
   }
 
   async remove(id: string) {
@@ -60,4 +77,4 @@ export class SupportProvidersService {
       data: { deleted_at: new Date() },
     });
   }
-} 
+}

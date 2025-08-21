@@ -44,7 +44,12 @@ export class AuthService {
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    const payload = { sub: user.id, email: user.email, role: user.role, facility_id: user.facility_id };
+    const payload = {
+      sub: user.id,
+      email: user.email,
+      role: user.role,
+      facility_id: user.facility_id,
+    };
     const token = this.jwtService.sign(payload);
 
     return {
@@ -258,7 +263,10 @@ export class AuthService {
 
     if (!user) {
       // Don't reveal if user exists or not for security
-      return { message: 'If your email is registered, you will receive a password reset link' };
+      return {
+        message:
+          'If your email is registered, you will receive a password reset link',
+      };
     }
 
     const resetToken = randomBytes(32).toString('hex');
@@ -290,9 +298,9 @@ export class AuthService {
     // });
 
     // TODO: Remove token from response once email functionality is implemented
-    return { 
+    return {
       message: 'Password reset token generated',
-      token: resetToken // TODO:Remove this in production after implementing email
+      token: resetToken, // TODO:Remove this in production after implementing email
     };
   }
 
@@ -313,7 +321,10 @@ export class AuthService {
       throw new UnauthorizedException('Invalid or expired reset token');
     }
 
-    const hashedPassword = await bcrypt.hash(confirmPasswordResetDto.new_password, 10);
+    const hashedPassword = await bcrypt.hash(
+      confirmPasswordResetDto.new_password,
+      10,
+    );
     await this.prisma.user.update({
       where: { id: resetRequest.userId },
       data: { password: hashedPassword },

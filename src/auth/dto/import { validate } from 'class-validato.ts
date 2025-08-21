@@ -23,15 +23,21 @@ describe('CreateUserDto', () => {
   });
 
   it('should fail if email is invalid', async () => {
-    const dto = Object.assign(new CreateUserDto(), { ...validDto, email: 'not-an-email' });
+    const dto = Object.assign(new CreateUserDto(), {
+      ...validDto,
+      email: 'not-an-email',
+    });
     const errors = await validate(dto);
-    expect(errors.some(e => e.property === 'email')).toBeTruthy();
+    expect(errors.some((e) => e.property === 'email')).toBeTruthy();
   });
 
   it('should fail if password is too short', async () => {
-    const dto = Object.assign(new CreateUserDto(), { ...validDto, password: '123' });
+    const dto = Object.assign(new CreateUserDto(), {
+      ...validDto,
+      password: '123',
+    });
     const errors = await validate(dto);
-    expect(errors.some(e => e.property === 'password')).toBeTruthy();
+    expect(errors.some((e) => e.property === 'password')).toBeTruthy();
   });
 
   it('should pass if password is omitted', async () => {
@@ -45,54 +51,60 @@ describe('CreateUserDto', () => {
     const { first_name, ...rest } = validDto;
     const dto = Object.assign(new CreateUserDto(), rest);
     const errors = await validate(dto);
-    expect(errors.some(e => e.property === 'first_name')).toBeTruthy();
+    expect(errors.some((e) => e.property === 'first_name')).toBeTruthy();
   });
 
   it('should fail if last_name is missing', async () => {
     const { last_name, ...rest } = validDto;
     const dto = Object.assign(new CreateUserDto(), rest);
     const errors = await validate(dto);
-    expect(errors.some(e => e.property === 'last_name')).toBeTruthy();
+    expect(errors.some((e) => e.property === 'last_name')).toBeTruthy();
   });
 
   it('should fail if phone_number is missing', async () => {
     const { phone_number, ...rest } = validDto;
     const dto = Object.assign(new CreateUserDto(), rest);
     const errors = await validate(dto);
-    expect(errors.some(e => e.property === 'phone_number')).toBeTruthy();
+    expect(errors.some((e) => e.property === 'phone_number')).toBeTruthy();
   });
 
   it('should fail if gender is missing', async () => {
     const { gender, ...rest } = validDto;
     const dto = Object.assign(new CreateUserDto(), rest);
     const errors = await validate(dto);
-    expect(errors.some(e => e.property === 'gender')).toBeTruthy();
+    expect(errors.some((e) => e.property === 'gender')).toBeTruthy();
   });
 
   it('should fail if gender is invalid', async () => {
-    const dto = Object.assign(new CreateUserDto(), { ...validDto, gender: 'InvalidGender' });
+    const dto = Object.assign(new CreateUserDto(), {
+      ...validDto,
+      gender: 'InvalidGender',
+    });
     const errors = await validate(dto);
-    expect(errors.some(e => e.property === 'gender')).toBeTruthy();
+    expect(errors.some((e) => e.property === 'gender')).toBeTruthy();
   });
 
   it('should fail if facility_id is missing', async () => {
     const { facility_id, ...rest } = validDto;
     const dto = Object.assign(new CreateUserDto(), rest);
     const errors = await validate(dto);
-    expect(errors.some(e => e.property === 'facility_id')).toBeTruthy();
+    expect(errors.some((e) => e.property === 'facility_id')).toBeTruthy();
   });
 
   it('should fail if role is missing', async () => {
     const { role, ...rest } = validDto;
     const dto = Object.assign(new CreateUserDto(), rest);
     const errors = await validate(dto);
-    expect(errors.some(e => e.property === 'role')).toBeTruthy();
+    expect(errors.some((e) => e.property === 'role')).toBeTruthy();
   });
 
   it('should fail if role is invalid', async () => {
-    const dto = Object.assign(new CreateUserDto(), { ...validDto, role: 'InvalidRole' });
+    const dto = Object.assign(new CreateUserDto(), {
+      ...validDto,
+      role: 'InvalidRole',
+    });
     const errors = await validate(dto);
-    expect(errors.some(e => e.property === 'role')).toBeTruthy();
+    expect(errors.some((e) => e.property === 'role')).toBeTruthy();
   });
 
   it('should validate all Gender enum values', async () => {
@@ -133,15 +145,21 @@ describe('CreateUserDto', () => {
   });
 
   it('should fail if email is invalid', async () => {
-    const dto = Object.assign(new CreateUserDto(), { ...validDto, email: 'not-an-email' });
+    const dto = Object.assign(new CreateUserDto(), {
+      ...validDto,
+      email: 'not-an-email',
+    });
     const errors = await validate(dto);
-    expect(errors.some(e => e.property === 'email')).toBe(true);
+    expect(errors.some((e) => e.property === 'email')).toBe(true);
   });
 
   it('should fail if password is too short', async () => {
-    const dto = Object.assign(new CreateUserDto(), { ...validDto, password: '123' });
+    const dto = Object.assign(new CreateUserDto(), {
+      ...validDto,
+      password: '123',
+    });
     const errors = await validate(dto);
-    expect(errors.some(e => e.property === 'password')).toBe(true);
+    expect(errors.some((e) => e.property === 'password')).toBe(true);
   });
 
   it('should pass if password is omitted (optional)', async () => {
@@ -155,40 +173,46 @@ describe('CreateUserDto', () => {
     const { first_name, ...rest } = validDto;
     const dto = Object.assign(new CreateUserDto(), rest);
     const errors = await validate(dto);
-    expect(errors.some(e => e.property === 'first_name')).toBe(true);
+    expect(errors.some((e) => e.property === 'first_name')).toBe(true);
   });
 
   it('should fail if last_name is missing', async () => {
     const { last_name, ...rest } = validDto;
     const dto = Object.assign(new CreateUserDto(), rest);
     const errors = await validate(dto);
-    expect(errors.some(e => e.property === 'last_name')).toBe(true);
+    expect(errors.some((e) => e.property === 'last_name')).toBe(true);
   });
 
   it('should fail if phone_number is missing', async () => {
     const { phone_number, ...rest } = validDto;
     const dto = Object.assign(new CreateUserDto(), rest);
     const errors = await validate(dto);
-    expect(errors.some(e => e.property === 'phone_number')).toBe(true);
+    expect(errors.some((e) => e.property === 'phone_number')).toBe(true);
   });
 
   it('should fail if gender is invalid', async () => {
-    const dto = Object.assign(new CreateUserDto(), { ...validDto, gender: 'InvalidGender' });
+    const dto = Object.assign(new CreateUserDto(), {
+      ...validDto,
+      gender: 'InvalidGender',
+    });
     const errors = await validate(dto);
-    expect(errors.some(e => e.property === 'gender')).toBe(true);
+    expect(errors.some((e) => e.property === 'gender')).toBe(true);
   });
 
   it('should fail if facility_id is missing', async () => {
     const { facility_id, ...rest } = validDto;
     const dto = Object.assign(new CreateUserDto(), rest);
     const errors = await validate(dto);
-    expect(errors.some(e => e.property === 'facility_id')).toBe(true);
+    expect(errors.some((e) => e.property === 'facility_id')).toBe(true);
   });
 
   it('should fail if role is invalid', async () => {
-    const dto = Object.assign(new CreateUserDto(), { ...validDto, role: 'InvalidRole' });
+    const dto = Object.assign(new CreateUserDto(), {
+      ...validDto,
+      role: 'InvalidRole',
+    });
     const errors = await validate(dto);
-    expect(errors.some(e => e.property === 'role')).toBe(true);
+    expect(errors.some((e) => e.property === 'role')).toBe(true);
   });
 
   it('should validate all Gender enum values', async () => {

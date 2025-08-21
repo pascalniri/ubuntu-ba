@@ -9,4 +9,4 @@ export class UpdateTerminalSymptomDto {
   @IsString()
   @IsNotEmpty()
   name: string;
-} 
+}

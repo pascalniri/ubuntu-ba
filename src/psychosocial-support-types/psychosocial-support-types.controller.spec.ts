@@ -21,49 +21,49 @@ describe('PsychosocialSupportTypesController', () => {
       providers: [PsychosocialSupportTypesService],
     }).compile();
 
-    controller = module.get<PsychosocialSupportTypesController>(PsychosocialSupportTypesController);
-    service = module.get<PsychosocialSupportTypesService>(PsychosocialSupportTypesService);
+    controller = module.get<PsychosocialSupportTypesController>(
+      PsychosocialSupportTypesController,
+    );
+    service = module.get<PsychosocialSupportTypesService>(
+      PsychosocialSupportTypesService,
+    );
     prisma = module.get<PrismaService>(PrismaService);
   });
 
   beforeEach(async () => {
-    // Clear all relevant tables before each test
-    await prisma.$transaction([
-      prisma.psychosocialSupportType.deleteMany({}),
-      prisma.user.deleteMany({}),
-      prisma.facility.deleteMany({}),
-    ]);
+    await prisma.psychosocialSupportType.deleteMany({});
 
-    // Create a test admin user
-    testUser = await prisma.user.create({
-      data: {
-        email: faker.internet.email(),
-        password: faker.internet.password(),
-        first_name: faker.person.firstName(),
-        last_name: faker.person.lastName(),
-        phone_number: faker.phone.number(),
-        gender: faker.helpers.arrayElement(['Male', 'Female']),
-        role: UserRole.Admin,
-        is_active: true,
-        is_superuser: false,
-        facility: {
-          create: {
-            name: faker.company.name(),
-            code: faker.string.alphanumeric(6).toUpperCase(),
-            type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
-            province: faker.location.state(),
+    if (!testUser) {
+      testUser = await prisma.user.create({
+        data: {
+          email: faker.internet.email(),
+          password: faker.internet.password(),
+          first_name: faker.person.firstName(),
+          last_name: faker.person.lastName(),
+          phone_number: faker.phone.number(),
+          gender: 'Male',
+          role: UserRole.Admin,
+          is_active: true,
+          is_superuser: false,
+          facility: {
+            create: {
+              name: faker.company.name(),
+              code: faker.string.alphanumeric(6).toUpperCase(),
+              type: 'Hospital',
+              province: faker.location.state(),
+            },
           },
         },
-      },
-    });
+      });
+    }
 
-    // Create a test psychosocial support type
     testType = await prisma.psychosocialSupportType.create({
       data: {
         name: faker.commerce.productName(),
       },
     });
   });
+
   afterAll(async () => {
     await prisma.$disconnect();
   });
@@ -80,11 +80,14 @@ describe('PsychosocialSupportTypesController', () => {
           'Coping Skills Training',
           'Support Groups',
           'Art Therapy',
-          'Music Therapy'
+          'Music Therapy',
         ]),
       };
 
-      const result = await controller.create({ user: { sub: testUser.id } }, createTypeDto);
+      const result = await controller.create(
+        { user: { sub: testUser.id } },
+        createTypeDto,
+      );
 
       expect(result).toBeDefined();
       expect(result.name).toBe(createTypeDto.name);
@@ -95,9 +98,9 @@ describe('PsychosocialSupportTypesController', () => {
         name: '',
       };
 
-      await expect(controller.create({ user: { sub: testUser.id } }, createTypeDto))
-        .rejects
-        .toThrow(BadRequestException);
+      await expect(
+        controller.create({ user: { sub: testUser.id } }, createTypeDto),
+      ).rejects.toThrow(BadRequestException);
     });
 
     it('should throw BadRequestException when type already exists', async () => {
@@ -105,9 +108,9 @@ describe('PsychosocialSupportTypesController', () => {
         name: testType.name,
       };
 
-      await expect(controller.create({ user: { sub: testUser.id } }, createTypeDto))
-        .rejects
-        .toThrow(BadRequestException);
+      await expect(
+        controller.create({ user: { sub: testUser.id } }, createTypeDto),
+      ).rejects.toThrow(BadRequestException);
     });
   });
 
@@ -136,9 +139,9 @@ describe('PsychosocialSupportTypesController', () => {
 
     it('should throw NotFoundException when type does not exist', async () => {
       const nonExistentId = faker.string.uuid();
-      await expect(controller.findOne(nonExistentId))
-        .rejects
-        .toThrow(NotFoundException);
+      await expect(controller.findOne(nonExistentId)).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
@@ -150,11 +153,15 @@ describe('PsychosocialSupportTypesController', () => {
           'Peer Support',
           'Life Skills Training',
           'Rehabilitation Counseling',
-          'Trauma-Informed Care'
+          'Trauma-Informed Care',
         ]),
       };
 
-      const result = await controller.update({ user: { sub: testUser.id } }, testType.id, updateTypeDto);
+      const result = await controller.update(
+        { user: { sub: testUser.id } },
+        testType.id,
+        updateTypeDto,
+      );
 
       expect(result).toBeDefined();
       expect(result.id).toBe(testType.id);
@@ -167,9 +174,13 @@ describe('PsychosocialSupportTypesController', () => {
         name: faker.commerce.productName(),
       };
 
-      await expect(controller.update({ user: { sub: testUser.id } }, nonExistentId, updateTypeDto))
-        .rejects
-        .toThrow(NotFoundException);
+      await expect(
+        controller.update(
+          { user: { sub: testUser.id } },
+          nonExistentId,
+          updateTypeDto,
+        ),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('should throw BadRequestException when name is not provided', async () => {
@@ -177,44 +188,58 @@ describe('PsychosocialSupportTypesController', () => {
         name: '',
       };
 
-      await expect(controller.update({ user: { sub: testUser.id } }, testType.id, updateTypeDto))
-        .rejects
-        .toThrow(BadRequestException);
+      await expect(
+        controller.update(
+          { user: { sub: testUser.id } },
+          testType.id,
+          updateTypeDto,
+        ),
+      ).rejects.toThrow(BadRequestException);
     });
-    
+
     it('should throw BadRequestException when updating with existing name', async () => {
       const createTypeDto = {
         name: faker.commerce.productName(),
       };
-      
-      const result = await controller.create({ user: { sub: testUser.id } }, createTypeDto);
-      
+
+      const result = await controller.create(
+        { user: { sub: testUser.id } },
+        createTypeDto,
+      );
+
       const updateTypeDto = {
         name: result.name,
       };
-      
-      await expect(controller.update({ user: { sub: testUser.id } }, testType.id, updateTypeDto))
-        .rejects
-        .toThrow(BadRequestException);
+
+      await expect(
+        controller.update(
+          { user: { sub: testUser.id } },
+          testType.id,
+          updateTypeDto,
+        ),
+      ).rejects.toThrow(BadRequestException);
     });
   });
 
   describe('remove', () => {
     it('should soft delete a psychosocial support type successfully', async () => {
-      const result = await controller.remove({ user: { sub: testUser.id } }, testType.id);
+      const result = await controller.remove(
+        { user: { sub: testUser.id } },
+        testType.id,
+      );
       expect(result).toBeDefined();
       expect(result.deleted_at).not.toBeNull();
 
       // Verify the type is not returned in findAll
       const allTypes = await controller.findAll();
-      expect(allTypes.find(t => t.id === testType.id)).toBeUndefined();
+      expect(allTypes.find((t) => t.id === testType.id)).toBeUndefined();
     });
 
     it('should throw NotFoundException when deleting non-existent type', async () => {
       const nonExistentId = faker.string.uuid();
-      await expect(controller.remove({ user: { sub: testUser.id } }, nonExistentId))
-        .rejects
-        .toThrow(NotFoundException);
+      await expect(
+        controller.remove({ user: { sub: testUser.id } }, nonExistentId),
+      ).rejects.toThrow(NotFoundException);
     });
   });
-}); 
+});

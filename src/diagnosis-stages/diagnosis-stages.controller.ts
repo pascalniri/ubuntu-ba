@@ -1,20 +1,39 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  UseGuards,
+} from '@nestjs/common';
 import { DiagnosisStagesService } from './diagnosis-stages.service';
 import { CreateDiagnosisStageDto } from './dto/create-diagnosis-stage.dto';
 import { UpdateDiagnosisStageDto } from './dto/update-diagnosis-stage.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 
 @ApiTags('Diagnosis Stages Management')
 @ApiBearerAuth()
 @Controller('v1/diagnosis-stages')
 @UseGuards(JwtAuthGuard)
 export class DiagnosisStagesController {
-  constructor(private readonly diagnosisStagesService: DiagnosisStagesService) {}
+  constructor(
+    private readonly diagnosisStagesService: DiagnosisStagesService,
+  ) {}
 
   @Post()
   @ApiOperation({ summary: 'Create a new diagnosis stage' })
-  @ApiResponse({ status: 201, description: 'Diagnosis stage successfully created.' })
+  @ApiResponse({
+    status: 201,
+    description: 'Diagnosis stage successfully created.',
+  })
   @ApiResponse({ status: 400, description: 'Bad request.' })
   create(@Body() createDiagnosisStageDto: CreateDiagnosisStageDto) {
     return this.diagnosisStagesService.create(createDiagnosisStageDto);
@@ -37,7 +56,10 @@ export class DiagnosisStagesController {
 
   @Patch(':id')
   @ApiOperation({ summary: 'Update a diagnosis stage' })
-  @ApiResponse({ status: 200, description: 'Diagnosis stage successfully updated.' })
+  @ApiResponse({
+    status: 200,
+    description: 'Diagnosis stage successfully updated.',
+  })
   @ApiResponse({ status: 400, description: 'Bad request.' })
   @ApiResponse({ status: 404, description: 'Diagnosis stage not found.' })
   update(
@@ -49,9 +71,12 @@ export class DiagnosisStagesController {
 
   @Delete(':id')
   @ApiOperation({ summary: 'Delete a diagnosis stage' })
-  @ApiResponse({ status: 200, description: 'Diagnosis stage successfully deleted.' })
+  @ApiResponse({
+    status: 200,
+    description: 'Diagnosis stage successfully deleted.',
+  })
   @ApiResponse({ status: 404, description: 'Diagnosis stage not found.' })
   remove(@Param('id') id: string) {
     return this.diagnosisStagesService.remove(id);
   }
-} 
+}

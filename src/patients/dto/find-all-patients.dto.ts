@@ -7,7 +7,7 @@ export class FindAllPatientsDto {
   @ApiProperty({
     description: 'Search by name, ID, or phone number',
     example: 'John',
-    required: false
+    required: false,
   })
   @IsOptional()
   @IsString()
@@ -16,7 +16,7 @@ export class FindAllPatientsDto {
   @ApiProperty({
     description: 'Search by first name',
     example: 'John',
-    required: false
+    required: false,
   })
   @IsOptional()
   @IsString()
@@ -25,7 +25,7 @@ export class FindAllPatientsDto {
   @ApiProperty({
     description: 'Search by last name',
     example: 'Doe',
-    required: false
+    required: false,
   })
   @IsOptional()
   @IsString()
@@ -34,7 +34,7 @@ export class FindAllPatientsDto {
   @ApiProperty({
     description: 'Search by Ubuntu Health ID',
     example: '1234567890',
-    required: false
+    required: false,
   })
   @IsOptional()
   @IsString()
@@ -44,7 +44,7 @@ export class FindAllPatientsDto {
     description: 'Search by ID type',
     enum: IdType,
     example: IdType.NationalId,
-    required: false
+    required: false,
   })
   @IsOptional()
   @IsEnum(IdType)
@@ -53,7 +53,7 @@ export class FindAllPatientsDto {
   @ApiProperty({
     description: 'Search by ID number',
     example: '1234567890',
-    required: false
+    required: false,
   })
   @IsOptional()
   @IsString()
@@ -62,7 +62,7 @@ export class FindAllPatientsDto {
   @ApiProperty({
     description: 'Search by passport number',
     example: '1234567890',
-    required: false
+    required: false,
   })
   @IsOptional()
   @IsString()
@@ -71,7 +71,7 @@ export class FindAllPatientsDto {
   @ApiProperty({
     description: 'Search by refugee number',
     example: '1234567890',
-    required: false
+    required: false,
   })
   @IsOptional()
   @IsString()
@@ -81,7 +81,7 @@ export class FindAllPatientsDto {
     description: 'Search by gender',
     enum: Gender,
     example: Gender.Male,
-    required: false
+    required: false,
   })
   @IsOptional()
   @IsEnum(Gender)
@@ -90,7 +90,7 @@ export class FindAllPatientsDto {
   @ApiProperty({
     description: 'Search by nationality',
     example: 'Rwanda',
-    required: false
+    required: false,
   })
   @IsOptional()
   @IsString()
@@ -99,7 +99,7 @@ export class FindAllPatientsDto {
   @ApiProperty({
     description: 'Page number',
     example: 1,
-    required: false
+    required: false,
   })
   @IsOptional()
   @IsNumber()
@@ -110,11 +110,11 @@ export class FindAllPatientsDto {
   @ApiProperty({
     description: 'Limit number',
     example: 10,
-    required: false
+    required: false,
   })
   @IsOptional()
   @IsNumber()
   @Min(1)
   @Type(() => Number)
   limit?: number = 10;
-} 
+}

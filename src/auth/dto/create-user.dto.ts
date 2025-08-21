@@ -15,13 +15,10 @@ export enum Gender {
   PreferNotToSay = 'PreferNotToSay',
 }
 
-
-
-
 export class CreateUserDto {
   @ApiProperty({
     description: 'Email address of the user',
-    example: 'admin@ubuntuhealth.org'
+    example: 'admin@ubuntuhealth.org',
   })
   @IsEmail()
   email: string;
@@ -30,7 +27,7 @@ export class CreateUserDto {
     description: 'User password (minimum 6 characters)',
     example: 'Admin@123',
     minLength: 6,
-    required: false
+    required: false,
   })
   @IsString()
   @MinLength(6)
@@ -39,21 +36,21 @@ export class CreateUserDto {
 
   @ApiProperty({
     description: 'First name of the user',
-    example: 'John'
+    example: 'John',
   })
   @IsString()
   first_name: string;
 
   @ApiProperty({
     description: 'Last name of the user',
-    example: 'Doe'
+    example: 'Doe',
   })
   @IsString()
   last_name: string;
 
   @ApiProperty({
     description: 'Phone number of the user',
-    example: '+250788123456'
+    example: '+250788123456',
   })
   @IsString()
   phone_number: string;
@@ -61,14 +58,14 @@ export class CreateUserDto {
   @ApiProperty({
     description: 'Gender of the user',
     enum: Gender,
-    example: Gender.Male
+    example: Gender.Male,
   })
   @IsEnum(Gender)
   gender: Gender;
 
   @ApiProperty({
     description: 'ID of the facility where the user works',
-    example: 'facility-123'
+    example: 'facility-123',
   })
   @IsString()
   facility_id: string;
@@ -76,7 +73,7 @@ export class CreateUserDto {
   @ApiProperty({
     description: 'Role of the user in the system',
     enum: UserRole,
-    example: UserRole.Doctor
+    example: UserRole.Doctor,
   })
   @IsEnum(UserRole)
   role: UserRole;

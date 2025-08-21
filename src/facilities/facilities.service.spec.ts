@@ -34,12 +34,16 @@ describe('FacilitiesService', () => {
       const createFacilityDto = {
         name: faker.company.name(),
         code: faker.string.alphanumeric(6).toUpperCase(),
-        type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+        type: faker.helpers.arrayElement([
+          'Hospital',
+          'Clinic',
+          'Health Center',
+        ]),
         province: faker.location.state(),
       };
 
       const result = await service.create(createFacilityDto);
-      
+
       expect(result).toMatchObject(createFacilityDto);
       expect(result.id).toBeDefined();
       expect(result.created_at).toBeDefined();
@@ -62,19 +66,27 @@ describe('FacilitiesService', () => {
         service.create({
           name: faker.company.name(),
           code: faker.string.alphanumeric(6).toUpperCase(),
-          type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+          type: faker.helpers.arrayElement([
+            'Hospital',
+            'Clinic',
+            'Health Center',
+          ]),
           province: faker.location.state(),
         }),
         service.create({
           name: faker.company.name(),
           code: faker.string.alphanumeric(6).toUpperCase(),
-          type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+          type: faker.helpers.arrayElement([
+            'Hospital',
+            'Clinic',
+            'Health Center',
+          ]),
           province: faker.location.state(),
         }),
       ]);
 
       const result = await service.findAll();
-      
+
       expect(Array.isArray(result)).toBe(true);
     });
   });
@@ -84,7 +96,11 @@ describe('FacilitiesService', () => {
       const facility = await service.create({
         name: faker.company.name(),
         code: faker.string.alphanumeric(6).toUpperCase(),
-        type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+        type: faker.helpers.arrayElement([
+          'Hospital',
+          'Clinic',
+          'Health Center',
+        ]),
         province: faker.location.state(),
       });
 
@@ -93,7 +109,9 @@ describe('FacilitiesService', () => {
     });
 
     it('should throw NotFoundException if facility not found', async () => {
-      await expect(service.findOne('non-existent-id')).rejects.toThrow(NotFoundException);
+      await expect(service.findOne('non-existent-id')).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
@@ -102,16 +120,20 @@ describe('FacilitiesService', () => {
       const facility = await service.create({
         name: faker.company.name(),
         code: faker.string.alphanumeric(6).toUpperCase(),
-        type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+        type: faker.helpers.arrayElement([
+          'Hospital',
+          'Clinic',
+          'Health Center',
+        ]),
         province: faker.location.state(),
       });
-          
+
       const updateFacilityDto = {
         name: faker.company.name(),
       };
 
       const result = await service.update(facility.id, updateFacilityDto);
-      
+
       expect(result.name).toBe(updateFacilityDto.name);
       expect(result.code).toBe(facility.code);
       expect(result.type).toBe(facility.type);
@@ -126,7 +148,9 @@ describe('FacilitiesService', () => {
     });
 
     it('should throw NotFoundException if facility not found', async () => {
-      await expect(service.update('non-existent-id', {})).rejects.toThrow(NotFoundException);
+      await expect(service.update('non-existent-id', {})).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
@@ -135,12 +159,16 @@ describe('FacilitiesService', () => {
       const facility = await service.create({
         name: faker.company.name(),
         code: faker.string.alphanumeric(6).toUpperCase(),
-        type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+        type: faker.helpers.arrayElement([
+          'Hospital',
+          'Clinic',
+          'Health Center',
+        ]),
         province: faker.location.state(),
       });
 
       const result = await service.remove(facility.id);
-      
+
       expect(result.deleted_at).toBeDefined();
       expect(result.deleted_at).not.toBeNull();
 
@@ -153,7 +181,9 @@ describe('FacilitiesService', () => {
     });
 
     it('should throw NotFoundException if facility not found', async () => {
-      await expect(service.remove('non-existent-id')).rejects.toThrow(NotFoundException);
+      await expect(service.remove('non-existent-id')).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
@@ -162,7 +192,11 @@ describe('FacilitiesService', () => {
       const facility = await service.create({
         name: faker.company.name(),
         code: faker.string.alphanumeric(6).toUpperCase(),
-        type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+        type: faker.helpers.arrayElement([
+          'Hospital',
+          'Clinic',
+          'Health Center',
+        ]),
         province: faker.location.state(),
       });
 
@@ -170,7 +204,7 @@ describe('FacilitiesService', () => {
       await service.remove(facility.id);
 
       const result = await service.restore(facility.id);
-      
+
       expect(result.deleted_at).toBeNull();
 
       // Verify the facility was actually restored in the database
@@ -182,7 +216,9 @@ describe('FacilitiesService', () => {
     });
 
     it('should throw NotFoundException if facility not found', async () => {
-      await expect(service.restore('non-existent-id')).rejects.toThrow(NotFoundException);
+      await expect(service.restore('non-existent-id')).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
-}); 
+});

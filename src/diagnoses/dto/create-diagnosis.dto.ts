@@ -19,4 +19,4 @@ export class CreateDiagnosisDto {
   @IsString()
   @MinLength(3)
   label: string;
-} 
+}

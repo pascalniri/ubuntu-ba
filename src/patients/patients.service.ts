@@ -1,4 +1,9 @@
-import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  ConflictException,
+  BadRequestException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreatePatientDto } from './dto/create-patient.dto';
 import { UpdatePatientDto } from './dto/update-patient.dto';
@@ -21,25 +26,25 @@ export class PatientsService {
       dateOfBirth: new Date(createPatientDto.dateOfBirth),
       createdByUser: {
         connect: {
-          id: userId
-        }
-      }
+          id: userId,
+        },
+      },
     };
     // Always set facility relation for non-admins
-    if (role !== 'Admin') {
+    if (role && role !== 'Admin' && facility_id) {
       data.facility = { connect: { id: facility_id } };
     }
 
     try {
       return await this.prisma.patient.create({
-        data
+        data,
       });
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError) {
         if (error.code === 'P2002') {
           const field = error.meta?.target?.[0];
           let message = 'A record with this value already exists.';
-          
+
           if (field === 'ubuntuHealthId') {
             message = 'A patient with this Ubuntu Health ID already exists.';
           } else if (field === 'idNumber') {
@@ -49,7 +54,7 @@ export class PatientsService {
           } else if (field === 'refugeeNumber') {
             message = 'A patient with this refugee number already exists.';
           }
-          
+
           throw new ConflictException(message);
         }
       }
@@ -73,10 +78,24 @@ export class PatientsService {
       nationality,
     } = query;
 
-    // Audit log
-    console.log(`[AUDIT] User ${user.id} (${user.role}) requested patient list, page ${page}, limit ${limit}, filters:`, {
-      search, firstname, lastname, ubuntuHealthId, idType, idNumber, passportNumber, refugeeNumber, gender, nationality
-    });
+    // Derive user identity safely for audit log
+    const auditUserId = user?.id ?? user?.sub ?? 'anonymous';
+    const auditUserRole = user?.role ?? 'UnknownRole';
+    console.log(
+      `[AUDIT] User ${auditUserId} (${auditUserRole}) requested patient list, page ${page}, limit ${limit}, filters:`,
+      {
+        search,
+        firstname,
+        lastname,
+        ubuntuHealthId,
+        idType,
+        idNumber,
+        passportNumber,
+        refugeeNumber,
+        gender,
+        nationality,
+      },
+    );
 
     const skip = (page - 1) * limit;
 
@@ -84,8 +103,8 @@ export class PatientsService {
       deleted_at: null,
       AND: [],
     };
-    if (user.role !== 'Admin') {
-      // Only show patients with a matching facilityId (never null)
+    if (auditUserRole !== 'Admin' && user?.facility_id) {
+      // Only show patients with matching facility (ensure facility_id present)
       where.AND.push({ facilityId: user.facility_id });
       where.AND.push({ facilityId: { not: null } });
     }
@@ -103,15 +122,32 @@ export class PatientsService {
       });
     }
 
-    if (firstname) where.AND.push({ firstname: { contains: firstname, mode: 'insensitive' } });
-    if (lastname) where.AND.push({ lastname: { contains: lastname, mode: 'insensitive' } });
-    if (ubuntuHealthId) where.AND.push({ ubuntuHealthId: { contains: ubuntuHealthId, mode: 'insensitive' } });
+    if (firstname)
+      where.AND.push({
+        firstname: { contains: firstname, mode: 'insensitive' },
+      });
+    if (lastname)
+      where.AND.push({ lastname: { contains: lastname, mode: 'insensitive' } });
+    if (ubuntuHealthId)
+      where.AND.push({
+        ubuntuHealthId: { contains: ubuntuHealthId, mode: 'insensitive' },
+      });
     if (idType) where.AND.push({ idType });
-    if (idNumber) where.AND.push({ idNumber: { contains: idNumber, mode: 'insensitive' } });
-    if (passportNumber) where.AND.push({ passportNumber: { contains: passportNumber, mode: 'insensitive' } });
-    if (refugeeNumber) where.AND.push({ refugeeNumber: { contains: refugeeNumber, mode: 'insensitive' } });
+    if (idNumber)
+      where.AND.push({ idNumber: { contains: idNumber, mode: 'insensitive' } });
+    if (passportNumber)
+      where.AND.push({
+        passportNumber: { contains: passportNumber, mode: 'insensitive' },
+      });
+    if (refugeeNumber)
+      where.AND.push({
+        refugeeNumber: { contains: refugeeNumber, mode: 'insensitive' },
+      });
     if (gender) where.AND.push({ gender });
-    if (nationality) where.AND.push({ nationality: { contains: nationality, mode: 'insensitive' } });
+    if (nationality)
+      where.AND.push({
+        nationality: { contains: nationality, mode: 'insensitive' },
+      });
 
     const total = await this.prisma.patient.count({ where });
 
@@ -141,10 +177,8 @@ export class PatientsService {
     };
   }
 
-
-
   async findOne(id: string, user: any) {
-    let where: any = {
+    const where: any = {
       id,
       deleted_at: null,
       AND: [],
@@ -171,7 +205,9 @@ export class PatientsService {
   async update(id: string, updatePatientDto: UpdatePatientDto, user: any) {
     const patient = await this.findOne(id, user);
 
-    const data: Prisma.PatientUpdateInput = Object.entries(updatePatientDto).reduce((acc, [key, value]) => {
+    const data: Prisma.PatientUpdateInput = Object.entries(
+      updatePatientDto,
+    ).reduce((acc, [key, value]) => {
       if (key === 'createdBy') {
         // Skip this key, do not add to acc
       } else if (value === undefined) {
@@ -202,7 +238,9 @@ export class PatientsService {
     });
 
     if (!patient) {
-      throw new NotFoundException('Patient not found, not deleted, or access denied');
+      throw new NotFoundException(
+        'Patient not found, not deleted, or access denied',
+      );
     }
 
     return this.prisma.patient.update({
@@ -211,14 +249,20 @@ export class PatientsService {
     });
   }
 
-  async createVisit(patientId: string, createVisitDto: CreateVisitDto, userId: string) {
+  async createVisit(
+    patientId: string,
+    createVisitDto: CreateVisitDto,
+    userId: string,
+  ) {
     return this.prisma.patientVisit.create({
       data: {
         ...createVisitDto,
-        next_follow_up_date: createVisitDto.next_follow_up_date ? new Date(createVisitDto.next_follow_up_date) : undefined,
+        next_follow_up_date: createVisitDto.next_follow_up_date
+          ? new Date(createVisitDto.next_follow_up_date)
+          : undefined,
         patient_id: patientId,
         attending_user_id: userId,
-      }
+      },
     });
   }
 
@@ -239,7 +283,7 @@ export class PatientsService {
       where: {
         id: visitId,
         deleted_at: null,
-      }
+      },
     });
 
     if (!visit) {
@@ -253,14 +297,15 @@ export class PatientsService {
     await this.findOneVisit(visitId);
 
     if (updateVisitDto.next_follow_up_date) {
-      updateVisitDto.next_follow_up_date = new Date(updateVisitDto.next_follow_up_date) 
+      updateVisitDto.next_follow_up_date = new Date(
+        updateVisitDto.next_follow_up_date,
+      );
     }
     return this.prisma.patientVisit.update({
       where: {
-        id: visitId
+        id: visitId,
       },
-      data: updateVisitDto
-      
+      data: updateVisitDto,
     });
   }
 
@@ -269,14 +314,14 @@ export class PatientsService {
 
     return this.prisma.patientVisit.update({
       where: {
-        id: visitId
+        id: visitId,
       },
       data: {
         deleted_at: new Date(),
       },
     });
   }
-  
+
   async restoreVisit(visitId: string) {
     const visit = await this.prisma.patientVisit.findFirst({
       where: { id: visitId, deleted_at: { not: null } },
@@ -292,19 +337,67 @@ export class PatientsService {
     });
   }
 
-  async createEnrollment(patientId: string, createPatientEnrollmentDto: CreatePatientEnrollmentDto, userId: string) {
+  async createEnrollment(
+    patientId: string,
+    createPatientEnrollmentDto: CreatePatientEnrollmentDto,
+    userId: string,
+  ) {
+    // Ensure patient exists before creating related enrollment/visit to provide clear NotFound error
+    const patientExists = await this.prisma.patient.findFirst({
+      where: { id: patientId, deleted_at: null },
+    });
+    if (!patientExists) {
+      throw new NotFoundException('Patient not found');
+    }
     const { enrollmentInfo, visitInfo } = createPatientEnrollmentDto;
     // Pass user object to findOne for facility check. Assume userId is the user's id, so fetch user object if needed.
     // For now, skip facility check here, as enrollment is always for an existing patient already checked elsewhere.
-    const facility = await this.prisma.facility.findUnique({
-      where: {
-        id: enrollmentInfo.facilityId
-      }
-    });
+    // Facility requirement logic: required when transferIn OR isSelfReferred; optional only when notReferred
+    const transferFlag = !!enrollmentInfo?.transferIn;
+    const selfFlag = !!enrollmentInfo?.isSelfReferred;
+    const notRefFlag = !!enrollmentInfo?.notReferred;
 
-    if (!facility) {
-      throw new NotFoundException('Facility not found');
+    if (
+      !enrollmentInfo?.facilityId &&
+      (transferFlag || selfFlag) &&
+      !notRefFlag
+    ) {
+      throw new BadRequestException(
+        'facilityId is required when transferIn=true or isSelfReferred=true (optional only if notReferred=true)',
+      );
     }
+    // If explicitly not referred, normalize other flags and clear facilityId
+    if (notRefFlag) {
+      enrollmentInfo.transferIn = false;
+      enrollmentInfo.isSelfReferred = false;
+      if (!enrollmentInfo.facilityId) {
+        // ensure undefined rather than accidental stale value
+        delete (enrollmentInfo as any).facilityId;
+      }
+    }
+    let facility: any = null;
+    if (enrollmentInfo?.facilityId) {
+      facility = await this.prisma.facility.findUnique({
+        where: { id: enrollmentInfo.facilityId },
+      });
+      if (!facility) throw new NotFoundException('Facility not found');
+    }
+
+    // Normalize mutually exclusive referral flags
+    const transferIn = !!enrollmentInfo.transferIn;
+    const isSelfReferred = !!enrollmentInfo.isSelfReferred;
+    const notReferred = !!enrollmentInfo.notReferred;
+
+    const flagsSet = [transferIn, isSelfReferred, notReferred].filter(
+      Boolean,
+    ).length;
+    if (flagsSet > 1) {
+      throw new ConflictException(
+        'Only one of transferIn, isSelfReferred, or notReferred can be true',
+      );
+    }
+
+    // If none explicitly set, default logic: preserve provided booleans (all false) meaning not referred unspecified; keep stored as all false
 
     const visit = await this.prisma.patientVisit.create({
       data: {
@@ -312,63 +405,81 @@ export class PatientsService {
         next_follow_up_date: new Date(visitInfo.next_follow_up_date),
         patient_id: patientId,
         attending_user_id: userId,
-      }
+      },
     });
 
     // Check if enrollment already exists
     const existingEnrollment = await this.prisma.patientEnrollment.findUnique({
       where: {
-        patientId: patientId
-      }
+        patientId: patientId,
+      },
     });
 
     let enrollment;
     if (existingEnrollment) {
       // Update existing enrollment
+      const updateData: any = {
+        enrollmentType: enrollmentInfo.enrollmentType,
+        transferIn,
+        ...({
+          isSelfReferred: isSelfReferred && !transferIn && !notReferred,
+          notReferred: notReferred && !transferIn && !isSelfReferred,
+        } as any),
+        registrationYear: enrollmentInfo.registrationYear,
+        primaryDiagnosis: enrollmentInfo.primaryDiagnosis,
+        diagnosisDate: new Date(enrollmentInfo.diagnosisDate),
+        diagnosisStage: enrollmentInfo.diagnosisStage,
+        secondaryDiagnoses: enrollmentInfo.secondaryDiagnoses,
+        ecogScale: enrollmentInfo.ecogScale,
+        updated_at: new Date(),
+      };
+      if (enrollmentInfo.facilityId) {
+        updateData.facilityId = enrollmentInfo.facilityId;
+      } else if (notReferred) {
+        updateData.facilityId = null; // explicit null when not referred
+      }
       enrollment = await this.prisma.patientEnrollment.update({
-        where: {
-          patientId: patientId
-        },
-        data: {
-          enrollmentType: enrollmentInfo.enrollmentType,
-          transferIn: enrollmentInfo.transferIn,
-          facilityId: enrollmentInfo.facilityId,
-          registrationYear: enrollmentInfo.registrationYear,
-          primaryDiagnosis: enrollmentInfo.primaryDiagnosis,
-          diagnosisDate: new Date(enrollmentInfo.diagnosisDate),
-          diagnosisStage: enrollmentInfo.diagnosisStage,
-          secondaryDiagnoses: enrollmentInfo.secondaryDiagnoses,
-          ecogScale: enrollmentInfo.ecogScale,
-          updated_at: new Date()
-        }
+        where: { patientId },
+        data: updateData,
       });
     } else {
       // Create new enrollment
+      const createData: any = {
+        enrollmentType: enrollmentInfo.enrollmentType,
+        transferIn,
+        ...({
+          isSelfReferred: isSelfReferred && !transferIn && !notReferred,
+          notReferred: notReferred && !transferIn && !isSelfReferred,
+        } as any),
+        registrationYear: enrollmentInfo.registrationYear,
+        primaryDiagnosis: enrollmentInfo.primaryDiagnosis,
+        diagnosisDate: new Date(enrollmentInfo.diagnosisDate),
+        diagnosisStage: enrollmentInfo.diagnosisStage,
+        secondaryDiagnoses: enrollmentInfo.secondaryDiagnoses,
+        ecogScale: enrollmentInfo.ecogScale,
+        patient: { connect: { id: patientId } },
+      };
+      if (enrollmentInfo.facilityId) {
+        // Use relation connect since client rejects raw facilityId in create
+        createData.facility = { connect: { id: enrollmentInfo.facilityId } };
+      }
       enrollment = await this.prisma.patientEnrollment.create({
-        data: {
-          enrollmentType: enrollmentInfo.enrollmentType,
-          transferIn: enrollmentInfo.transferIn,
-          facilityId: enrollmentInfo.facilityId,
-          registrationYear: enrollmentInfo.registrationYear,
-          primaryDiagnosis: enrollmentInfo.primaryDiagnosis,
-          diagnosisDate: new Date(enrollmentInfo.diagnosisDate),
-          diagnosisStage: enrollmentInfo.diagnosisStage,
-          secondaryDiagnoses: enrollmentInfo.secondaryDiagnoses,
-          ecogScale: enrollmentInfo.ecogScale,
-          patientId: patientId
-        }
+        data: createData,
       });
     }
 
     return { enrollmentInfo: enrollment, visitInfo: visit };
   }
 
-  async createPalliativeCare(id: string, createPalliativeCareDto: CreatePalliativeCareDto) {
+  async createPalliativeCare(
+    id: string,
+    createPalliativeCareDto: CreatePalliativeCareDto,
+  ) {
     const patient = await this.prisma.patient.findUnique({
       where: { id },
       include: {
-        palliative_care: true
-      }
+        palliative_care: true,
+      },
     });
 
     if (!patient) {
@@ -378,7 +489,7 @@ export class PatientsService {
     if (patient.palliative_care) {
       return this.prisma.patientPalliativeCare.update({
         where: { id: patient.palliative_care.id },
-        data: createPalliativeCareDto
+        data: createPalliativeCareDto,
       });
     }
 
@@ -386,9 +497,9 @@ export class PatientsService {
       data: {
         ...createPalliativeCareDto,
         patient: {
-          connect: { id }
-        }
-      }
+          connect: { id },
+        },
+      },
     });
   }
 
@@ -402,7 +513,11 @@ export class PatientsService {
     await this.findOne(patientId, user);
 
     // Create the follow-up visit
-    const visit = await this.createVisit(patientId, createFollowUpDto.visit_details, userId);
+    const visit = await this.createVisit(
+      patientId,
+      createFollowUpDto.visit_details,
+      userId,
+    );
 
     // Update patient information if provided
     if (createFollowUpDto.patient_info_update) {
@@ -411,12 +526,19 @@ export class PatientsService {
 
     // Update enrollment information if provided
     if (createFollowUpDto.enrollment_info_update) {
-      await this.createEnrollment(patientId, createFollowUpDto?.enrollment_info_update, userId);
+      await this.createEnrollment(
+        patientId,
+        createFollowUpDto?.enrollment_info_update,
+        userId,
+      );
     }
 
     // Update palliative care information if provided
     if (createFollowUpDto.palliative_care_info_update) {
-      await this.createPalliativeCare(patientId, createFollowUpDto.palliative_care_info_update);
+      await this.createPalliativeCare(
+        patientId,
+        createFollowUpDto.palliative_care_info_update,
+      );
     }
 
     return {
@@ -425,4 +547,4 @@ export class PatientsService {
       patient: await this.findOne(patientId, user),
     };
   }
-} 
+}

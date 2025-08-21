@@ -21,4 +21,4 @@ import { JwtModule } from '@nestjs/jwt';
   providers: [TerminalSymptomsService],
   exports: [TerminalSymptomsService],
 })
-export class TerminalSymptomsModule {} 
+export class TerminalSymptomsModule {}

@@ -21,5 +21,4 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
   providers: [MedicinesService],
   exports: [MedicinesService],
 })
-export class MedicinesModule {} 
-
+export class MedicinesModule {}

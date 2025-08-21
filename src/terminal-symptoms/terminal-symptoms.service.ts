@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateTerminalSymptomDto } from './dto/create-terminal-symptom.dto';
 import { UpdateTerminalSymptomDto } from './dto/update-terminal-symptom.dto';
@@ -12,11 +16,13 @@ export class TerminalSymptomsService {
       throw new BadRequestException('Name is required');
     }
 
-    const existingTerminalSymptom = await this.prisma.terminalSymptom.findFirst({
-      where: {
-        name: createTerminalSymptomDto.name,
+    const existingTerminalSymptom = await this.prisma.terminalSymptom.findFirst(
+      {
+        where: {
+          name: createTerminalSymptomDto.name,
+        },
       },
-    });
+    );
 
     if (existingTerminalSymptom) {
       throw new BadRequestException('Terminal symptom already exists');
@@ -76,4 +82,4 @@ export class TerminalSymptomsService {
       },
     });
   }
-} 
+}

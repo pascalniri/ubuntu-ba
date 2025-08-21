@@ -20,4 +20,4 @@ import { JwtModule } from '@nestjs/jwt';
   controllers: [PsychosocialSupportTypesController],
   providers: [PsychosocialSupportTypesService],
 })
-export class PsychosocialSupportTypesModule {} 
+export class PsychosocialSupportTypesModule {}

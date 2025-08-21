@@ -1,18 +1,36 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class FacilityDto {
-  @ApiProperty({ description: 'Unique identifier for the facility' })
+  @ApiProperty()
   id: string;
 
-  @ApiProperty({ description: 'Name of the facility' })
+  @ApiProperty()
   name: string;
 
-  @ApiProperty({ description: 'Unique code for the facility' })
+  @ApiProperty()
   code: string;
 
-  @ApiProperty({ description: 'Type of the facility' })
+  @ApiProperty()
   type: string;
 
-  @ApiProperty({ description: 'Province where the facility is located' })
-  province: string;
+  @ApiPropertyOptional()
+  latitude?: number | null;
+
+  @ApiPropertyOptional()
+  longitude?: number | null;
+
+  @ApiPropertyOptional()
+  province?: string | null;
+
+  @ApiPropertyOptional()
+  district?: string | null;
+
+  @ApiPropertyOptional()
+  sector?: string | null;
+
+  @ApiPropertyOptional()
+  cell?: string | null;
+
+  @ApiPropertyOptional()
+  village?: string | null;
 }

@@ -14,10 +14,8 @@ import * as bcrypt from 'bcrypt';
 const prisma = new PrismaClient();
 
 async function main() {
-
-  // Remove all existing facilities before seeding
-  console.log('Deleting all existing facilities...');
-  await prisma.facility.deleteMany({});
+  // NOTE: Removed destructive delete of facilities to avoid FK violations (e.g. PatientEnrollment_facilityId_fkey).
+  // We now seed facilities idempotently using upsert so existing related data remains intact.
 
   const facilities = [
     // REFERRAL AND TEACHING HOSPITAL
@@ -109,28 +107,24 @@ async function main() {
 
   for (const facility of facilities) {
     try {
-      const existingFacility = await prisma.facility.findUnique({
+      const upserted = await prisma.facility.upsert({
         where: { code: facility.code },
+        update: {
+          name: facility.name,
+          type: facility.type,
+          province: facility.province,
+          latitude: facility.latitude,
+          longitude: facility.longitude,
+        },
+        create: facility,
       });
-
-      if (existingFacility) {
-        console.log(
-          `Skipping facility with code ${facility.code} as it already exists`,
-        );
-        continue;
-      }
-
-      const created = await prisma.facility.create({
-        data: facility,
-      });
-      console.log(`Created facility with id: ${created.id}`);
+      console.log(`Upserted facility ${facility.code} (id: ${upserted.id})`);
     } catch (error) {
-      console.error(`Error processing facility ${facility.code}:`, error);
+      console.error(`Error upserting facility ${facility.code}:`, error);
     }
   }
 
   // Seed admin user
-  console.log('Seeding admin user...');
   const adminPassword = await bcrypt.hash('Admin@123', 10);
   const firstFacility = await prisma.facility.findFirst();
   const adminUser: any = {
@@ -202,42 +196,12 @@ async function main() {
   // Seed diagnoses
   console.log('Seeding diagnoses...');
   const diagnoses = [
-    {
-      code: 'A96,98,99',
-      label: 'Hemorrhagic fevers',
-    },
-    {
-      code: 'A15-19',
-      label: 'TB/the 13% of deaths (190,000) from M/XDR TB (100% of those)',
-    },
-    {
-      code: 'A15-19',
-      label: 'TB/the 80,000 with M/XDR TB on treatment who have not died (100% of those)',
-    },
-    {
-      code: 'A15-19',
-      label: 'TB/the 87% (1.3 million) who died from TB that was NOT MDR (90% of those)',
-    },
-    {
-      code: 'B20-24',
-      label: 'HIV disease / 100%',
-    },
-    {
-      code: 'C00-97',
-      label: 'Malignant neoplasms (except C91-95)',
-    },
-    {
-      code: 'C00-97',
-      label: 'Malignant neoplasms (except C91-95) Survivors',
-    },
-    {
-      code: 'C91-95',
-      label: 'Leukemia',
-    },
-    {
-      code: 'F00-04',
-      label: 'Dementia',
-    },
+    { code: 'A96,98,99', label: 'Hemorrhagic fevers' },
+    { code: 'A15-19', label: 'Tuberculosis (all forms incl. MDR/XDR)' },
+    { code: 'B20-24', label: 'HIV disease' },
+    { code: 'C00-97', label: 'Malignant neoplasms (except C91-95)' },
+    { code: 'C91-95', label: 'Leukemia' },
+    { code: 'F00-04', label: 'Dementia' },
     {
       code: 'G00-09',
       label: 'Inflammatory dz of CNS',
@@ -298,23 +262,14 @@ async function main() {
 
   for (const diagnosis of diagnoses) {
     try {
-      const existingDiagnosis = await prisma.diagnosis.findUnique({
+      const upserted = await prisma.diagnosis.upsert({
         where: { code: diagnosis.code },
+        update: { label: diagnosis.label },
+        create: diagnosis,
       });
-
-      if (existingDiagnosis) {
-        console.log(
-          `Skipping diagnosis with code ${diagnosis.code} as it already exists`,
-        );
-        continue;
-      }
-
-      const created = await prisma.diagnosis.create({
-        data: diagnosis,
-      });
-      console.log(`Created diagnosis with id: ${created.id}`);
+      console.log(`Upserted diagnosis ${diagnosis.code} (id: ${upserted.id})`);
     } catch (error) {
-      console.error(`Error processing diagnosis ${diagnosis.code}:`, error);
+      console.error(`Error upserting diagnosis ${diagnosis.code}:`, error);
     }
   }
 

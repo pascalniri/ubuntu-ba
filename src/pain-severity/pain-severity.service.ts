@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreatePainSeverityDto } from './dto/create-pain-severity.dto';
 import { UpdatePainSeverityDto } from './dto/update-pain-severity.dto';
@@ -8,7 +12,9 @@ import { PainSeverity } from '@prisma/client';
 export class PainSeverityService {
   constructor(private prisma: PrismaService) {}
 
-  async create(createPainSeverityDto: CreatePainSeverityDto): Promise<PainSeverity> {
+  async create(
+    createPainSeverityDto: CreatePainSeverityDto,
+  ): Promise<PainSeverity> {
     if (!createPainSeverityDto.name || !createPainSeverityDto.code) {
       throw new BadRequestException('Name and code are required');
     }
@@ -23,7 +29,9 @@ export class PainSeverityService {
     });
 
     if (existingPainSeverity) {
-      throw new BadRequestException('Pain severity level with this name or code already exists');
+      throw new BadRequestException(
+        'Pain severity level with this name or code already exists',
+      );
     }
 
     return this.prisma.painSeverity.create({
@@ -57,26 +65,31 @@ export class PainSeverityService {
     return painSeverity;
   }
 
-  async update(id: string, updatePainSeverityDto: UpdatePainSeverityDto): Promise<PainSeverity> {
+  async update(
+    id: string,
+    updatePainSeverityDto: UpdatePainSeverityDto,
+  ): Promise<PainSeverity> {
     await this.findOne(id);
     if (!updatePainSeverityDto.name && !updatePainSeverityDto.code) {
       throw new BadRequestException('Name and code are required');
     }
 
     const existingPainSeverity = await this.prisma.painSeverity.findFirst({
-        where: {
-            OR: [
-            { name: updatePainSeverityDto.name },
-            { code: updatePainSeverityDto.code },
-            ],
-            NOT: {
-            id,
-            },
+      where: {
+        OR: [
+          { name: updatePainSeverityDto.name },
+          { code: updatePainSeverityDto.code },
+        ],
+        NOT: {
+          id,
         },
+      },
     });
 
     if (existingPainSeverity) {
-        throw new BadRequestException('Pain severity level with this name or code already exists');
+      throw new BadRequestException(
+        'Pain severity level with this name or code already exists',
+      );
     }
 
     return this.prisma.painSeverity.update({
@@ -95,4 +108,4 @@ export class PainSeverityService {
       },
     });
   }
-} 
+}

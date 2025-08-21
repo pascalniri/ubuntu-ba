@@ -1,9 +1,24 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, Request, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  Request,
+  UseGuards,
+} from '@nestjs/common';
 import { DiagnosesService } from './diagnoses.service';
 import { CreateDiagnosisDto } from './dto/create-diagnosis.dto';
 import { UpdateDiagnosisDto } from './dto/update-diagnosis.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { ApiTags, ApiBearerAuth, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiBearerAuth,
+  ApiOperation,
+  ApiResponse,
+} from '@nestjs/swagger';
 
 @ApiTags('Diagnoses Management')
 @ApiBearerAuth()
@@ -38,7 +53,11 @@ export class DiagnosesController {
   @ApiOperation({ summary: 'Update a diagnosis by ID (Admin only)' })
   @ApiResponse({ status: 200, description: 'Diagnosis updated successfully' })
   @ApiResponse({ status: 404, description: 'Diagnosis not found' })
-  update(@Request() req, @Param('id') id: string, @Body() updateDiagnosisDto: UpdateDiagnosisDto) {
+  update(
+    @Request() req,
+    @Param('id') id: string,
+    @Body() updateDiagnosisDto: UpdateDiagnosisDto,
+  ) {
     return this.diagnosesService.update(id, updateDiagnosisDto);
   }
 
@@ -49,4 +68,4 @@ export class DiagnosesController {
   remove(@Request() req, @Param('id') id: string) {
     return this.diagnosesService.remove(id);
   }
-} 
+}

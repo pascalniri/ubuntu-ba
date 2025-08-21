@@ -13,7 +13,7 @@ describe('FacilitiesController', () => {
   let prismaService: PrismaService;
   let testUser: any;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     const module: TestingModule = await Test.createTestingModule({
       imports: [PrismaModule],
       controllers: [FacilitiesController],
@@ -24,7 +24,6 @@ describe('FacilitiesController', () => {
     facilitiesService = module.get<FacilitiesService>(FacilitiesService);
     prismaService = module.get<PrismaService>(PrismaService);
 
-    // Create a test user
     const hashedPassword = await bcrypt.hash('Admin@123', 10);
     testUser = await prismaService.user.create({
       data: {
@@ -33,7 +32,7 @@ describe('FacilitiesController', () => {
         first_name: faker.person.firstName(),
         last_name: faker.person.lastName(),
         phone_number: faker.phone.number(),
-        gender: faker.helpers.arrayElement(['Male', 'Female', 'Other']),
+        gender: 'Male',
         role: UserRole.Admin,
         is_active: true,
         is_superuser: false,
@@ -41,15 +40,17 @@ describe('FacilitiesController', () => {
           create: {
             name: faker.company.name(),
             code: faker.string.alphanumeric(6).toUpperCase(),
-            type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+            type: 'Hospital',
             province: faker.location.state(),
           },
         },
       },
-      include: {
-        facility: true,
-      },
+      include: { facility: true },
     });
+  });
+
+  beforeEach(async () => {
+    // No per-test module creation to reduce DB connections.
   });
 
   afterAll(async () => {
@@ -65,12 +66,19 @@ describe('FacilitiesController', () => {
       const createFacilityDto = {
         name: faker.company.name(),
         code: faker.string.alphanumeric(6).toUpperCase(),
-        type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+        type: faker.helpers.arrayElement([
+          'Hospital',
+          'Clinic',
+          'Health Center',
+        ]),
         province: faker.location.state(),
       };
 
-      const result = await controller.create({ user: testUser }, createFacilityDto);
-      
+      const result = await controller.create(
+        { user: testUser },
+        createFacilityDto,
+      );
+
       expect(result).toMatchObject(createFacilityDto);
       expect(result.id).toBeDefined();
       expect(result.created_at).toBeDefined();
@@ -102,7 +110,11 @@ describe('FacilitiesController', () => {
             create: {
               name: faker.company.name(),
               code: faker.string.alphanumeric(6).toUpperCase(),
-              type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+              type: faker.helpers.arrayElement([
+                'Hospital',
+                'Clinic',
+                'Health Center',
+              ]),
               province: faker.location.state(),
             },
           },
@@ -112,7 +124,11 @@ describe('FacilitiesController', () => {
       const createFacilityDto = {
         name: faker.company.name(),
         code: faker.string.alphanumeric(6).toUpperCase(),
-        type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+        type: faker.helpers.arrayElement([
+          'Hospital',
+          'Clinic',
+          'Health Center',
+        ]),
         province: faker.location.state(),
       };
 
@@ -127,7 +143,11 @@ describe('FacilitiesController', () => {
         data: {
           name: faker.company.name(),
           code: faker.string.alphanumeric(6).toUpperCase(),
-          type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+          type: faker.helpers.arrayElement([
+            'Hospital',
+            'Clinic',
+            'Health Center',
+          ]),
           province: faker.location.state(),
         },
       });
@@ -136,13 +156,19 @@ describe('FacilitiesController', () => {
       const createFacilityDto = {
         name: faker.company.name(),
         code: existingFacility.code,
-        type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+        type: faker.helpers.arrayElement([
+          'Hospital',
+          'Clinic',
+          'Health Center',
+        ]),
         province: faker.location.state(),
       };
 
       await expect(
         controller.create({ user: testUser }, createFacilityDto),
-      ).rejects.toThrow(`Facility with code ${existingFacility.code} already exists`);
+      ).rejects.toThrow(
+        `Facility with code ${existingFacility.code} already exists`,
+      );
     });
 
     it('should throw ConflictException when creating facility with code of a deleted facility', async () => {
@@ -151,7 +177,11 @@ describe('FacilitiesController', () => {
         data: {
           name: faker.company.name(),
           code: faker.string.alphanumeric(6).toUpperCase(),
-          type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+          type: faker.helpers.arrayElement([
+            'Hospital',
+            'Clinic',
+            'Health Center',
+          ]),
           province: faker.location.state(),
         },
       });
@@ -165,7 +195,11 @@ describe('FacilitiesController', () => {
       const createFacilityDto = {
         name: faker.company.name(),
         code: deletedFacility.code,
-        type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+        type: faker.helpers.arrayElement([
+          'Hospital',
+          'Clinic',
+          'Health Center',
+        ]),
         province: faker.location.state(),
       };
 
@@ -180,11 +214,18 @@ describe('FacilitiesController', () => {
       const createFacilityDto = {
         name: faker.company.name(),
         code: faker.string.alphanumeric(6).toUpperCase(),
-        type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+        type: faker.helpers.arrayElement([
+          'Hospital',
+          'Clinic',
+          'Health Center',
+        ]),
         province: faker.location.state(),
       };
 
-      const result = await controller.create({ user: testUser }, createFacilityDto);
+      const result = await controller.create(
+        { user: testUser },
+        createFacilityDto,
+      );
 
       expect(result).toMatchObject(createFacilityDto);
       expect(result.id).toBeDefined();
@@ -203,7 +244,11 @@ describe('FacilitiesController', () => {
           {
             name: faker.company.name(),
             code: faker.string.alphanumeric(6).toUpperCase(),
-            type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+            type: faker.helpers.arrayElement([
+              'Hospital',
+              'Clinic',
+              'Health Center',
+            ]),
             province: faker.location.state(),
           },
         ),
@@ -212,14 +257,18 @@ describe('FacilitiesController', () => {
           {
             name: faker.company.name(),
             code: faker.string.alphanumeric(6).toUpperCase(),
-            type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+            type: faker.helpers.arrayElement([
+              'Hospital',
+              'Clinic',
+              'Health Center',
+            ]),
             province: faker.location.state(),
           },
         ),
       ]);
 
       const result = await controller.findAll();
-      
+
       expect(Array.isArray(result)).toBe(true);
       // expect(result.length).toBe(3); // Including the test user's facility
       expect(result).toEqual(
@@ -238,7 +287,11 @@ describe('FacilitiesController', () => {
         {
           name: faker.company.name(),
           code: faker.string.alphanumeric(6).toUpperCase(),
-          type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+          type: faker.helpers.arrayElement([
+            'Hospital',
+            'Clinic',
+            'Health Center',
+          ]),
           province: faker.location.state(),
         },
       );
@@ -255,7 +308,11 @@ describe('FacilitiesController', () => {
         {
           name: faker.company.name(),
           code: faker.string.alphanumeric(6).toUpperCase(),
-          type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+          type: faker.helpers.arrayElement([
+            'Hospital',
+            'Clinic',
+            'Health Center',
+          ]),
           province: faker.location.state(),
         },
       );
@@ -269,7 +326,7 @@ describe('FacilitiesController', () => {
         facility.id,
         updateFacilityDto,
       );
-      
+
       expect(result.name).toBe(updateFacilityDto.name);
       expect(result.code).toBe(facility.code);
       expect(result.type).toBe(facility.type);
@@ -300,7 +357,11 @@ describe('FacilitiesController', () => {
             create: {
               name: faker.company.name(),
               code: faker.string.alphanumeric(6).toUpperCase(),
-              type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+              type: faker.helpers.arrayElement([
+                'Hospital',
+                'Clinic',
+                'Health Center',
+              ]),
               province: faker.location.state(),
             },
           },
@@ -312,7 +373,11 @@ describe('FacilitiesController', () => {
         {
           name: faker.company.name(),
           code: faker.string.alphanumeric(6).toUpperCase(),
-          type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+          type: faker.helpers.arrayElement([
+            'Hospital',
+            'Clinic',
+            'Health Center',
+          ]),
           province: faker.location.state(),
         },
       );
@@ -322,7 +387,11 @@ describe('FacilitiesController', () => {
       };
 
       await expect(
-        controller.update({ user: nonAdminUser }, facility.id, updateFacilityDto),
+        controller.update(
+          { user: nonAdminUser },
+          facility.id,
+          updateFacilityDto,
+        ),
       ).rejects.toThrow('Admin access required');
     });
 
@@ -332,7 +401,11 @@ describe('FacilitiesController', () => {
         data: {
           name: faker.company.name(),
           code: faker.string.alphanumeric(6).toUpperCase(),
-          type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+          type: faker.helpers.arrayElement([
+            'Hospital',
+            'Clinic',
+            'Health Center',
+          ]),
           province: faker.location.state(),
         },
       });
@@ -341,18 +414,20 @@ describe('FacilitiesController', () => {
         data: {
           name: faker.company.name(),
           code: faker.string.alphanumeric(6).toUpperCase(),
-          type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+          type: faker.helpers.arrayElement([
+            'Hospital',
+            'Clinic',
+            'Health Center',
+          ]),
           province: faker.location.state(),
         },
       });
 
       // Try to update facility1 with facility2's code
       await expect(
-        controller.update(
-          { user: testUser },
-          facility1.id,
-          { code: facility2.code },
-        ),
+        controller.update({ user: testUser }, facility1.id, {
+          code: facility2.code,
+        }),
       ).rejects.toThrow(`Facility with code ${facility2.code} already exists`);
     });
 
@@ -362,7 +437,11 @@ describe('FacilitiesController', () => {
         data: {
           name: faker.company.name(),
           code: faker.string.alphanumeric(6).toUpperCase(),
-          type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+          type: faker.helpers.arrayElement([
+            'Hospital',
+            'Clinic',
+            'Health Center',
+          ]),
           province: faker.location.state(),
         },
       });
@@ -378,19 +457,23 @@ describe('FacilitiesController', () => {
         data: {
           name: faker.company.name(),
           code: faker.string.alphanumeric(6).toUpperCase(),
-          type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+          type: faker.helpers.arrayElement([
+            'Hospital',
+            'Clinic',
+            'Health Center',
+          ]),
           province: faker.location.state(),
         },
       });
 
       // Try to update newFacility with the deleted facility's code
       await expect(
-        controller.update(
-          { user: testUser },
-          newFacility.id,
-          { code: facility.code },
-        ),
-      ).rejects.toThrow(`A facility with code ${facility.code} was previously deleted. Please use a different code or restore the existing facility.`);
+        controller.update({ user: testUser }, newFacility.id, {
+          code: facility.code,
+        }),
+      ).rejects.toThrow(
+        `A facility with code ${facility.code} was previously deleted. Please use a different code or restore the existing facility.`,
+      );
     });
 
     it('should allow updating facility with its own code', async () => {
@@ -399,17 +482,19 @@ describe('FacilitiesController', () => {
         data: {
           name: faker.company.name(),
           code: faker.string.alphanumeric(6).toUpperCase(),
-          type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+          type: faker.helpers.arrayElement([
+            'Hospital',
+            'Clinic',
+            'Health Center',
+          ]),
           province: faker.location.state(),
         },
       });
 
       // Update the facility with its own code
-      const result = await controller.update(
-        { user: testUser },
-        facility.id,
-        { code: facility.code },
-      );
+      const result = await controller.update({ user: testUser }, facility.id, {
+        code: facility.code,
+      });
 
       expect(result.code).toBe(facility.code);
     });
@@ -422,7 +507,11 @@ describe('FacilitiesController', () => {
         data: {
           name: faker.company.name(),
           code: faker.string.alphanumeric(6).toUpperCase(),
-          type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+          type: faker.helpers.arrayElement([
+            'Hospital',
+            'Clinic',
+            'Health Center',
+          ]),
           province: faker.location.state(),
         },
       });
@@ -453,7 +542,11 @@ describe('FacilitiesController', () => {
         data: {
           name: faker.company.name(),
           code: faker.string.alphanumeric(6).toUpperCase(),
-          type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+          type: faker.helpers.arrayElement([
+            'Hospital',
+            'Clinic',
+            'Health Center',
+          ]),
           province: faker.location.state(),
         },
       });
@@ -487,7 +580,11 @@ describe('FacilitiesController', () => {
             create: {
               name: faker.company.name(),
               code: faker.string.alphanumeric(6).toUpperCase(),
-              type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+              type: faker.helpers.arrayElement([
+                'Hospital',
+                'Clinic',
+                'Health Center',
+              ]),
               province: faker.location.state(),
             },
           },
@@ -498,8 +595,10 @@ describe('FacilitiesController', () => {
       });
 
       // Try to delete the facility
+      // Guard against potential null (TypeScript relation optionality)
+      expect(nonAdminUser.facility).toBeDefined();
       await expect(
-        controller.remove({ user: nonAdminUser }, nonAdminUser.facility.id),
+        controller.remove({ user: nonAdminUser }, nonAdminUser.facility!.id),
       ).rejects.toThrow('Admin access required');
     });
   });
@@ -511,7 +610,11 @@ describe('FacilitiesController', () => {
         {
           name: faker.company.name(),
           code: faker.string.alphanumeric(6).toUpperCase(),
-          type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+          type: faker.helpers.arrayElement([
+            'Hospital',
+            'Clinic',
+            'Health Center',
+          ]),
           province: faker.location.state(),
         },
       );
@@ -520,7 +623,7 @@ describe('FacilitiesController', () => {
       await controller.remove({ user: testUser }, facility.id);
 
       const result = await controller.restore({ user: testUser }, facility.id);
-      
+
       expect(result.deleted_at).toBeNull();
 
       // Verify the facility was actually restored in the database
@@ -548,7 +651,11 @@ describe('FacilitiesController', () => {
             create: {
               name: faker.company.name(),
               code: faker.string.alphanumeric(6).toUpperCase(),
-              type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+              type: faker.helpers.arrayElement([
+                'Hospital',
+                'Clinic',
+                'Health Center',
+              ]),
               province: faker.location.state(),
             },
           },
@@ -560,7 +667,11 @@ describe('FacilitiesController', () => {
         {
           name: faker.company.name(),
           code: faker.string.alphanumeric(6).toUpperCase(),
-          type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+          type: faker.helpers.arrayElement([
+            'Hospital',
+            'Clinic',
+            'Health Center',
+          ]),
           province: faker.location.state(),
         },
       );
@@ -573,4 +684,4 @@ describe('FacilitiesController', () => {
       ).rejects.toThrow('Admin access required');
     });
   });
-}); 
+});

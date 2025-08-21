@@ -1,4 +1,3 @@
-
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import * as request from 'supertest';
@@ -18,101 +17,103 @@ describe('PatientPaperController (e2e)', () => {
   let admin: any;
   let otherFacility: string;
 
-beforeAll(async () => {
-  const moduleFixture: TestingModule = await Test.createTestingModule({
-    imports: [AppModule],
-  }).compile();
+  beforeAll(async () => {
+    const moduleFixture: TestingModule = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
 
-  app = moduleFixture.createNestApplication();
-  app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
-  await app.init();
-  prisma = app.get(PrismaService);
+    app = moduleFixture.createNestApplication();
+    app.useGlobalPipes(
+      new ValidationPipe({ whitelist: true, transform: true }),
+    );
+    await app.init();
+    prisma = app.get(PrismaService);
 
-  // Clean up all dependent tables before running tests
-  await prisma.patientVisit.deleteMany({});
-  await prisma.patientEnrollment.deleteMany({});
-  await prisma.patientPalliativeCare.deleteMany({});
-  await prisma.patient.deleteMany({});
-  await prisma.passwordReset.deleteMany({});
-  await prisma.user.deleteMany({});
-  await prisma.facility.deleteMany({});
+    // Clean up all dependent tables before running tests
+    await prisma.patientVisit.deleteMany({});
+    await prisma.patientEnrollment.deleteMany({});
+    await prisma.patientPalliativeCare.deleteMany({});
+    await prisma.patient.deleteMany({});
+    await prisma.passwordReset.deleteMany({});
+    await prisma.user.deleteMany({});
+    await prisma.facility.deleteMany({});
 
-  // Use unique codes for each run
-  const unique = Date.now();
-    // facilityId = (await prisma.facility.create({
-    //   data: {
-    //     name: 'Test Facility',
-    //     code: `TF${unique}`,
-    //     type: 'Hospital',
-    //     province: 'TestProvince',
-    //   },
-    // })).id;
-  user = await prisma.user.create({
-    data: {
-      email: `user${unique}@test.com`,
-      first_name: 'User',
-      last_name: 'Test',
-      password: 'pass',
-      phone_number: '1234567890',
-      gender: 'Male',
-        // facility_id: facilityId,
-      role: $Enums.UserRole.FocalPointStaff,
-    },
+    // Use unique codes for each run
+    const unique = Date.now();
+    facilityId = (await prisma.facility.create({
+      data: {
+        name: 'Test Facility',
+        code: `TF${unique}`,
+        type: 'Hospital',
+        province: 'TestProvince',
+      },
+    })).id;
+    user = await prisma.user.create({
+      data: {
+        email: `user${unique}@test.com`,
+        first_name: 'User',
+        last_name: 'Test',
+        password: 'pass',
+        phone_number: '1234567890',
+        gender: 'Male',
+  facility_id: facilityId,
+        role: $Enums.UserRole.FocalPointStaff,
+      },
+    });
+    admin = await prisma.user.create({
+      data: {
+        email: `admin${unique}@test.com`,
+        first_name: 'Admin',
+        last_name: 'Test',
+        password: 'pass',
+        phone_number: '0987654321',
+        gender: 'Male',
+  facility_id: facilityId,
+        role: $Enums.UserRole.Admin,
+      },
+    });
+    otherFacility = (await prisma.facility.create({
+      data: {
+        name: 'Other Facility',
+        code: `OF${unique}`,
+        type: 'Clinic',
+        province: 'OtherProvince',
+      },
+    })).id;
+    // Generate JWTs for user and admin
+    token = jwt.sign(
+      {
+        id: user.id,
+        email: user.email,
+        role: user.role,
+        facility_id: user.facility_id,
+      },
+      jwtSecret,
+      { expiresIn: '1h' },
+    );
+    adminToken = jwt.sign(
+      {
+        id: admin.id,
+        email: admin.email,
+        role: admin.role,
+        facility_id: admin.facility_id,
+      },
+      jwtSecret,
+      { expiresIn: '1h' },
+    );
   });
-  admin = await prisma.user.create({
-    data: {
-      email: `admin${unique}@test.com`,
-      first_name: 'Admin',
-      last_name: 'Test',
-      password: 'pass',
-      phone_number: '0987654321',
-      gender: 'Male',
-        // facility_id: facilityId,
-      role: $Enums.UserRole.Admin,
-    },
-  });
-    // otherFacility = (await prisma.facility.create({
-    //   data: {
-    //     name: 'Other Facility',
-    //     code: `OF${unique}`,
-    //     type: 'Clinic',
-    //     province: 'OtherProvince',
-    //   },
-    // })).id;
-  // Generate JWTs for user and admin
-  token = jwt.sign(
-    {
-      id: user.id,
-      email: user.email,
-      role: user.role,
-      facility_id: user.facility_id,
-    },
-    jwtSecret,
-    { expiresIn: '1h' }
-  );
-  adminToken = jwt.sign(
-    {
-      id: admin.id,
-      email: admin.email,
-      role: admin.role,
-      facility_id: admin.facility_id,
-    },
-    jwtSecret,
-    { expiresIn: '1h' }
-  );
-});
 
-afterAll(async () => {
-  // Clean up dependent tables first
-  await prisma.patientVisit.deleteMany({});
-  await prisma.patientEnrollment.deleteMany({});
-  await prisma.patientPalliativeCare.deleteMany({});
-  await prisma.patient.deleteMany({});
-  await prisma.passwordReset.deleteMany({});
-  await prisma.user.deleteMany({});
-  await prisma.facility.deleteMany({});
-  await app.close();
-});
+  afterAll(async () => {
+    // Clean up dependent tables first
+    await prisma.patientVisit.deleteMany({});
+    await prisma.patientEnrollment.deleteMany({});
+    await prisma.patientPalliativeCare.deleteMany({});
+    await prisma.patient.deleteMany({});
+    await prisma.passwordReset.deleteMany({});
+    await prisma.user.deleteMany({});
+    await prisma.facility.deleteMany({});
+    await app.close();
+  });
 
   it('/v1/paper-based-patients (GET) returns paginated list', async () => {
     // Seed a patient

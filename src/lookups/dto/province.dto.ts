@@ -6,4 +6,4 @@ export class ProvinceDto {
     example: 'Kigali',
   })
   name: string;
-} 
+}

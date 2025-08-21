@@ -11,6 +11,9 @@ A NestJS-based backend service for the Ubuntu Health platform.
 ## Local Development Setup
 
 1. Clone the repository:
+```
+
+After modifying `prisma/schema.prisma` (e.g. adding Goals of Care or Treatments models):
 ```bash
 git clone <repository-url>
 cd ubuntu-health-backend
@@ -144,3 +147,12 @@ src/
 ### TODOS:
 - Add roles in the db
 - Seed the first superuser
+
+### Recent Schema Change (Aug 2025)
+Added optional `category` field to `Treatment` model. After pulling changes run:
+
+```bash
+npx prisma migrate dev --name add_treatment_category
+npx prisma generate
+```
+If the migration already exists in repo just run `npx prisma generate`.

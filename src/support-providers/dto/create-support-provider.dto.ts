@@ -9,4 +9,4 @@ export class CreateSupportProviderDto {
   @IsString()
   @IsNotEmpty()
   name: string;
-} 
+}

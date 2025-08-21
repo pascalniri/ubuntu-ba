@@ -1,7 +1,12 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { PatientPaperController } from './patient-paper.controller';
 import { PatientPaperService } from './patient-paper.service';
-import { mockUser, mockAdmin, mockPatient, mockPatientAdmin } from './__mocks__/mockData';
+import {
+  mockUser,
+  mockAdmin,
+  mockPatient,
+  mockPatientAdmin,
+} from './__mocks__/mockData';
 import { Gender } from '@prisma/client';
 
 describe('PatientPaperController', () => {
@@ -17,9 +22,7 @@ describe('PatientPaperController', () => {
     };
     const module: TestingModule = await Test.createTestingModule({
       controllers: [PatientPaperController],
-      providers: [
-        { provide: PatientPaperService, useValue: mockService },
-      ],
+      providers: [{ provide: PatientPaperService, useValue: mockService }],
     }).compile();
     controller = module.get<PatientPaperController>(PatientPaperController);
     service = module.get<PatientPaperService>(PatientPaperService);
@@ -31,7 +34,10 @@ describe('PatientPaperController', () => {
 
   describe('findAll', () => {
     it('calls service.findAll with user and pagination', async () => {
-      (service.findAll as jest.Mock).mockResolvedValue({ data: [mockPatient], meta: { total: 1, page: 1, limit: 10, totalPages: 1 } });
+      (service.findAll as jest.Mock).mockResolvedValue({
+        data: [mockPatient],
+        meta: { total: 1, page: 1, limit: 10, totalPages: 1 },
+      });
       const req = { user: mockUser };
       const query = { page: 1, limit: 10 };
       const result = await controller.findAll(req, query);
@@ -39,7 +45,10 @@ describe('PatientPaperController', () => {
       expect(result.data).toHaveLength(1);
     });
     it('calls service.findAll as admin', async () => {
-      (service.findAll as jest.Mock).mockResolvedValue({ data: [mockPatient, mockPatientAdmin], meta: { total: 2, page: 1, limit: 10, totalPages: 1 } });
+      (service.findAll as jest.Mock).mockResolvedValue({
+        data: [mockPatient, mockPatientAdmin],
+        meta: { total: 2, page: 1, limit: 10, totalPages: 1 },
+      });
       const req = { user: mockAdmin };
       const query = { page: 1, limit: 10 };
       const result = await controller.findAll(req, query);
@@ -47,11 +56,17 @@ describe('PatientPaperController', () => {
       expect(result.data).toHaveLength(2);
     });
     it('calls service.findAll with filters', async () => {
-      (service.findAll as jest.Mock).mockResolvedValue({ data: [mockPatient], meta: { total: 1, page: 1, limit: 10, totalPages: 1 } });
+      (service.findAll as jest.Mock).mockResolvedValue({
+        data: [mockPatient],
+        meta: { total: 1, page: 1, limit: 10, totalPages: 1 },
+      });
       const req = { user: mockUser };
       const query = { page: 1, limit: 10, search: 'John', gender: Gender.Male };
       const result = await controller.findAll(req, query);
-      expect(service.findAll).toHaveBeenCalledWith(mockUser, 1, 10, { search: 'John', gender: Gender.Male });
+      expect(service.findAll).toHaveBeenCalledWith(mockUser, 1, 10, {
+        search: 'John',
+        gender: Gender.Male,
+      });
       expect(result.data).toHaveLength(1);
     });
   });

@@ -6,4 +6,4 @@ export class VillageDto {
     example: 'Kacyiru',
   })
   name: string;
-} 
+}

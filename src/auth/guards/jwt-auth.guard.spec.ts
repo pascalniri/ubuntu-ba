@@ -1,29 +1,34 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ExecutionContext, UnauthorizedException } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
 import { JwtAuthGuard } from './jwt-auth.guard';
+import * as passport from 'passport';
+
+// Minimal mock JWT strategy so AuthGuard('jwt') works in isolation
+class MockJwtStrategy extends (passport.Strategy as any) {
+  name = 'jwt';
+  authenticate(req: any) {
+    const auth = req.headers.authorization;
+    if (!auth || !auth.startsWith('Bearer ')) {
+      return this.error(new UnauthorizedException('No token provided'));
+    }
+    const token = auth.substring(7);
+    if (token === 'invalid-token') {
+      return this.error(new UnauthorizedException('Invalid token'));
+    }
+    // For test purposes accept any non-invalid token
+    this.success({ sub: '123', email: 'test@example.com' });
+  }
+}
 
 describe('JwtAuthGuard', () => {
   let guard: JwtAuthGuard;
-  let jwtService: JwtService;
-
-  const mockJwtService = {
-    verifyAsync: jest.fn(),
-  };
 
   beforeEach(async () => {
+    passport.use(new MockJwtStrategy());
     const module: TestingModule = await Test.createTestingModule({
-      providers: [
-        JwtAuthGuard,
-        {
-          provide: JwtService,
-          useValue: mockJwtService,
-        },
-      ],
+      providers: [JwtAuthGuard],
     }).compile();
-
     guard = module.get<JwtAuthGuard>(JwtAuthGuard);
-    jwtService = module.get<JwtService>(JwtService);
   });
 
   it('should be defined', () => {
@@ -33,50 +38,47 @@ describe('JwtAuthGuard', () => {
   describe('canActivate', () => {
     let mockContext: ExecutionContext;
     let mockRequest: any;
+    let mockResponse: any;
 
     beforeEach(() => {
-      mockRequest = {
-        headers: {},
-      };
+      mockRequest = { headers: {} };
+      mockResponse = { setHeader: jest.fn(), end: jest.fn() };
       mockContext = {
         switchToHttp: () => ({
           getRequest: () => mockRequest,
+          getResponse: () => mockResponse,
         }),
-      } as ExecutionContext;
+      } as unknown as ExecutionContext;
     });
 
     it('should throw UnauthorizedException when no token is provided', async () => {
       await expect(guard.canActivate(mockContext)).rejects.toThrow(
-        new UnauthorizedException('No token provided'),
+        'No token provided',
       );
     });
 
     it('should throw UnauthorizedException when token is not in Bearer format', async () => {
       mockRequest.headers.authorization = 'InvalidFormat token123';
       await expect(guard.canActivate(mockContext)).rejects.toThrow(
-        new UnauthorizedException('No token provided'),
+        'No token provided',
       );
     });
 
     it('should throw UnauthorizedException when token is invalid', async () => {
       mockRequest.headers.authorization = 'Bearer invalid-token';
-      mockJwtService.verifyAsync.mockRejectedValueOnce(new Error('Invalid token'));
-
       await expect(guard.canActivate(mockContext)).rejects.toThrow(
-        new UnauthorizedException('Invalid token'),
+        'Invalid token',
       );
     });
 
     it('should return true and set user when token is valid', async () => {
-      const mockPayload = { sub: '123', email: 'test@example.com' };
       mockRequest.headers.authorization = 'Bearer valid-token';
-      mockJwtService.verifyAsync.mockResolvedValueOnce(mockPayload);
-
       const result = await guard.canActivate(mockContext);
-
       expect(result).toBe(true);
-      expect(mockRequest.user).toEqual(mockPayload);
-      expect(mockJwtService.verifyAsync).toHaveBeenCalledWith('valid-token');
+      expect(mockRequest.user).toEqual({
+        sub: '123',
+        email: 'test@example.com',
+      });
     });
   });
-}); 
+});

@@ -14,7 +14,7 @@ describe('PainSeverityController', () => {
   let testUser: any;
   let testPainSeverity: any;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     const module: TestingModule = await Test.createTestingModule({
       imports: [PrismaModule],
       controllers: [PainSeverityController],
@@ -25,7 +25,7 @@ describe('PainSeverityController', () => {
     service = module.get<PainSeverityService>(PainSeverityService);
     prisma = module.get<PrismaService>(PrismaService);
 
-    // Create a test admin user
+    // Create single reusable admin user
     testUser = await prisma.user.create({
       data: {
         email: faker.internet.email(),
@@ -41,14 +41,21 @@ describe('PainSeverityController', () => {
           create: {
             name: faker.company.name(),
             code: faker.string.alphanumeric(6).toUpperCase(),
-            type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+            type: faker.helpers.arrayElement([
+              'Hospital',
+              'Clinic',
+              'Health Center',
+            ]),
             province: faker.location.state(),
           },
         },
       },
     });
+  });
 
-    // Create a test pain severity level
+  beforeEach(async () => {
+    // Clean only painSeverity table to avoid duplicates
+    await prisma.painSeverity.deleteMany();
     testPainSeverity = await prisma.painSeverity.create({
       data: {
         code: faker.string.alphanumeric(6).toUpperCase(),
@@ -75,7 +82,8 @@ describe('PainSeverityController', () => {
         name: faker.commerce.productName(),
         min_value: 4,
         max_value: 6,
-        description: 'Moderate pain that may interfere with some daily activities',
+        description:
+          'Moderate pain that may interfere with some daily activities',
       };
 
       const result = await controller.create(createPainSeverityDto);
@@ -101,9 +109,9 @@ describe('PainSeverityController', () => {
         description: '',
       };
 
-      await expect(controller.create(createPainSeverityDto))
-        .rejects
-        .toThrow(BadRequestException);
+      await expect(controller.create(createPainSeverityDto)).rejects.toThrow(
+        BadRequestException,
+      );
     });
 
     it('should throw BadRequestException when pain severity level already exists', async () => {
@@ -115,9 +123,9 @@ describe('PainSeverityController', () => {
         description: 'Different description',
       };
 
-      await expect(controller.create(createPainSeverityDto))
-        .rejects
-        .toThrow(BadRequestException);
+      await expect(controller.create(createPainSeverityDto)).rejects.toThrow(
+        BadRequestException,
+      );
     });
   });
 
@@ -131,14 +139,16 @@ describe('PainSeverityController', () => {
             name: faker.commerce.productName(),
             min_value: 4,
             max_value: 6,
-            description: 'Moderate pain that may interfere with some daily activities',
+            description:
+              'Moderate pain that may interfere with some daily activities',
           },
           {
             code: faker.string.alphanumeric(6).toUpperCase(),
             name: faker.commerce.productName(),
             min_value: 7,
             max_value: 8,
-            description: 'Severe pain that significantly interferes with daily activities',
+            description:
+              'Severe pain that significantly interferes with daily activities',
           },
         ],
       });
@@ -155,12 +165,13 @@ describe('PainSeverityController', () => {
         name: faker.commerce.productName(),
         min_value: 9,
         max_value: 10,
-        description: 'Very severe pain that completely interferes with daily activities',
+        description:
+          'Very severe pain that completely interferes with daily activities',
       });
       await controller.remove(painSeverity.id);
 
       const result = await controller.findAll();
-      expect(result.find(p => p.id === painSeverity.id)).toBeUndefined();
+      expect(result.find((p) => p.id === painSeverity.id)).toBeUndefined();
     });
   });
 
@@ -175,9 +186,9 @@ describe('PainSeverityController', () => {
 
     it('should throw NotFoundException when pain severity level does not exist', async () => {
       const nonExistentId = faker.string.uuid();
-      await expect(controller.findOne(nonExistentId))
-        .rejects
-        .toThrow(NotFoundException);
+      await expect(controller.findOne(nonExistentId)).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
@@ -188,7 +199,10 @@ describe('PainSeverityController', () => {
         description: 'Updated description',
       };
 
-      const result = await controller.update(testPainSeverity.id, updatePainSeverityDto);
+      const result = await controller.update(
+        testPainSeverity.id,
+        updatePainSeverityDto,
+      );
       expect(result).toBeDefined();
       expect(result.id).toBe(testPainSeverity.id);
       expect(result.name).toBe(updatePainSeverityDto.name);
@@ -201,9 +215,9 @@ describe('PainSeverityController', () => {
         description: '',
       };
 
-      await expect(controller.update(testPainSeverity.id, updatePainSeverityDto))
-        .rejects
-        .toThrow(BadRequestException);
+      await expect(
+        controller.update(testPainSeverity.id, updatePainSeverityDto),
+      ).rejects.toThrow(BadRequestException);
     });
 
     it('should throw NotFoundException when pain severity level does not exist', async () => {
@@ -213,11 +227,11 @@ describe('PainSeverityController', () => {
         description: 'Updated description',
       };
 
-      await expect(controller.update(nonExistentId, updatePainSeverityDto))
-        .rejects
-        .toThrow(NotFoundException);
+      await expect(
+        controller.update(nonExistentId, updatePainSeverityDto),
+      ).rejects.toThrow(NotFoundException);
     });
-    
+
     it('should throw BadRequestException when updating with existing data', async () => {
       const createPainSeverityDto = {
         code: faker.string.alphanumeric(6).toUpperCase(),
@@ -248,14 +262,16 @@ describe('PainSeverityController', () => {
 
       // Verify the pain severity level is not returned in findAll
       const allPainSeverityLevels = await controller.findAll();
-      expect(allPainSeverityLevels.find(p => p.id === testPainSeverity.id)).toBeUndefined();
+      expect(
+        allPainSeverityLevels.find((p) => p.id === testPainSeverity.id),
+      ).toBeUndefined();
     });
 
     it('should throw NotFoundException when pain severity level does not exist', async () => {
       const nonExistentId = faker.string.uuid();
-      await expect(controller.remove(nonExistentId))
-        .rejects
-        .toThrow(NotFoundException);
+      await expect(controller.remove(nonExistentId)).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
-}); 
+});

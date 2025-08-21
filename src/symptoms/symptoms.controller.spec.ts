@@ -41,7 +41,11 @@ describe('SymptomsController', () => {
           create: {
             name: faker.company.name(),
             code: faker.string.alphanumeric(6).toUpperCase(),
-            type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+            type: faker.helpers.arrayElement([
+              'Hospital',
+              'Clinic',
+              'Health Center',
+            ]),
             province: faker.location.state(),
           },
         },
@@ -85,9 +89,9 @@ describe('SymptomsController', () => {
         name: '',
       };
 
-      await expect(controller.create(createSymptomDto))
-        .rejects
-        .toThrow(BadRequestException);
+      await expect(controller.create(createSymptomDto)).rejects.toThrow(
+        BadRequestException,
+      );
     });
 
     it('should throw BadRequestException when symptom already exists', async () => {
@@ -95,9 +99,9 @@ describe('SymptomsController', () => {
         name: testSymptom.name,
       };
 
-      await expect(controller.create(createSymptomDto))
-        .rejects
-        .toThrow(BadRequestException);
+      await expect(controller.create(createSymptomDto)).rejects.toThrow(
+        BadRequestException,
+      );
     });
   });
 
@@ -122,11 +126,13 @@ describe('SymptomsController', () => {
 
     it('should not return deleted symptoms', async () => {
       // Create and delete a symptom
-      const symptom = await controller.create({ name: faker.commerce.productName() });
+      const symptom = await controller.create({
+        name: faker.commerce.productName(),
+      });
       await controller.remove(symptom.id);
 
       const result = await controller.findAll();
-      expect(result.find(s => s.id === symptom.id)).toBeUndefined();
+      expect(result.find((s) => s.id === symptom.id)).toBeUndefined();
     });
   });
 
@@ -140,9 +146,9 @@ describe('SymptomsController', () => {
 
     it('should throw NotFoundException when symptom does not exist', async () => {
       const nonExistentId = faker.string.uuid();
-      await expect(controller.findOne(nonExistentId))
-        .rejects
-        .toThrow(NotFoundException);
+      await expect(controller.findOne(nonExistentId)).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
@@ -163,9 +169,9 @@ describe('SymptomsController', () => {
         name: '',
       };
 
-      await expect(controller.update(testSymptom.id, updateSymptomDto))
-        .rejects
-        .toThrow(BadRequestException);
+      await expect(
+        controller.update(testSymptom.id, updateSymptomDto),
+      ).rejects.toThrow(BadRequestException);
     });
 
     it('should throw NotFoundException when symptom does not exist', async () => {
@@ -174,9 +180,9 @@ describe('SymptomsController', () => {
         name: faker.commerce.productName(),
       };
 
-      await expect(controller.update(nonExistentId, updateSymptomDto))
-        .rejects
-        .toThrow(NotFoundException);
+      await expect(
+        controller.update(nonExistentId, updateSymptomDto),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 
@@ -188,14 +194,14 @@ describe('SymptomsController', () => {
 
       // Verify the symptom is not returned in findAll
       const allSymptoms = await controller.findAll();
-      expect(allSymptoms.find(s => s.id === testSymptom.id)).toBeUndefined();
+      expect(allSymptoms.find((s) => s.id === testSymptom.id)).toBeUndefined();
     });
 
     it('should throw NotFoundException when symptom does not exist', async () => {
       const nonExistentId = faker.string.uuid();
-      await expect(controller.remove(nonExistentId))
-        .rejects
-        .toThrow(NotFoundException);
+      await expect(controller.remove(nonExistentId)).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
-}); 
+});

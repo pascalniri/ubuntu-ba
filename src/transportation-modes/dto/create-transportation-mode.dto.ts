@@ -9,4 +9,4 @@ export class CreateTransportationModeDto {
   @IsString()
   @IsNotEmpty()
   name: string;
-} 
+}

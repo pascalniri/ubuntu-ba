@@ -1,4 +1,9 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateDiagnosisDto } from './dto/create-diagnosis.dto';
 import { UpdateDiagnosisDto } from './dto/update-diagnosis.dto';
@@ -9,10 +14,14 @@ export class DiagnosesService {
 
   async create(createDiagnosisDto: CreateDiagnosisDto) {
     if (!createDiagnosisDto.code || createDiagnosisDto.code.length < 2) {
-      throw new BadRequestException('Diagnosis code is required and must be at least 2 characters long');
+      throw new BadRequestException(
+        'Diagnosis code is required and must be at least 2 characters long',
+      );
     }
     if (!createDiagnosisDto.label || createDiagnosisDto.label.length < 3) {
-      throw new BadRequestException('Diagnosis label is required and must be at least 3 characters long');
+      throw new BadRequestException(
+        'Diagnosis label is required and must be at least 3 characters long',
+      );
     }
 
     const existingDiagnosis = await this.prisma.diagnosis.findFirst({
@@ -20,7 +29,7 @@ export class DiagnosesService {
         code: createDiagnosisDto.code,
       },
     });
-    
+
     if (existingDiagnosis) {
       throw new ConflictException('Diagnosis with this code already exists');
     }
@@ -84,4 +93,4 @@ export class DiagnosesService {
       },
     });
   }
-} 
+}

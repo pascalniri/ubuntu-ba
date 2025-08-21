@@ -6,7 +6,8 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 
 @Module({
-  imports: [PrismaModule,
+  imports: [
+    PrismaModule,
     JwtModule.registerAsync({
       imports: [ConfigModule],
       useFactory: async (configService: ConfigService) => ({
@@ -20,4 +21,4 @@ import { JwtModule } from '@nestjs/jwt';
   providers: [TransportationModesService],
   exports: [TransportationModesService],
 })
-export class TransportationModesModule {} 
+export class TransportationModesModule {}

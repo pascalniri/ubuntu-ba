@@ -12,7 +12,12 @@ import {
 import { OccupationsService } from './occupations.service';
 import { CreateOccupationDto } from './dto/create-occupation.dto';
 import { UpdateOccupationDto } from './dto/update-occupation.dto';
-import { ApiTags, ApiBearerAuth, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiBearerAuth,
+  ApiOperation,
+  ApiResponse,
+} from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 
 @ApiTags('Occupations Management')
@@ -49,7 +54,11 @@ export class OccupationsController {
   @ApiOperation({ summary: 'Update an occupation by ID (Admin only)' })
   @ApiResponse({ status: 200, description: 'Occupation updated successfully' })
   @ApiResponse({ status: 404, description: 'Occupation not found' })
-  update(@Request() req, @Param('id') id: string, @Body() updateOccupationDto: UpdateOccupationDto) {
+  update(
+    @Request() req,
+    @Param('id') id: string,
+    @Body() updateOccupationDto: UpdateOccupationDto,
+  ) {
     return this.occupationsService.update(id, updateOccupationDto);
   }
 
@@ -60,4 +69,4 @@ export class OccupationsController {
   remove(@Request() req, @Param('id') id: string) {
     return this.occupationsService.remove(id);
   }
-} 
+}

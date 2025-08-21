@@ -9,4 +9,4 @@ export class CreateDiagnosisStageDto {
   @IsString()
   @IsNotEmpty()
   name: string;
-} 
+}

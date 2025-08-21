@@ -12,8 +12,8 @@ function parseCorsOrigins(corsOriginsString: string): string[] | boolean {
 
   const origins = corsOriginsString
     .split(',')
-    .map(origin => origin.trim())
-    .filter(origin => {
+    .map((origin) => origin.trim())
+    .filter((origin) => {
       // Basic URL validation
       try {
         new URL(origin);
@@ -70,6 +70,8 @@ async function bootstrap() {
   const port: number = configService.get<number>('PORT', 5000);
   await app.listen(port);
   console.log(`Application is running on: http://localhost:${port}`);
-  console.log(`Swagger documentation is available at: http://localhost:${port}/docs`);
+  console.log(
+    `Swagger documentation is available at: http://localhost:${port}/docs`,
+  );
 }
 bootstrap();

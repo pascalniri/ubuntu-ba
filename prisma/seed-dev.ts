@@ -117,6 +117,38 @@ async function main() {
     facility_id: '', // Will be updated after getting a facility
   };
 
+  // Seed Data Analyst user
+  console.log('Seeding Data Analyst user...');
+
+  const analystPassword = await bcrypt.hash('Analyst@123', 10);
+  const analystUser = {
+  email: 'analyst@ubuntuhealth.org',
+  first_name: 'Data',
+  last_name: 'Analyst',
+  password: analystPassword,
+  phone_number: '+250788123457',
+  gender: Gender.Female,
+  role: UserRole.DataAnalyst,
+  is_active: true,
+  is_superuser: false,
+  };
+
+  try {
+    const existingAnalyst = await prisma.user.findUnique({
+      where: { email: analystUser.email },
+    });
+    if (!existingAnalyst) {
+      const createdAnalyst = await prisma.user.create({
+        data: analystUser,
+      });
+      console.log(`Created Data Analyst user with id: ${createdAnalyst.id}`);
+    } else {
+      console.log('Data Analyst user already exists');
+    }
+  } catch (error) {
+    console.error('Error creating Data Analyst user:', error);
+  }
+
   try {
     const existingAdmin = await prisma.user.findUnique({
       where: { email: adminUser.email },
@@ -348,6 +380,7 @@ async function main() {
       const enrollmentData = {
         enrollmentType: i % 2 === 0 ? EnrollmentType.New : EnrollmentType.Returning,
         transferIn: i % 3 === 0,
+  isSelfReferred: i % 5 === 0 && !(i % 3 === 0),
         registrationYear: '2024',
         primaryDiagnosis: 'Cancer',
         diagnosisDate: new Date('2024-01-01'),

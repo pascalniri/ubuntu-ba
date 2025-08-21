@@ -9,4 +9,4 @@ export class CreateOccupationDto {
   @IsString()
   @IsNotEmpty()
   name: string;
-} 
+}

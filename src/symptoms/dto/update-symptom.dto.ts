@@ -9,4 +9,4 @@ export class UpdateSymptomDto {
   @IsString()
   @IsNotEmpty()
   name: string;
-} 
+}

@@ -18,7 +18,7 @@ describe('AuthController', () => {
   let prismaService: PrismaService;
   let testUser: any;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     const module: TestingModule = await Test.createTestingModule({
       imports: [PrismaModule],
       controllers: [AuthController],
@@ -53,7 +53,7 @@ describe('AuthController', () => {
     authService = module.get<AuthService>(AuthService);
     prismaService = module.get<PrismaService>(PrismaService);
 
-    // Create a test user
+    // Create single reusable admin user
     const hashedPassword = await bcrypt.hash('Admin@123', 10);
     testUser = await prismaService.user.create({
       data: {
@@ -70,7 +70,11 @@ describe('AuthController', () => {
           create: {
             name: faker.company.name(),
             code: faker.string.alphanumeric(6).toUpperCase(),
-            type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+            type: faker.helpers.arrayElement([
+              'Hospital',
+              'Clinic',
+              'Health Center',
+            ]),
             province: faker.location.state(),
           },
         },
@@ -79,6 +83,10 @@ describe('AuthController', () => {
         facility: true,
       },
     });
+  });
+
+  beforeEach(async () => {
+    // No cleanup to retain reusable admin user; individual tests create their own additional data.
   });
 
   afterAll(async () => {
@@ -94,7 +102,7 @@ describe('AuthController', () => {
       // Create a test user with hashed password
       const password = 'Admin@123';
       const hashedPassword = await bcrypt.hash(password, 10);
-      
+
       const testUser = await prismaService.user.create({
         data: {
           email: faker.internet.email(),
@@ -110,7 +118,11 @@ describe('AuthController', () => {
             create: {
               name: faker.company.name(),
               code: faker.string.alphanumeric(6).toUpperCase(),
-              type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+              type: faker.helpers.arrayElement([
+                'Hospital',
+                'Clinic',
+                'Health Center',
+              ]),
               province: faker.location.state(),
             },
           },
@@ -123,7 +135,7 @@ describe('AuthController', () => {
       };
 
       const result = await controller.login(loginDto);
-      
+
       expect(result).toHaveProperty('access_token');
       expect(result).toHaveProperty('token_type');
       expect(result).toHaveProperty('expires_in');
@@ -136,7 +148,9 @@ describe('AuthController', () => {
         password: 'wrongpassword',
       };
 
-      await expect(controller.login(loginDto)).rejects.toThrow(UnauthorizedException);
+      await expect(controller.login(loginDto)).rejects.toThrow(
+        UnauthorizedException,
+      );
     });
   });
 
@@ -148,7 +162,11 @@ describe('AuthController', () => {
         data: {
           name: faker.company.name(),
           code: faker.string.alphanumeric(6).toUpperCase(),
-          type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+          type: faker.helpers.arrayElement([
+            'Hospital',
+            'Clinic',
+            'Health Center',
+          ]),
           province: faker.location.state(),
         },
       });
@@ -185,7 +203,13 @@ describe('AuthController', () => {
       ]);
 
       const result = await controller.getUsers(
-        { user: { sub: testUser.id, email: testUser.email, role: testUser.role } },
+        {
+          user: {
+            sub: testUser.id,
+            email: testUser.email,
+            role: testUser.role,
+          },
+        },
         1,
         10,
       );
@@ -218,7 +242,11 @@ describe('AuthController', () => {
             create: {
               name: faker.company.name(),
               code: faker.string.alphanumeric(6).toUpperCase(),
-              type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+              type: faker.helpers.arrayElement([
+                'Hospital',
+                'Clinic',
+                'Health Center',
+              ]),
               province: faker.location.state(),
             },
           },
@@ -226,7 +254,13 @@ describe('AuthController', () => {
       });
 
       const result = await controller.getUsers(
-        { user: { sub: nonAdminUser.id, email: nonAdminUser.email, role: nonAdminUser.role } },
+        {
+          user: {
+            sub: nonAdminUser.id,
+            email: nonAdminUser.email,
+            role: nonAdminUser.role,
+          },
+        },
         1,
         10,
       );
@@ -248,7 +282,13 @@ describe('AuthController', () => {
 
     it('should handle pagination parameters correctly for admin users', async () => {
       const result = await controller.getUsers(
-        { user: { sub: testUser.id, email: testUser.email, role: testUser.role } },
+        {
+          user: {
+            sub: testUser.id,
+            email: testUser.email,
+            role: testUser.role,
+          },
+        },
         2, // page 2
         1, // limit 1
       );
@@ -268,7 +308,7 @@ describe('AuthController', () => {
       // Create a test user with hashed password
       const password = 'Admin@123';
       const hashedPassword = await bcrypt.hash(password, 10);
-      
+
       const newTestUser = await prismaService.user.create({
         data: {
           email: faker.internet.email(),
@@ -284,15 +324,21 @@ describe('AuthController', () => {
             create: {
               name: faker.company.name(),
               code: faker.string.alphanumeric(6).toUpperCase(),
-              type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+              type: faker.helpers.arrayElement([
+                'Hospital',
+                'Clinic',
+                'Health Center',
+              ]),
               province: faker.location.state(),
             },
           },
         },
       });
 
-      const result = await controller.requestPasswordReset({ email: newTestUser.email });
-      
+      const result = await controller.requestPasswordReset({
+        email: newTestUser.email,
+      });
+
       expect(result).toHaveProperty('message');
       expect(result).toHaveProperty('token');
 
@@ -356,7 +402,11 @@ describe('AuthController', () => {
             create: {
               name: faker.company.name(),
               code: faker.string.alphanumeric(6).toUpperCase(),
-              type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+              type: faker.helpers.arrayElement([
+                'Hospital',
+                'Clinic',
+                'Health Center',
+              ]),
               province: faker.location.state(),
             },
           },
@@ -395,7 +445,11 @@ describe('AuthController', () => {
             create: {
               name: faker.company.name(),
               code: faker.string.alphanumeric(6).toUpperCase(),
-              type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+              type: faker.helpers.arrayElement([
+                'Hospital',
+                'Clinic',
+                'Health Center',
+              ]),
               province: faker.location.state(),
             },
           },
@@ -418,7 +472,11 @@ describe('AuthController', () => {
             create: {
               name: faker.company.name(),
               code: faker.string.alphanumeric(6).toUpperCase(),
-              type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+              type: faker.helpers.arrayElement([
+                'Hospital',
+                'Clinic',
+                'Health Center',
+              ]),
               province: faker.location.state(),
             },
           },
@@ -457,7 +515,11 @@ describe('AuthController', () => {
             create: {
               name: faker.company.name(),
               code: faker.string.alphanumeric(6).toUpperCase(),
-              type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+              type: faker.helpers.arrayElement([
+                'Hospital',
+                'Clinic',
+                'Health Center',
+              ]),
               province: faker.location.state(),
             },
           },
@@ -498,7 +560,11 @@ describe('AuthController', () => {
             create: {
               name: faker.company.name(),
               code: faker.string.alphanumeric(6).toUpperCase(),
-              type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+              type: faker.helpers.arrayElement([
+                'Hospital',
+                'Clinic',
+                'Health Center',
+              ]),
               province: faker.location.state(),
             },
           },
@@ -522,7 +588,11 @@ describe('AuthController', () => {
             create: {
               name: faker.company.name(),
               code: faker.string.alphanumeric(6).toUpperCase(),
-              type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+              type: faker.helpers.arrayElement([
+                'Hospital',
+                'Clinic',
+                'Health Center',
+              ]),
               province: faker.location.state(),
             },
           },
@@ -558,7 +628,11 @@ describe('AuthController', () => {
             create: {
               name: faker.company.name(),
               code: faker.string.alphanumeric(6).toUpperCase(),
-              type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+              type: faker.helpers.arrayElement([
+                'Hospital',
+                'Clinic',
+                'Health Center',
+              ]),
               province: faker.location.state(),
             },
           },
@@ -588,19 +662,23 @@ describe('AuthController', () => {
             create: {
               name: faker.company.name(),
               code: faker.string.alphanumeric(6).toUpperCase(),
-              type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+              type: faker.helpers.arrayElement([
+                'Hospital',
+                'Clinic',
+                'Health Center',
+              ]),
               province: faker.location.state(),
             },
           },
         },
       });
-        
-      const result = await controller.getCurrentUser({ 
+
+      const result = await controller.getCurrentUser({
         user: {
           sub: newUser.id,
           email: newUser.email,
-          role: newUser.role
-        }
+          role: newUser.role,
+        },
       });
 
       expect(result).toBeDefined();
@@ -625,7 +703,11 @@ describe('AuthController', () => {
         data: {
           name: faker.company.name(),
           code: faker.string.alphanumeric(6).toUpperCase(),
-          type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+          type: faker.helpers.arrayElement([
+            'Hospital',
+            'Clinic',
+            'Health Center',
+          ]),
           province: faker.location.state(),
         },
       });
@@ -669,7 +751,11 @@ describe('AuthController', () => {
         data: {
           name: faker.company.name(),
           code: faker.string.alphanumeric(6).toUpperCase(),
-          type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+          type: faker.helpers.arrayElement([
+            'Hospital',
+            'Clinic',
+            'Health Center',
+          ]),
           province: faker.location.state(),
         },
       });
@@ -702,13 +788,17 @@ describe('AuthController', () => {
         data: {
           name: faker.company.name(),
           code: faker.string.alphanumeric(6).toUpperCase(),
-          type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+          type: faker.helpers.arrayElement([
+            'Hospital',
+            'Clinic',
+            'Health Center',
+          ]),
           province: faker.location.state(),
         },
       });
 
       const email = faker.internet.email();
-      
+
       // Create first user
       await controller.createUser({
         email,
@@ -758,7 +848,11 @@ describe('AuthController', () => {
         data: {
           name: faker.company.name(),
           code: faker.string.alphanumeric(6).toUpperCase(),
-          type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+          type: faker.helpers.arrayElement([
+            'Hospital',
+            'Clinic',
+            'Health Center',
+          ]),
           province: faker.location.state(),
         },
       });
@@ -777,4 +871,4 @@ describe('AuthController', () => {
       ).rejects.toThrow();
     });
   });
-}); 
+});

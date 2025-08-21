@@ -97,12 +97,13 @@ export class LookupsController {
   getDistricts(): DistrictDto[] {
     return this.lookupsService.getDistricts();
   }
-  
+
   @Get('districts/:province')
   @ApiOperation({ summary: 'Get list of all districts for a province' })
   @ApiResponse({
     status: 200,
-    description: 'Returns a list of districts for a province with their details',
+    description:
+      'Returns a list of districts for a province with their details',
     type: [DistrictDto],
   })
   getProvinceDistricts(@Param('province') province: string): DistrictDto[] {
@@ -119,7 +120,7 @@ export class LookupsController {
   getSectors(): SectorDto[] {
     return this.lookupsService.getSectors();
   }
-  
+
   @Get('sectors/:province/:district')
   @ApiOperation({ summary: 'Get list of all sectors for a district' })
   @ApiResponse({
@@ -127,7 +128,10 @@ export class LookupsController {
     description: 'Returns a list of sectors for a district with their details',
     type: [SectorDto],
   })
-  getProvinceDistrictSectors(@Param('province') province: string, @Param('district') district: string): SectorDto[] {
+  getProvinceDistrictSectors(
+    @Param('province') province: string,
+    @Param('district') district: string,
+  ): SectorDto[] {
     return this.lookupsService.getProvinceDistrictSectors(province, district);
   }
 
@@ -141,7 +145,7 @@ export class LookupsController {
   getCells(): CellDto[] {
     return this.lookupsService.getCells();
   }
-  
+
   @Get('cells/:province/:district/:sector')
   @ApiOperation({ summary: 'Get list of all cells for a sector' })
   @ApiResponse({
@@ -149,7 +153,11 @@ export class LookupsController {
     description: 'Returns a list of cells for a sector with their details',
     type: [CellDto],
   })
-  getSectorCells(@Param('province') province: string, @Param('district') district: string, @Param('sector') sector: string): CellDto[] {
+  getSectorCells(
+    @Param('province') province: string,
+    @Param('district') district: string,
+    @Param('sector') sector: string,
+  ): CellDto[] {
     return this.lookupsService.getSectorCells(province, district, sector);
   }
 
@@ -163,7 +171,7 @@ export class LookupsController {
   getVillages(): VillageDto[] {
     return this.lookupsService.getVillages();
   }
-  
+
   @Get('villages/:province/:district/:sector/:cell')
   @ApiOperation({ summary: 'Get list of all villages for a cell' })
   @ApiResponse({
@@ -171,10 +179,20 @@ export class LookupsController {
     description: 'Returns a list of villages for a cell with their details',
     type: [VillageDto],
   })
-  getCellVillages(@Param('province') province: string, @Param('district') district: string, @Param('sector') sector: string, @Param('cell') cell: string): VillageDto[] {
-    return this.lookupsService.getCellVillages(province, district, sector, cell);
+  getCellVillages(
+    @Param('province') province: string,
+    @Param('district') district: string,
+    @Param('sector') sector: string,
+    @Param('cell') cell: string,
+  ): VillageDto[] {
+    return this.lookupsService.getCellVillages(
+      province,
+      district,
+      sector,
+      cell,
+    );
   }
-  
+
   @Get('medicines')
   @ApiOperation({ summary: 'Get list of all medicines' })
   @ApiResponse({
@@ -184,14 +202,14 @@ export class LookupsController {
   async getMedicines() {
     return this.medicinesService.findAll();
   }
-  
+
   @Get('traditional-medicine-types')
   @ApiOperation({ summary: 'Get list of all traditional medicines' })
   @ApiResponse({
     status: 200,
     description: 'Returns a list of traditional medicines with their details',
   })
-  getTraditionalMedicines() {  
+  getTraditionalMedicines() {
     return this.traditionalMedicinesService.findAll();
   }
 
@@ -201,37 +219,37 @@ export class LookupsController {
     status: 200,
     description: 'Returns a list of diagnoses with their details',
   })
-  getDiagnoses() {  
+  getDiagnoses() {
     return this.diagnosesService.findAll();
   }
-  
+
   @Get('symptoms')
   @ApiOperation({ summary: 'Get list of all symptoms' })
   @ApiResponse({
     status: 200,
     description: 'Returns a list of symptoms with their details',
   })
-  getSymptoms() {  
+  getSymptoms() {
     return this.symptomsService.findAll();
   }
-  
+
   @Get('terminal-symptoms')
   @ApiOperation({ summary: 'Get list of all terminal symptoms' })
   @ApiResponse({
     status: 200,
     description: 'Returns a list of terminal symptoms with their details',
   })
-  getTerminalSymptoms() {  
+  getTerminalSymptoms() {
     return this.terminalSymptomsService.findAll();
   }
-  
+
   @Get('diagnosis-stages')
   @ApiOperation({ summary: 'Get list of all diagnosis stages' })
   @ApiResponse({
     status: 200,
     description: 'Returns a list of diagnosis stages with their details',
   })
-  getDiagnosisStages() {  
+  getDiagnosisStages() {
     return this.diagnosisStagesService.findAll();
   }
 
@@ -241,67 +259,68 @@ export class LookupsController {
     status: 200,
     description: 'Returns a list of pain severity levels with their details',
   })
-  getPainSeverity() {  
+  getPainSeverity() {
     return this.painSeverityService.findAll();
   }
-  
+
   @Get('frequencies')
   @ApiOperation({ summary: 'Get list of all frequencies' })
   @ApiResponse({
     status: 200,
     description: 'Returns a list of frequencies with their details',
   })
-  getFrequencies() {  
+  getFrequencies() {
     return this.frequenciesService.findAll();
   }
-  
+
   @Get('support-providers')
   @ApiOperation({ summary: 'Get list of all support providers' })
   @ApiResponse({
     status: 200,
     description: 'Returns a list of support providers with their details',
   })
-  getSupportProviders() {  
+  getSupportProviders() {
     return this.supportProvidersService.findAll();
   }
-  
+
   @Get('psychosocial-support-types')
   @ApiOperation({ summary: 'Get list of all psychosocial support types' })
   @ApiResponse({
     status: 200,
-    description: 'Returns a list of psychosocial support types with their details',
+    description:
+      'Returns a list of psychosocial support types with their details',
   })
-  getPsychosocialSupportTypes() {  
+  getPsychosocialSupportTypes() {
     return this.psychosocialSupportTypesService.findAll();
   }
-  
+
   @Get('transportation-modes')
   @ApiOperation({ summary: 'Get list of all transportation modes' })
   @ApiResponse({
     status: 200,
     description: 'Returns a list of transportation modes with their details',
   })
-  getTransportationModes() {  
+  getTransportationModes() {
     return this.transportationModesService.findAll();
   }
-  
+
   @Get('occupations')
   @ApiOperation({ summary: 'Get list of all occupations' })
   @ApiResponse({
     status: 200,
     description: 'Returns a list of occupations with their details',
   })
-  getOccupations() {  
+  getOccupations() {
     return this.occupationsService.findAll();
   }
-  
+
   @Get('interventions')
   @ApiOperation({ summary: 'Get list of all interventions' })
   @ApiResponse({
     status: 200,
     description: 'Returns a list of interventions with their details',
   })
-  getInterventions() {  
+  getInterventions() {
     return this.interventionsService.findAll();
   }
 }

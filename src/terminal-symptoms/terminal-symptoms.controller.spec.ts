@@ -21,18 +21,16 @@ describe('TerminalSymptomsController', () => {
       providers: [TerminalSymptomsService],
     }).compile();
 
-    controller = module.get<TerminalSymptomsController>(TerminalSymptomsController);
+    controller = module.get<TerminalSymptomsController>(
+      TerminalSymptomsController,
+    );
     service = module.get<TerminalSymptomsService>(TerminalSymptomsService);
     prisma = module.get<PrismaService>(PrismaService);
   });
 
   beforeEach(async () => {
-    // Clear all relevant tables before each test
-    await prisma.$transaction([
-      prisma.terminalSymptom.deleteMany({}),
-      prisma.user.deleteMany({}),
-      prisma.facility.deleteMany({}),
-    ]);
+    // Only clear target table to avoid foreign key constraint violations.
+    await prisma.terminalSymptom.deleteMany({});
 
     // Create a test admin user
     testUser = await prisma.user.create({
@@ -50,7 +48,11 @@ describe('TerminalSymptomsController', () => {
           create: {
             name: faker.company.name(),
             code: faker.string.alphanumeric(6).toUpperCase(),
-            type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+            type: faker.helpers.arrayElement([
+              'Hospital',
+              'Clinic',
+              'Health Center',
+            ]),
             province: faker.location.state(),
           },
         },
@@ -94,9 +96,9 @@ describe('TerminalSymptomsController', () => {
         name: '',
       };
 
-      await expect(controller.create(createTerminalSymptomDto))
-        .rejects
-        .toThrow(BadRequestException);
+      await expect(controller.create(createTerminalSymptomDto)).rejects.toThrow(
+        BadRequestException,
+      );
     });
 
     it('should throw BadRequestException when terminal symptom already exists', async () => {
@@ -104,9 +106,9 @@ describe('TerminalSymptomsController', () => {
         name: testTerminalSymptom.name,
       };
 
-      await expect(controller.create(createTerminalSymptomDto))
-        .rejects
-        .toThrow(BadRequestException);
+      await expect(controller.create(createTerminalSymptomDto)).rejects.toThrow(
+        BadRequestException,
+      );
     });
   });
 
@@ -131,11 +133,13 @@ describe('TerminalSymptomsController', () => {
 
     it('should not return deleted terminal symptoms', async () => {
       // Create and delete a terminal symptom
-      const terminalSymptom = await controller.create({ name: faker.commerce.productName() });
+      const terminalSymptom = await controller.create({
+        name: faker.commerce.productName(),
+      });
       await controller.remove(terminalSymptom.id);
 
       const result = await controller.findAll();
-      expect(result.find(s => s.id === terminalSymptom.id)).toBeUndefined();
+      expect(result.find((s) => s.id === terminalSymptom.id)).toBeUndefined();
     });
   });
 
@@ -149,9 +153,9 @@ describe('TerminalSymptomsController', () => {
 
     it('should throw NotFoundException when terminal symptom does not exist', async () => {
       const nonExistentId = faker.string.uuid();
-      await expect(controller.findOne(nonExistentId))
-        .rejects
-        .toThrow(NotFoundException);
+      await expect(controller.findOne(nonExistentId)).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
@@ -161,7 +165,10 @@ describe('TerminalSymptomsController', () => {
         name: faker.commerce.productName(),
       };
 
-      const result = await controller.update(testTerminalSymptom.id, updateTerminalSymptomDto);
+      const result = await controller.update(
+        testTerminalSymptom.id,
+        updateTerminalSymptomDto,
+      );
       expect(result).toBeDefined();
       expect(result.id).toBe(testTerminalSymptom.id);
       expect(result.name).toBe(updateTerminalSymptomDto.name);
@@ -172,9 +179,9 @@ describe('TerminalSymptomsController', () => {
         name: '',
       };
 
-      await expect(controller.update(testTerminalSymptom.id, updateTerminalSymptomDto))
-        .rejects
-        .toThrow(BadRequestException);
+      await expect(
+        controller.update(testTerminalSymptom.id, updateTerminalSymptomDto),
+      ).rejects.toThrow(BadRequestException);
     });
 
     it('should throw NotFoundException when terminal symptom does not exist', async () => {
@@ -183,9 +190,9 @@ describe('TerminalSymptomsController', () => {
         name: faker.commerce.productName(),
       };
 
-      await expect(controller.update(nonExistentId, updateTerminalSymptomDto))
-        .rejects
-        .toThrow(NotFoundException);
+      await expect(
+        controller.update(nonExistentId, updateTerminalSymptomDto),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 
@@ -197,14 +204,16 @@ describe('TerminalSymptomsController', () => {
 
       // Verify the terminal symptom is not returned in findAll
       const allTerminalSymptoms = await controller.findAll();
-      expect(allTerminalSymptoms.find(s => s.id === testTerminalSymptom.id)).toBeUndefined();
+      expect(
+        allTerminalSymptoms.find((s) => s.id === testTerminalSymptom.id),
+      ).toBeUndefined();
     });
 
     it('should throw NotFoundException when terminal symptom does not exist', async () => {
       const nonExistentId = faker.string.uuid();
-      await expect(controller.remove(nonExistentId))
-        .rejects
-        .toThrow(NotFoundException);
+      await expect(controller.remove(nonExistentId)).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 });

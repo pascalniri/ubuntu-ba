@@ -15,7 +15,7 @@ describe('LookupsService', () => {
     }).compile();
 
     service = module.get<LookupsService>(LookupsService);
-    prismaService = module.get<PrismaService>(PrismaService); 
+    prismaService = module.get<PrismaService>(PrismaService);
   });
 
   afterAll(async () => {
@@ -34,7 +34,11 @@ describe('LookupsService', () => {
           data: {
             name: faker.company.name(),
             code: faker.string.alphanumeric(6).toUpperCase(),
-            type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+            type: faker.helpers.arrayElement([
+              'Hospital',
+              'Clinic',
+              'Health Center',
+            ]),
             province: faker.location.state(),
           },
         }),
@@ -42,14 +46,18 @@ describe('LookupsService', () => {
           data: {
             name: faker.company.name(),
             code: faker.string.alphanumeric(6).toUpperCase(),
-            type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+            type: faker.helpers.arrayElement([
+              'Hospital',
+              'Clinic',
+              'Health Center',
+            ]),
             province: faker.location.state(),
           },
         }),
       ]);
 
       const result = await service.getFacilities();
-      
+
       expect(Array.isArray(result)).toBe(true);
       expect(result).toEqual(
         expect.arrayContaining([
@@ -85,8 +93,10 @@ describe('LookupsService', () => {
 
     it('should return countries sorted by name', () => {
       const result = service.getCountries();
-      const sortedResult = [...result].sort((a, b) => a.name.localeCompare(b.name));
+      const sortedResult = [...result].sort((a, b) =>
+        a.name.localeCompare(b.name),
+      );
       expect(result).toEqual(sortedResult);
     });
   });
-}); 
+});

@@ -6,4 +6,4 @@ export class CellDto {
     example: 'Kacyiru',
   })
   name: string;
-} 
+}

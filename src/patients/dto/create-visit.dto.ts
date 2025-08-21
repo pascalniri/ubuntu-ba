@@ -7,14 +7,14 @@ export class CreateVisitDto {
   @ApiProperty({
     description: 'Type of the visit',
     enum: VisitType,
-    example: VisitType.OPD
+    example: VisitType.OPD,
   })
   @IsEnum(VisitType)
   visit_type: VisitType;
 
   @ApiProperty({
     description: 'Next follow up date',
-    example: '2025-01-01'
+    example: '2025-01-01',
   })
   @IsOptional()
   @IsDate()
@@ -28,7 +28,7 @@ export class CreateVisitDto {
 
   @ApiProperty({
     description: 'Notes',
-    example: 'Notes'
+    example: 'Notes',
   })
   @IsOptional()
   @IsString()
@@ -36,8 +36,8 @@ export class CreateVisitDto {
 
   @ApiProperty({
     description: 'Visit sequence ID',
-    example: 1
+    example: 1,
   })
   @IsInt()
   visit_sequence_id: number;
-} 
+}

@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateOccupationDto } from './dto/create-occupation.dto';
 import { UpdateOccupationDto } from './dto/update-occupation.dto';
@@ -13,7 +17,7 @@ export class OccupationsService {
     }
 
     const existingOccupation = await this.prisma.occupation.findFirst({
-      where: { name: createOccupationDto.name }
+      where: { name: createOccupationDto.name },
     });
     if (existingOccupation) {
       throw new BadRequestException('Occupation with this name already exists');
@@ -26,7 +30,9 @@ export class OccupationsService {
   }
 
   async findOne(id: string) {
-    const occupation = await this.prisma.occupation.findUnique({ where: { id } });
+    const occupation = await this.prisma.occupation.findUnique({
+      where: { id },
+    });
     if (!occupation || occupation.deleted_at) {
       throw new NotFoundException('Occupation not found');
     }
@@ -38,19 +44,22 @@ export class OccupationsService {
     const existingOccupation = await this.prisma.occupation.findFirst({
       where: {
         name: updateOccupationDto.name,
-        NOT: { id }
-      }
+        NOT: { id },
+      },
     });
 
     if (existingOccupation) {
       throw new BadRequestException('Occupation with this name already exists');
     }
-    
+
     if (!updateOccupationDto.name) {
       throw new BadRequestException('Name is required');
     }
 
-    return this.prisma.occupation.update({ where: { id }, data: updateOccupationDto });
+    return this.prisma.occupation.update({
+      where: { id },
+      data: updateOccupationDto,
+    });
   }
 
   async remove(id: string) {
@@ -60,4 +69,4 @@ export class OccupationsService {
       data: { deleted_at: new Date() },
     });
   }
-} 
+}

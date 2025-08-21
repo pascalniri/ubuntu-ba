@@ -43,4 +43,4 @@ export class CreatePainSeverityDto {
   @IsString()
   @IsNotEmpty()
   description: string;
-} 
+}

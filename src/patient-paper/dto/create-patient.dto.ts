@@ -23,7 +23,6 @@ import {
 } from 'class-validator';
 
 export class CreatePaperPatientDto {
-  
   @ApiProperty()
   @IsString()
   @IsNotEmpty()
@@ -69,7 +68,11 @@ export class CreatePaperPatientDto {
   @IsOptional()
   ubuntuHealthId?: string;
 
-  @ApiProperty({ required: false, type: String, description: "ISO date string e.g. '1991-01-01'" })
+  @ApiProperty({
+    required: false,
+    type: String,
+    description: "ISO date string e.g. '1991-01-01'",
+  })
   @IsDateString()
   @IsOptional()
   dateOfBirth?: string;

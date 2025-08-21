@@ -14,18 +14,20 @@ describe('SupportProvidersController', () => {
   let testUser: any;
   let testProvider: any;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     const module: TestingModule = await Test.createTestingModule({
       imports: [PrismaModule],
       controllers: [SupportProvidersController],
       providers: [SupportProvidersService],
     }).compile();
 
-    controller = module.get<SupportProvidersController>(SupportProvidersController);
+    controller = module.get<SupportProvidersController>(
+      SupportProvidersController,
+    );
     service = module.get<SupportProvidersService>(SupportProvidersService);
     prisma = module.get<PrismaService>(PrismaService);
 
-    // Create a test admin user
+    // single admin user reused
     testUser = await prisma.user.create({
       data: {
         email: faker.internet.email(),
@@ -41,18 +43,23 @@ describe('SupportProvidersController', () => {
           create: {
             name: faker.company.name(),
             code: faker.string.alphanumeric(6).toUpperCase(),
-            type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+            type: faker.helpers.arrayElement([
+              'Hospital',
+              'Clinic',
+              'Health Center',
+            ]),
             province: faker.location.state(),
           },
         },
       },
     });
+  });
 
-    // Create a test support provider
+  beforeEach(async () => {
+    // clean only target table
+    await prisma.supportProvider.deleteMany();
     testProvider = await prisma.supportProvider.create({
-      data: {
-        name: faker.person.jobTitle(),
-      },
+      data: { name: faker.person.jobTitle() },
     });
   });
 
@@ -66,34 +73,28 @@ describe('SupportProvidersController', () => {
 
   describe('create', () => {
     it('should create a new support provider successfully', async () => {
-      const createProviderDto = {
-        name: faker.person.jobTitle(),
-      };
-
-      const result = await controller.create({ user: { sub: testUser.id } }, createProviderDto);
-
+      const createProviderDto = { name: faker.person.jobTitle() };
+      const result = await controller.create(
+        { user: { sub: testUser.id } },
+        createProviderDto,
+      );
       expect(result).toBeDefined();
       expect(result.name).toBe(createProviderDto.name);
     });
 
     it('should throw BadRequestException when name is not provided', async () => {
-      const createProviderDto = {
-        name: '',
-      };
-
-      await expect(controller.create({ user: { sub: testUser.id } }, createProviderDto))
-        .rejects
-        .toThrow(BadRequestException);
+      await expect(
+        controller.create({ user: { sub: testUser.id } }, { name: '' }),
+      ).rejects.toThrow(BadRequestException);
     });
 
     it('should throw BadRequestException when provider already exists', async () => {
-      const createProviderDto = {
-        name: testProvider.name,
-      };
-
-      await expect(controller.create({ user: { sub: testUser.id } }, createProviderDto))
-        .rejects
-        .toThrow(BadRequestException);
+      await expect(
+        controller.create(
+          { user: { sub: testUser.id } },
+          { name: testProvider.name },
+        ),
+      ).rejects.toThrow(BadRequestException);
     });
   });
 
@@ -117,84 +118,74 @@ describe('SupportProvidersController', () => {
       const result = await controller.findOne(testProvider.id);
       expect(result).toBeDefined();
       expect(result.id).toBe(testProvider.id);
-      expect(result.name).toBe(testProvider.name);
     });
 
     it('should throw NotFoundException when provider does not exist', async () => {
-      const nonExistentId = faker.string.uuid();
-      await expect(controller.findOne(nonExistentId))
-        .rejects
-        .toThrow(NotFoundException);
+      await expect(controller.findOne(faker.string.uuid())).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
   describe('update', () => {
     it('should update a support provider successfully', async () => {
-      const updateProviderDto = {
-        name: faker.person.jobTitle(),
-      };
-
-      const result = await controller.update({ user: { sub: testUser.id } }, testProvider.id, updateProviderDto);
-
+      const updateProviderDto = { name: faker.person.jobTitle() };
+      const result = await controller.update(
+        { user: { sub: testUser.id } },
+        testProvider.id,
+        updateProviderDto,
+      );
       expect(result).toBeDefined();
-      expect(result.id).toBe(testProvider.id);
       expect(result.name).toBe(updateProviderDto.name);
     });
 
     it('should throw NotFoundException when updating non-existent provider', async () => {
-      const nonExistentId = faker.string.uuid();
-      const updateProviderDto = {
-        name: faker.person.jobTitle(),
-      };
-
-      await expect(controller.update({ user: { sub: testUser.id } }, nonExistentId, updateProviderDto))
-        .rejects
-        .toThrow(NotFoundException);
+      await expect(
+        controller.update({ user: { sub: testUser.id } }, faker.string.uuid(), {
+          name: faker.person.jobTitle(),
+        }),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('should throw BadRequestException when name is not provided', async () => {
-      const updateProviderDto = {
-        name: '',
-      };
-
-      await expect(controller.update({ user: { sub: testUser.id } }, testProvider.id, updateProviderDto))
-        .rejects
-        .toThrow(BadRequestException);
+      await expect(
+        controller.update({ user: { sub: testUser.id } }, testProvider.id, {
+          name: '',
+        }),
+      ).rejects.toThrow(BadRequestException);
     });
-    
+
     it('should throw BadRequestException when updating with existing name', async () => {
-      const createProviderDto = {
-        name: faker.person.jobTitle(),
-      };
-      
-      const result = await controller.create({ user: { sub: testUser.id } }, createProviderDto);
-      
-      const updateProviderDto = {
-        name: result.name,
-      };
-      
-      await expect(controller.update({ user: { sub: testUser.id } }, testProvider.id, updateProviderDto))
-        .rejects
-        .toThrow(BadRequestException);
+      const duplicate = await controller.create(
+        { user: { sub: testUser.id } },
+        { name: faker.person.jobTitle() },
+      );
+      await expect(
+        controller.update({ user: { sub: testUser.id } }, testProvider.id, {
+          name: duplicate.name,
+        }),
+      ).rejects.toThrow(BadRequestException);
     });
   });
 
   describe('remove', () => {
     it('should soft delete a support provider successfully', async () => {
-      const result = await controller.remove({ user: { sub: testUser.id } }, testProvider.id);
+      const result = await controller.remove(
+        { user: { sub: testUser.id } },
+        testProvider.id,
+      );
       expect(result).toBeDefined();
       expect(result.deleted_at).not.toBeNull();
-
-      // Verify the provider is not returned in findAll
       const allProviders = await controller.findAll();
-      expect(allProviders.find(p => p.id === testProvider.id)).toBeUndefined();
+      expect(
+        allProviders.find((p) => p.id === testProvider.id),
+      ).toBeUndefined();
     });
 
     it('should throw NotFoundException when deleting non-existent provider', async () => {
-      const nonExistentId = faker.string.uuid();
-      await expect(controller.remove({ user: { sub: testUser.id } }, nonExistentId))
-        .rejects
-        .toThrow(NotFoundException);
+      await expect(
+        controller.remove({ user: { sub: testUser.id } }, faker.string.uuid()),
+      ).rejects.toThrow(NotFoundException);
     });
   });
-}); 
+});

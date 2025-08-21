@@ -6,4 +6,4 @@ export class DistrictDto {
     example: 'Gasabo',
   })
   name: string;
-} 
+}

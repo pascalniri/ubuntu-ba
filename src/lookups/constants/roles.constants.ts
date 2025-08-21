@@ -41,4 +41,9 @@ export const ROLES: RoleDto[] = [
     name: 'Nurse',
     description: 'Registered nurse',
   },
+  {
+    id: 9,
+    name: 'DataAnalyst',
+    description: 'Analyzes health data and generates reports',
+  },
 ];

@@ -9,4 +9,4 @@ export class UpdateTraditionalMedicineDto {
   @IsString()
   @IsNotEmpty()
   name: string;
-} 
+}

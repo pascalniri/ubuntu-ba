@@ -41,7 +41,11 @@ describe('FrequenciesController', () => {
           create: {
             name: faker.company.name(),
             code: faker.string.alphanumeric(6).toUpperCase(),
-            type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+            type: faker.helpers.arrayElement([
+              'Hospital',
+              'Clinic',
+              'Health Center',
+            ]),
             province: faker.location.state(),
           },
         },
@@ -74,7 +78,10 @@ describe('FrequenciesController', () => {
         description: faker.lorem.sentence(),
       };
 
-      const result = await controller.create({ user: { sub: testUser.id } }, createFrequencyDto);
+      const result = await controller.create(
+        { user: { sub: testUser.id } },
+        createFrequencyDto,
+      );
 
       expect(result).toBeDefined();
       expect(result.code).toBe(createFrequencyDto.code);
@@ -89,9 +96,9 @@ describe('FrequenciesController', () => {
         description: faker.lorem.sentence(),
       };
 
-      await expect(controller.create({ user: { sub: testUser.id } }, createFrequencyDto))
-        .rejects
-        .toThrow(BadRequestException);
+      await expect(
+        controller.create({ user: { sub: testUser.id } }, createFrequencyDto),
+      ).rejects.toThrow(BadRequestException);
     });
 
     it('should throw BadRequestException when frequency already exists', async () => {
@@ -101,9 +108,9 @@ describe('FrequenciesController', () => {
         description: faker.lorem.sentence(),
       };
 
-      await expect(controller.create({ user: { sub: testUser.id } }, createFrequencyDto))
-        .rejects
-        .toThrow(BadRequestException);
+      await expect(
+        controller.create({ user: { sub: testUser.id } }, createFrequencyDto),
+      ).rejects.toThrow(BadRequestException);
     });
   });
 
@@ -134,9 +141,9 @@ describe('FrequenciesController', () => {
 
     it('should throw NotFoundException when frequency does not exist', async () => {
       const nonExistentId = faker.string.uuid();
-      await expect(controller.findOne(nonExistentId))
-        .rejects
-        .toThrow(NotFoundException);
+      await expect(controller.findOne(nonExistentId)).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
@@ -147,7 +154,11 @@ describe('FrequenciesController', () => {
         description: faker.lorem.sentence(),
       };
 
-      const result = await controller.update({ user: { sub: testUser.id } }, testFrequency.id, updateFrequencyDto);
+      const result = await controller.update(
+        { user: { sub: testUser.id } },
+        testFrequency.id,
+        updateFrequencyDto,
+      );
 
       expect(result).toBeDefined();
       expect(result.id).toBe(testFrequency.id);
@@ -162,9 +173,13 @@ describe('FrequenciesController', () => {
         description: faker.lorem.sentence(),
       };
 
-      await expect(controller.update({ user: { sub: testUser.id } }, nonExistentId, updateFrequencyDto))
-        .rejects
-        .toThrow(NotFoundException);
+      await expect(
+        controller.update(
+          { user: { sub: testUser.id } },
+          nonExistentId,
+          updateFrequencyDto,
+        ),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('should throw BadRequestException when name is not provided', async () => {
@@ -173,47 +188,63 @@ describe('FrequenciesController', () => {
         description: faker.lorem.sentence(),
       };
 
-      await expect(controller.update({ user: { sub: testUser.id } }, testFrequency.id, updateFrequencyDto))
-        .rejects
-        .toThrow(BadRequestException);
+      await expect(
+        controller.update(
+          { user: { sub: testUser.id } },
+          testFrequency.id,
+          updateFrequencyDto,
+        ),
+      ).rejects.toThrow(BadRequestException);
     });
-    
+
     it('should throw BadRequestException when updating with existing data', async () => {
       const createFrequencyDto = {
         code: faker.string.alphanumeric(6).toUpperCase(),
         name: faker.commerce.productName(),
         description: faker.lorem.sentence(),
       };
-      
-      const result = await controller.create({ user: { sub: testUser.id } }, createFrequencyDto);
-      
+
+      const result = await controller.create(
+        { user: { sub: testUser.id } },
+        createFrequencyDto,
+      );
+
       const updateFrequencyDto = {
         name: result.name,
         description: faker.lorem.sentence(),
       };
-      
-      await expect(controller.update({ user: { sub: testUser.id } }, testFrequency.id, updateFrequencyDto))
-        .rejects
-        .toThrow(BadRequestException);
+
+      await expect(
+        controller.update(
+          { user: { sub: testUser.id } },
+          testFrequency.id,
+          updateFrequencyDto,
+        ),
+      ).rejects.toThrow(BadRequestException);
     });
   });
 
   describe('remove', () => {
     it('should soft delete a frequency successfully', async () => {
-      const result = await controller.remove({ user: { sub: testUser.id } }, testFrequency.id);
+      const result = await controller.remove(
+        { user: { sub: testUser.id } },
+        testFrequency.id,
+      );
       expect(result).toBeDefined();
       expect(result.deleted_at).not.toBeNull();
 
       // Verify the frequency is not returned in findAll
       const allFrequencies = await controller.findAll();
-      expect(allFrequencies.find(f => f.id === testFrequency.id)).toBeUndefined();
+      expect(
+        allFrequencies.find((f) => f.id === testFrequency.id),
+      ).toBeUndefined();
     });
 
     it('should throw NotFoundException when deleting non-existent frequency', async () => {
       const nonExistentId = faker.string.uuid();
-      await expect(controller.remove({ user: { sub: testUser.id } }, nonExistentId))
-        .rejects
-        .toThrow(NotFoundException);
+      await expect(
+        controller.remove({ user: { sub: testUser.id } }, nonExistentId),
+      ).rejects.toThrow(NotFoundException);
     });
   });
-}); 
+});

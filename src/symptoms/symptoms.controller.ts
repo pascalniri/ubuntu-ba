@@ -1,9 +1,23 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  UseGuards,
+} from '@nestjs/common';
 import { SymptomsService } from './symptoms.service';
 import { CreateSymptomDto } from './dto/create-symptom.dto';
 import { UpdateSymptomDto } from './dto/update-symptom.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 
 @ApiTags('Symptoms Management')
 @ApiBearerAuth()
@@ -40,10 +54,7 @@ export class SymptomsController {
   @ApiResponse({ status: 200, description: 'Symptom successfully updated.' })
   @ApiResponse({ status: 400, description: 'Bad request.' })
   @ApiResponse({ status: 404, description: 'Symptom not found.' })
-  update(
-    @Param('id') id: string,
-    @Body() updateSymptomDto: UpdateSymptomDto,
-  ) {
+  update(@Param('id') id: string, @Body() updateSymptomDto: UpdateSymptomDto) {
     return this.symptomsService.update(id, updateSymptomDto);
   }
 
@@ -54,4 +65,4 @@ export class SymptomsController {
   remove(@Param('id') id: string) {
     return this.symptomsService.remove(id);
   }
-} 
+}

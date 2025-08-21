@@ -3,7 +3,17 @@ import { PatientsController } from './patients.controller';
 import { PatientsService } from './patients.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { faker } from '@faker-js/faker';
-import { IdType, Gender, UserRole, SettlementArea, ElectricityAccess, HIVStatus, VisitType, MaritalStatus, EnrollmentType } from '@prisma/client';
+import {
+  IdType,
+  Gender,
+  UserRole,
+  SettlementArea,
+  ElectricityAccess,
+  HIVStatus,
+  VisitType,
+  MaritalStatus,
+  EnrollmentType,
+} from '@prisma/client';
 import { PrismaModule } from '../prisma/prisma.module';
 import { PatientsModule } from './patients.module';
 import { CreateVisitDto } from './dto/create-visit.dto';
@@ -16,9 +26,12 @@ describe('PatientsController (Integration)', () => {
   let testPatientId: string;
   let testVisitId: string;
   let testUser: any;
+  let adminReq: any;
 
   // Helper function to create mock request object
-  const createMockRequest = () => ({ user: { sub: testUser.id } });
+  const createMockRequest = () => ({
+    user: { sub: testUser.id, role: 'Admin', facility_id: null },
+  });
 
   beforeAll(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -47,57 +60,74 @@ describe('PatientsController (Integration)', () => {
             code: faker.string.alphanumeric(6).toUpperCase(),
             type: 'Hospital',
             province: faker.location.state(),
-          }
-        }
+          },
+        },
       },
     });
 
-    // Create a test patient
-    const patientData = {
-      idType: IdType.NationalId,
-      idNumber: '1234567890',
-      ubuntuHealthId: 'UBH001',
-      firstname: 'John',
-      lastname: 'Doe',
-      dateOfBirth: new Date('1990-01-01'),
-      gender: Gender.Male,
-      maritalStatus: MaritalStatus.Married,
-      primaryPhoneNumber: '+250788123456',
-      emailAddress: 'admin@ubuntuhealth.org',
-      nationality: 'Rwanda',
-      province: 'Kigali',
-      district: 'Gasabo',
-      sector: 'Kinyinya',
-      cell: 'Gacuriro',
-      village: 'Kagugu',
-      settlementArea: SettlementArea.Urban,
-      accessToElectricity: ElectricityAccess.Yes,
-      latitude: 1.23456789,
-      longitude: 1.23456789,
-      modeOfTransport: 'Bicycle',
-      occupation: 'Teacher',
-      income: '30000-50000',
-      familySize: 4,
-      nextOfKinNames: 'Jane Doe',
-      nextOfKinRelation: 'Spouse',
-      nextOfKinPhoneNumber: '+250788123457',
-      hivStatus: HIVStatus.Negative,
-      createdBy: testUser.id,
+    adminReq = {
+      user: { sub: testUser.id, role: 'Admin', facility_id: null },
+    } as const;
+    // Avoid mass delete that violates FK constraints; rely on unique generated identifiers per test instead.
+    // Create a test patient with guaranteed unique ubuntuHealthId (retry on rare collision)
+    let baseUHId: string | null = null;
+    let createdInitialPatient = false;
+    let patientData: any = null;
+    for (let attempt = 0; attempt < 5 && !createdInitialPatient; attempt++) {
+      baseUHId = `UBH-${faker.string.alphanumeric(12).toUpperCase()}`;
+      patientData = {
+        idType: IdType.NationalId,
+        idNumber: faker.string.numeric(13),
+        ubuntuHealthId: baseUHId,
+        firstname: 'John',
+        lastname: 'Doe',
+        dateOfBirth: new Date('1990-01-01'),
+        gender: Gender.Male,
+        maritalStatus: MaritalStatus.Married,
+        primaryPhoneNumber: '+250788123456',
+        emailAddress: 'admin@ubuntuhealth.org',
+        nationality: 'Rwanda',
+        province: 'Kigali',
+        district: 'Gasabo',
+        sector: 'Kinyinya',
+        cell: 'Gacuriro',
+        village: 'Kagugu',
+        settlementArea: SettlementArea.Urban,
+        accessToElectricity: ElectricityAccess.Yes,
+        latitude: 1.23456789,
+        longitude: 1.23456789,
+        modeOfTransport: 'Bicycle',
+        occupation: 'Teacher',
+        income: '30000-50000',
+        familySize: 4,
+        nextOfKinNames: 'Jane Doe',
+        nextOfKinRelation: 'Spouse',
+        nextOfKinPhoneNumber: '+250788123457',
+        hivStatus: HIVStatus.Negative,
+        createdBy: testUser.id,
+      };
+      try {
+        const testPatientTry = await prisma.patient.create({
+          data: { ...patientData },
+        });
+        testPatientId = testPatientTry.id;
+        createdInitialPatient = true;
+      } catch (e: any) {
+        if (e.code !== 'P2002') throw e; // rethrow non-unique errors
+        if (attempt === 4) throw e; // after retries give up
+      }
     }
-    const testPatient = await prisma.patient.create({
-      data: {
-        ...patientData,
-      },
-    });
-    testPatientId = testPatient.id;
-    
+    if (!createdInitialPatient)
+      throw new Error('Failed to create initial test patient after retries');
+    // testPatientId set inside loop
+
     const visitData = {
       patient_id: testPatientId,
       visit_type: VisitType.OPD,
       attending_user_id: testUser.id,
       notes: 'Test notes',
-      visit_sequence_id: 1
-    }
+      visit_sequence_id: 1,
+    };
     const testVisit = await prisma.patientVisit.create({
       data: {
         ...visitData,
@@ -128,7 +158,7 @@ describe('PatientsController (Integration)', () => {
         village: faker.location.street(),
       };
 
-      const result = await controller.create(createPatientDto, { user: { sub: testUser.id } });
+      const result = await controller.create(createPatientDto, adminReq);
 
       expect(result).toBeDefined();
       expect(result.id).toBeDefined();
@@ -157,7 +187,7 @@ describe('PatientsController (Integration)', () => {
         livingAddress: faker.location.streetAddress(),
       };
 
-      const result = await controller.create(createPatientDto, { user: { sub: testUser.id } });
+      const result = await controller.create(createPatientDto, adminReq);
 
       expect(result).toBeDefined();
       expect(result.id).toBeDefined();
@@ -170,7 +200,9 @@ describe('PatientsController (Integration)', () => {
         where: { id: result.id },
       });
       expect(savedPatient).not.toBeNull();
-      expect(savedPatient?.passportNumber).toBe(createPatientDto.passportNumber);
+      expect(savedPatient?.passportNumber).toBe(
+        createPatientDto.passportNumber,
+      );
     });
 
     it('should create a refugee patient successfully', async () => {
@@ -187,7 +219,7 @@ describe('PatientsController (Integration)', () => {
         livingAddress: faker.location.streetAddress(),
       };
 
-      const result = await controller.create(createPatientDto, { user: { sub: testUser.id } });
+      const result = await controller.create(createPatientDto, adminReq);
 
       expect(result).toBeDefined();
       expect(result.id).toBeDefined();
@@ -221,7 +253,7 @@ describe('PatientsController (Integration)', () => {
         village: faker.location.street(),
       };
 
-      const result = await controller.create(createPatientDto, { user: { sub: testUser.id } });
+      const result = await controller.create(createPatientDto, adminReq);
 
       expect(result).toBeDefined();
       expect(result.id).toBeDefined();
@@ -234,7 +266,9 @@ describe('PatientsController (Integration)', () => {
         where: { id: result.id },
       });
       expect(savedPatient).not.toBeNull();
-      expect(savedPatient?.applicationNumber).toBe(createPatientDto.applicationNumber);
+      expect(savedPatient?.applicationNumber).toBe(
+        createPatientDto.applicationNumber,
+      );
     });
 
     it('should create a patient with NoDocument type', async () => {
@@ -253,7 +287,7 @@ describe('PatientsController (Integration)', () => {
         village: faker.location.street(),
       };
 
-      const result = await controller.create(createPatientDto, { user: { sub: testUser.id } });
+      const result = await controller.create(createPatientDto, adminReq);
 
       expect(result).toBeDefined();
       expect(result.id).toBeDefined();
@@ -271,141 +305,208 @@ describe('PatientsController (Integration)', () => {
     describe('duplicate field handling', () => {
       it('should throw ConflictException when creating patient with duplicate Ubuntu Health ID', async () => {
         const ubuntuHealthId = `UB-${faker.string.alphanumeric(6).toUpperCase()}`;
-        
+
         // Create first patient
-        await controller.create({
-          idType: IdType.NationalId,
-          idNumber: faker.string.numeric(13),
-          ubuntuHealthId,
-          firstname: faker.person.firstName(),
-          lastname: faker.person.lastName(),
-          dateOfBirth: faker.date.birthdate({ min: 0, max: 100, mode: 'age' }),
-          gender: Gender.Male,
-          nationality: 'Rwanda',
-        }, { user: { sub: testUser.id } });
+        await controller.create(
+          {
+            idType: IdType.NationalId,
+            idNumber: faker.string.numeric(13),
+            ubuntuHealthId,
+            firstname: faker.person.firstName(),
+            lastname: faker.person.lastName(),
+            dateOfBirth: faker.date.birthdate({
+              min: 0,
+              max: 100,
+              mode: 'age',
+            }),
+            gender: Gender.Male,
+            nationality: 'Rwanda',
+          },
+          adminReq,
+        );
 
         // Try to create second patient with same Ubuntu Health ID
-        await expect(controller.create({
-          idType: IdType.NationalId,
-          idNumber: faker.string.numeric(13),
-          ubuntuHealthId,
-          firstname: faker.person.firstName(),
-          lastname: faker.person.lastName(),
-          dateOfBirth: faker.date.birthdate({ min: 0, max: 100, mode: 'age' }),
-          gender: Gender.Male,
-          nationality: 'Rwanda',
-        }, { user: { sub: testUser.id } }))
-          .rejects
-          .toThrow('A patient with this Ubuntu Health ID already exists.');
+        await expect(
+          controller.create(
+            {
+              idType: IdType.NationalId,
+              idNumber: faker.string.numeric(13),
+              ubuntuHealthId,
+              firstname: faker.person.firstName(),
+              lastname: faker.person.lastName(),
+              dateOfBirth: faker.date.birthdate({
+                min: 0,
+                max: 100,
+                mode: 'age',
+              }),
+              gender: Gender.Male,
+              nationality: 'Rwanda',
+            },
+            adminReq,
+          ),
+        ).rejects.toThrow(
+          'A patient with this Ubuntu Health ID already exists.',
+        );
       });
 
       it('should throw ConflictException when creating patient with duplicate National ID number', async () => {
         const idNumber = faker.string.numeric(13);
-        
+
         // Create first patient
-        await controller.create({
-          idType: IdType.NationalId,
-          idNumber,
-          ubuntuHealthId: `UB-${faker.string.alphanumeric(6).toUpperCase()}`,
-          firstname: faker.person.firstName(),
-          lastname: faker.person.lastName(),
-          dateOfBirth: faker.date.birthdate({ min: 0, max: 100, mode: 'age' }),
-          gender: Gender.Male,
-          nationality: 'Rwanda',
-        }, { user: { sub: testUser.id } });
+        await controller.create(
+          {
+            idType: IdType.NationalId,
+            idNumber,
+            ubuntuHealthId: `UB-${faker.string.alphanumeric(6).toUpperCase()}`,
+            firstname: faker.person.firstName(),
+            lastname: faker.person.lastName(),
+            dateOfBirth: faker.date.birthdate({
+              min: 0,
+              max: 100,
+              mode: 'age',
+            }),
+            gender: Gender.Male,
+            nationality: 'Rwanda',
+          },
+          adminReq,
+        );
 
         // Try to create second patient with same National ID
-        await expect(controller.create({
-          idType: IdType.NationalId,
-          idNumber,
-          ubuntuHealthId: `UB-${faker.string.alphanumeric(6).toUpperCase()}`,
-          firstname: faker.person.firstName(),
-          lastname: faker.person.lastName(),
-          dateOfBirth: faker.date.birthdate({ min: 0, max: 100, mode: 'age' }),
-          gender: Gender.Male,
-          nationality: 'Rwanda',
-        }, { user: { sub: testUser.id } }))
-          .rejects
-          .toThrow('A patient with this ID number already exists.');
+        await expect(
+          controller.create(
+            {
+              idType: IdType.NationalId,
+              idNumber,
+              ubuntuHealthId: `UB-${faker.string.alphanumeric(6).toUpperCase()}`,
+              firstname: faker.person.firstName(),
+              lastname: faker.person.lastName(),
+              dateOfBirth: faker.date.birthdate({
+                min: 0,
+                max: 100,
+                mode: 'age',
+              }),
+              gender: Gender.Male,
+              nationality: 'Rwanda',
+            },
+            adminReq,
+          ),
+        ).rejects.toThrow('A patient with this ID number already exists.');
       });
 
       it('should throw ConflictException when creating patient with duplicate Passport number', async () => {
         const passportNumber = faker.string.alphanumeric(8).toUpperCase();
-        
+
         // Create first patient
-        await controller.create({
-          idType: IdType.Passport,
-          passportNumber,
-          ubuntuHealthId: `UB-${faker.string.alphanumeric(6).toUpperCase()}`,
-          firstname: faker.person.firstName(),
-          lastname: faker.person.lastName(),
-          dateOfBirth: faker.date.birthdate({ min: 0, max: 100, mode: 'age' }),
-          gender: Gender.Male,
-          nationality: 'Rwanda',
-        }, { user: { sub: testUser.id } });
+        await controller.create(
+          {
+            idType: IdType.Passport,
+            passportNumber,
+            ubuntuHealthId: `UB-${faker.string.alphanumeric(6).toUpperCase()}`,
+            firstname: faker.person.firstName(),
+            lastname: faker.person.lastName(),
+            dateOfBirth: faker.date.birthdate({
+              min: 0,
+              max: 100,
+              mode: 'age',
+            }),
+            gender: Gender.Male,
+            nationality: 'Rwanda',
+          },
+          adminReq,
+        );
 
         // Try to create second patient with same Passport number
-        await expect(controller.create({
-          idType: IdType.Passport,
-          passportNumber,
-          ubuntuHealthId: `UB-${faker.string.alphanumeric(6).toUpperCase()}`,
-          firstname: faker.person.firstName(),
-          lastname: faker.person.lastName(),
-          dateOfBirth: faker.date.birthdate({ min: 0, max: 100, mode: 'age' }),
-          gender: Gender.Male,
-          nationality: 'Rwanda',
-        }, { user: { sub: testUser.id } }))
-          .rejects
-          .toThrow('A patient with this passport number already exists.');
+        await expect(
+          controller.create(
+            {
+              idType: IdType.Passport,
+              passportNumber,
+              ubuntuHealthId: `UB-${faker.string.alphanumeric(6).toUpperCase()}`,
+              firstname: faker.person.firstName(),
+              lastname: faker.person.lastName(),
+              dateOfBirth: faker.date.birthdate({
+                min: 0,
+                max: 100,
+                mode: 'age',
+              }),
+              gender: Gender.Male,
+              nationality: 'Rwanda',
+            },
+            adminReq,
+          ),
+        ).rejects.toThrow(
+          'A patient with this passport number already exists.',
+        );
       });
 
       it('should throw ConflictException when creating patient with duplicate Refugee number', async () => {
         const refugeeNumber = faker.string.alphanumeric(8).toUpperCase();
-        
+
         // Create first patient
-        await controller.create({
-          idType: IdType.RefugeeId,
-          refugeeNumber,
-          refugeeCamp: faker.location.city(),
-          ubuntuHealthId: `UB-${faker.string.alphanumeric(6).toUpperCase()}`,
-          firstname: faker.person.firstName(),
-          lastname: faker.person.lastName(),
-          dateOfBirth: faker.date.birthdate({ min: 0, max: 100, mode: 'age' }),
-          gender: Gender.Male,
-          nationality: 'DRC',
-        }, { user: { sub: testUser.id } });
+        await controller.create(
+          {
+            idType: IdType.RefugeeId,
+            refugeeNumber,
+            refugeeCamp: faker.location.city(),
+            ubuntuHealthId: `UB-${faker.string.alphanumeric(6).toUpperCase()}`,
+            firstname: faker.person.firstName(),
+            lastname: faker.person.lastName(),
+            dateOfBirth: faker.date.birthdate({
+              min: 0,
+              max: 100,
+              mode: 'age',
+            }),
+            gender: Gender.Male,
+            nationality: 'DRC',
+          },
+          adminReq,
+        );
 
         // Try to create second patient with same Refugee number
-        await expect(controller.create({
-          idType: IdType.RefugeeId,
-          refugeeNumber,
-          refugeeCamp: faker.location.city(),
-          ubuntuHealthId: `UB-${faker.string.alphanumeric(6).toUpperCase()}`,
-          firstname: faker.person.firstName(),
-          lastname: faker.person.lastName(),
-          dateOfBirth: faker.date.birthdate({ min: 0, max: 100, mode: 'age' }),
-          gender: Gender.Male,
-          nationality: 'DRC',
-        }, { user: { sub: testUser.id } }))
-          .rejects
-          .toThrow('A patient with this refugee number already exists.');
+        await expect(
+          controller.create(
+            {
+              idType: IdType.RefugeeId,
+              refugeeNumber,
+              refugeeCamp: faker.location.city(),
+              ubuntuHealthId: `UB-${faker.string.alphanumeric(6).toUpperCase()}`,
+              firstname: faker.person.firstName(),
+              lastname: faker.person.lastName(),
+              dateOfBirth: faker.date.birthdate({
+                min: 0,
+                max: 100,
+                mode: 'age',
+              }),
+              gender: Gender.Male,
+              nationality: 'DRC',
+            },
+            adminReq,
+          ),
+        ).rejects.toThrow('A patient with this refugee number already exists.');
       });
 
       it('should throw original error for non-unique constraint violations', async () => {
         // Try to create a patient with an invalid gender value
         // This should trigger a Prisma validation error that's not P2002
-        await expect(controller.create({
-          idType: IdType.NationalId,
-          idNumber: faker.string.numeric(13),
-          ubuntuHealthId: `UB-${faker.string.alphanumeric(6).toUpperCase()}`,
-          firstname: faker.person.firstName(),
-          lastname: faker.person.lastName(),
-          dateOfBirth: faker.date.birthdate({ min: 0, max: 100, mode: 'age' }),
-          gender: 'InvalidGender' as any, // This will cause a Prisma validation error
-          nationality: 'Rwanda',
-        }, { user: { sub: testUser.id } }))
-          .rejects
-          .toThrow(); // The original Prisma error should be thrown
+        await expect(
+          controller.create(
+            {
+              idType: IdType.NationalId,
+              idNumber: faker.string.numeric(13),
+              ubuntuHealthId: `UB-${faker.string.alphanumeric(6).toUpperCase()}`,
+              firstname: faker.person.firstName(),
+              lastname: faker.person.lastName(),
+              dateOfBirth: faker.date.birthdate({
+                min: 0,
+                max: 100,
+                mode: 'age',
+              }),
+              gender: 'InvalidGender' as any, // This will cause a Prisma validation error
+              nationality: 'Rwanda',
+            },
+            adminReq,
+          ),
+        ).rejects.toThrow(); // The original Prisma error should be thrown
       });
     });
   });
@@ -431,7 +532,7 @@ describe('PatientsController (Integration)', () => {
         village: faker.location.street(),
       };
 
-      createdPatient = await controller.create(createPatientDto, { user: { sub: testUser.id } });
+      createdPatient = await controller.create(createPatientDto, adminReq);
     });
 
     it('should update patient basic information', async () => {
@@ -442,13 +543,19 @@ describe('PatientsController (Integration)', () => {
         emailAddress: faker.internet.email(),
       };
 
-      const result = await controller.update(createdPatient.id, updatePatientDto);
+      const result = await controller.update(
+        createdPatient.id,
+        updatePatientDto,
+        { user: { role: 'Admin', facility_id: null, sub: testUser.id } },
+      );
 
       expect(result).toBeDefined();
       expect(result.id).toBe(createdPatient.id);
       expect(result.firstname).toBe(updatePatientDto.firstname);
       expect(result.lastname).toBe(updatePatientDto.lastname);
-      expect(result.primaryPhoneNumber).toBe(updatePatientDto.primaryPhoneNumber);
+      expect(result.primaryPhoneNumber).toBe(
+        updatePatientDto.primaryPhoneNumber,
+      );
       expect(result.emailAddress).toBe(updatePatientDto.emailAddress);
 
       // Verify the record was updated in the database
@@ -472,7 +579,11 @@ describe('PatientsController (Integration)', () => {
         accessToElectricity: ElectricityAccess.Yes,
       };
 
-      const result = await controller.update(createdPatient.id, updatePatientDto);
+      const result = await controller.update(
+        createdPatient.id,
+        updatePatientDto,
+        { user: { role: 'Admin', facility_id: null, sub: testUser.id } },
+      );
 
       expect(result).toBeDefined();
       expect(result.id).toBe(createdPatient.id);
@@ -483,7 +594,9 @@ describe('PatientsController (Integration)', () => {
       expect(result.village).toBe(updatePatientDto.village);
       expect(result.livingAddress).toBe(updatePatientDto.livingAddress);
       expect(result.settlementArea).toBe(updatePatientDto.settlementArea);
-      expect(result.accessToElectricity).toBe(updatePatientDto.accessToElectricity);
+      expect(result.accessToElectricity).toBe(
+        updatePatientDto.accessToElectricity,
+      );
 
       // Verify the record was updated in the database
       const updatedPatient = await prisma.patient.findUnique({
@@ -501,21 +614,31 @@ describe('PatientsController (Integration)', () => {
         nextOfKinPhoneNumber: faker.phone.number(),
       };
 
-      const result = await controller.update(createdPatient.id, updatePatientDto);
+      const result = await controller.update(
+        createdPatient.id,
+        updatePatientDto,
+        { user: { role: 'Admin', facility_id: null, sub: testUser.id } },
+      );
 
       expect(result).toBeDefined();
       expect(result.id).toBe(createdPatient.id);
       expect(result.nextOfKinNames).toBe(updatePatientDto.nextOfKinNames);
       expect(result.nextOfKinRelation).toBe(updatePatientDto.nextOfKinRelation);
-      expect(result.nextOfKinPhoneNumber).toBe(updatePatientDto.nextOfKinPhoneNumber);
+      expect(result.nextOfKinPhoneNumber).toBe(
+        updatePatientDto.nextOfKinPhoneNumber,
+      );
 
       // Verify the record was updated in the database
       const updatedPatient = await prisma.patient.findUnique({
         where: { id: createdPatient.id },
       });
       expect(updatedPatient).not.toBeNull();
-      expect(updatedPatient?.nextOfKinNames).toBe(updatePatientDto.nextOfKinNames);
-      expect(updatedPatient?.nextOfKinRelation).toBe(updatePatientDto.nextOfKinRelation);
+      expect(updatedPatient?.nextOfKinNames).toBe(
+        updatePatientDto.nextOfKinNames,
+      );
+      expect(updatedPatient?.nextOfKinRelation).toBe(
+        updatePatientDto.nextOfKinRelation,
+      );
     });
 
     it('should update patient ID information', async () => {
@@ -525,7 +648,11 @@ describe('PatientsController (Integration)', () => {
         idNumber: undefined,
       };
 
-      const result = await controller.update(createdPatient.id, updatePatientDto);
+      const result = await controller.update(
+        createdPatient.id,
+        updatePatientDto,
+        { user: { role: 'Admin', facility_id: null, sub: testUser.id } },
+      );
 
       expect(result).toBeDefined();
       expect(result.id).toBe(createdPatient.id);
@@ -539,7 +666,9 @@ describe('PatientsController (Integration)', () => {
       });
       expect(updatedPatient).not.toBeNull();
       expect(updatedPatient?.idType).toBe(IdType.Passport);
-      expect(updatedPatient?.passportNumber).toBe(updatePatientDto.passportNumber);
+      expect(updatedPatient?.passportNumber).toBe(
+        updatePatientDto.passportNumber,
+      );
       expect(updatedPatient?.idNumber).toBeNull();
     });
 
@@ -548,9 +677,11 @@ describe('PatientsController (Integration)', () => {
         firstname: faker.person.firstName(),
       };
 
-      await expect(controller.update(faker.string.uuid(), updatePatientDto))
-        .rejects
-        .toThrow('Patient not found');
+      await expect(
+        controller.update(faker.string.uuid(), updatePatientDto, {
+          user: { role: 'Admin', facility_id: null, sub: testUser.id },
+        }),
+      ).rejects.toThrow('Patient not found');
     });
   });
 
@@ -575,11 +706,14 @@ describe('PatientsController (Integration)', () => {
         village: faker.location.street(),
       };
 
-      createdPatient = await controller.create(createPatientDto, { user: { sub: testUser.id } });
+      createdPatient = await controller.create(createPatientDto, adminReq);
     });
 
     it('should soft delete a patient', async () => {
-      const result = await controller.remove(createdPatient.id);
+      const reqCtx = {
+        user: { role: 'Admin', facility_id: null, sub: testUser.id },
+      };
+      const result = await controller.remove(createdPatient.id, reqCtx);
 
       expect(result).toBeDefined();
       expect(result.id).toBe(createdPatient.id);
@@ -593,17 +727,21 @@ describe('PatientsController (Integration)', () => {
       expect(deletedPatient?.deleted_at).not.toBeNull();
 
       // Verify the patient is not found by findOne
-      await expect(controller.findOne(createdPatient.id))
-        .rejects
-        .toThrow('Patient not found');
+      await expect(
+        controller.findOne(createdPatient.id, reqCtx),
+      ).rejects.toThrow('Patient not found');
     });
 
     it('should restore a deleted patient', async () => {
       // First delete the patient
-      await controller.remove(createdPatient.id);
+      await controller.remove(createdPatient.id, {
+        user: { role: 'Admin', facility_id: null, sub: testUser.id },
+      });
 
       // Then restore it
-      const result = await controller.restore(createdPatient.id);
+      const result = await controller.restore(createdPatient.id, {
+        user: { role: 'Admin', facility_id: null, sub: testUser.id },
+      });
 
       expect(result).toBeDefined();
       expect(result.id).toBe(createdPatient.id);
@@ -617,27 +755,35 @@ describe('PatientsController (Integration)', () => {
       expect(restoredPatient?.deleted_at).toBeNull();
 
       // Verify the patient can be found by findOne
-      const foundPatient = await controller.findOne(createdPatient.id);
+      const foundPatient = await controller.findOne(createdPatient.id, {
+        user: { role: 'Admin', facility_id: null, sub: testUser.id },
+      });
       expect(foundPatient).toBeDefined();
       expect(foundPatient.id).toBe(createdPatient.id);
     });
 
     it('should return 404 when deleting non-existent patient', async () => {
-      await expect(controller.remove(faker.string.uuid()))
-        .rejects
-        .toThrow('Patient not found');
+      await expect(
+        controller.remove(faker.string.uuid(), {
+          user: { role: 'Admin', facility_id: null, sub: testUser.id },
+        }),
+      ).rejects.toThrow('Patient not found');
     });
 
     it('should return 404 when restoring non-existent patient', async () => {
-      await expect(controller.restore(faker.string.uuid()))
-        .rejects
-        .toThrow('Patient not found or not deleted');
+      await expect(
+        controller.restore(faker.string.uuid(), {
+          user: { role: 'Admin', facility_id: null, sub: testUser.id },
+        }),
+      ).rejects.toThrow('Patient not found, not deleted, or access denied');
     });
 
     it('should return 404 when restoring non-deleted patient', async () => {
-      await expect(controller.restore(createdPatient.id))
-        .rejects
-        .toThrow('Patient not found or not deleted');
+      await expect(
+        controller.restore(createdPatient.id, {
+          user: { role: 'Admin', facility_id: null, sub: testUser.id },
+        }),
+      ).rejects.toThrow('Patient not found, not deleted, or access denied');
     });
   });
 
@@ -662,11 +808,14 @@ describe('PatientsController (Integration)', () => {
         village: faker.location.street(),
       };
 
-      createdPatient = await controller.create(createPatientDto, { user: { sub: testUser.id } });
+      createdPatient = await controller.create(createPatientDto, adminReq);
     });
 
     it('should find a patient by id', async () => {
-      const result = await controller.findOne(createdPatient.id);
+      const reqCtx = {
+        user: { role: 'Admin', facility_id: null, sub: testUser.id },
+      };
+      const result = await controller.findOne(createdPatient.id, reqCtx);
 
       expect(result).toBeDefined();
       expect(result.id).toBe(createdPatient.id);
@@ -679,30 +828,42 @@ describe('PatientsController (Integration)', () => {
     });
 
     it('should return 404 when patient is not found', async () => {
-      await expect(controller.findOne(faker.string.uuid()))
-        .rejects
-        .toThrow('Patient not found');
+      await expect(
+        controller.findOne(faker.string.uuid(), {
+          user: { role: 'Admin', facility_id: null, sub: testUser.id },
+        }),
+      ).rejects.toThrow('Patient not found');
     });
 
     it('should return 404 when patient is soft deleted', async () => {
       // First delete the patient
-      await controller.remove(createdPatient.id);
+      await controller.remove(createdPatient.id, {
+        user: { role: 'Admin', facility_id: null, sub: testUser.id },
+      });
 
       // Then try to find it
-      await expect(controller.findOne(createdPatient.id))
-        .rejects
-        .toThrow('Patient not found');
+      await expect(
+        controller.findOne(createdPatient.id, {
+          user: { role: 'Admin', facility_id: null, sub: testUser.id },
+        }),
+      ).rejects.toThrow('Patient not found');
     });
 
     it('should find a restored patient', async () => {
       // First delete the patient
-      await controller.remove(createdPatient.id);
+      await controller.remove(createdPatient.id, {
+        user: { role: 'Admin', facility_id: null, sub: testUser.id },
+      });
 
       // Then restore it
-      await controller.restore(createdPatient.id);
+      await controller.restore(createdPatient.id, {
+        user: { role: 'Admin', facility_id: null, sub: testUser.id },
+      });
 
       // Then find it
-      const result = await controller.findOne(createdPatient.id);
+      const result = await controller.findOne(createdPatient.id, {
+        user: { role: 'Admin', facility_id: null, sub: testUser.id },
+      });
 
       expect(result).toBeDefined();
       expect(result.id).toBe(createdPatient.id);
@@ -727,7 +888,7 @@ describe('PatientsController (Integration)', () => {
           dateOfBirth: faker.date.birthdate({ min: 0, max: 100, mode: 'age' }),
           primaryPhoneNumber: faker.phone.number(),
           emailAddress: faker.internet.email(),
-          livingAddress: faker.location.streetAddress()
+          livingAddress: faker.location.streetAddress(),
         },
         {
           firstname: 'Jane',
@@ -740,7 +901,7 @@ describe('PatientsController (Integration)', () => {
           dateOfBirth: faker.date.birthdate({ min: 0, max: 100, mode: 'age' }),
           primaryPhoneNumber: faker.phone.number(),
           emailAddress: faker.internet.email(),
-          livingAddress: faker.location.streetAddress()
+          livingAddress: faker.location.streetAddress(),
         },
         {
           firstname: 'Jack',
@@ -753,12 +914,12 @@ describe('PatientsController (Integration)', () => {
           dateOfBirth: faker.date.birthdate({ min: 0, max: 100, mode: 'age' }),
           primaryPhoneNumber: faker.phone.number(),
           emailAddress: faker.internet.email(),
-          livingAddress: faker.location.streetAddress()
+          livingAddress: faker.location.streetAddress(),
         },
       ];
 
       for (const patient of patients) {
-        await controller.create(patient, { user: { sub: testUser.id } });
+        await controller.create(patient, adminReq);
       }
     });
 
@@ -770,70 +931,108 @@ describe('PatientsController (Integration)', () => {
       expect(result.meta.total).toBeGreaterThanOrEqual(3);
       expect(result.meta.page).toBe(1);
       expect(result.meta.limit).toBe(10);
-      expect(result.meta.totalPages).toBe(Math.ceil(result.meta.total / result.meta.limit));
+      expect(result.meta.totalPages).toBe(
+        Math.ceil(result.meta.total / result.meta.limit),
+      );
       expect(result.data.length).toBeGreaterThanOrEqual(3);
     });
 
     it('should filter by search term across multiple fields', async () => {
       // Search by firstname
-      const result1 = await controller.findAll({ search: 'John' }, createMockRequest());
+      const result1 = await controller.findAll(
+        { search: 'John' },
+        createMockRequest(),
+      );
       expect(result1.data[0].firstname).toBe('John');
 
       // Search by lastname
-      const result2 = await controller.findAll({ search: 'Doe' }, createMockRequest());
+      const result2 = await controller.findAll(
+        { search: 'Doe' },
+        createMockRequest(),
+      );
       expect(result2.data.length).toBeGreaterThanOrEqual(3);
 
       // Search by ubuntuHealthId
-      const result3 = await controller.findAll({ search: 'UB-' }, createMockRequest());
+      const result3 = await controller.findAll(
+        { search: 'UB-' },
+        createMockRequest(),
+      );
       expect(result3.data.length).toBeGreaterThanOrEqual(3);
 
       // Search by idNumber if it exists
       const patient = result1.data[0];
       if (patient.idNumber) {
-        const result4 = await controller.findAll({ search: patient.idNumber }, createMockRequest());
+        const result4 = await controller.findAll(
+          { search: patient.idNumber },
+          createMockRequest(),
+        );
         expect(result4.data[0].idNumber).toBe(patient.idNumber);
       }
     });
 
     it('should perform case-insensitive search', async () => {
       // Search with lowercase
-      const result1 = await controller.findAll({ search: 'john' }, createMockRequest());
+      const result1 = await controller.findAll(
+        { search: 'john' },
+        createMockRequest(),
+      );
       expect(result1.data[0].firstname).toBe('John');
 
       // Search with uppercase
-      const result2 = await controller.findAll({ search: 'JOHN' }, createMockRequest());
+      const result2 = await controller.findAll(
+        { search: 'JOHN' },
+        createMockRequest(),
+      );
       expect(result2.data[0].firstname).toBe('John');
 
       // Search with mixed case
-      const result3 = await controller.findAll({ search: 'JoHn' }, createMockRequest());
+      const result3 = await controller.findAll(
+        { search: 'JoHn' },
+        createMockRequest(),
+      );
       expect(result3.data[0].firstname).toBe('John');
     });
 
     it('should filter by specific fields with case-insensitive mode', async () => {
       // Filter by firstname
-      const result1 = await controller.findAll({ firstname: 'jane' }, createMockRequest());
+      const result1 = await controller.findAll(
+        { firstname: 'jane' },
+        createMockRequest(),
+      );
       expect(result1.data[0].firstname).toBe('Jane');
 
       // Filter by lastname
-      const result2 = await controller.findAll({ lastname: 'doe' }, createMockRequest());
+      const result2 = await controller.findAll(
+        { lastname: 'doe' },
+        createMockRequest(),
+      );
       expect(result2.data.length).toBeGreaterThanOrEqual(3);
 
       // Filter by ubuntuHealthId
-      const result3 = await controller.findAll({ ubuntuHealthId: 'UB-' }, createMockRequest());
+      const result3 = await controller.findAll(
+        { ubuntuHealthId: 'UB-' },
+        createMockRequest(),
+      );
       expect(result3.data.length).toBeGreaterThanOrEqual(3);
 
       // Filter by nationality
-      const result4 = await controller.findAll({ nationality: 'kenya' }, createMockRequest());
+      const result4 = await controller.findAll(
+        { nationality: 'kenya' },
+        createMockRequest(),
+      );
       expect(result4.data[0].nationality).toBe('Kenya');
     });
 
     it('should handle pagination correctly', async () => {
       const page = 1;
       const limit = 2;
-      const result = await controller.findAll({
-        page,
-        limit,
-      }, createMockRequest());
+      const result = await controller.findAll(
+        {
+          page,
+          limit,
+        },
+        createMockRequest(),
+      );
 
       expect(result.data.length).toBe(2);
       expect(result.meta.total).toBeGreaterThanOrEqual(3);
@@ -843,9 +1042,12 @@ describe('PatientsController (Integration)', () => {
     });
 
     it('should return empty results when no matches found', async () => {
-      const result = await controller.findAll({
-        search: 'NonExistentPatient',
-      }, createMockRequest());
+      const result = await controller.findAll(
+        {
+          search: 'NonExistentPatient',
+        },
+        createMockRequest(),
+      );
 
       expect(result.data.length).toBe(0);
       expect(result.meta.total).toBe(0);
@@ -860,14 +1062,18 @@ describe('PatientsController (Integration)', () => {
       const patientToDelete = allPatients.data[0];
 
       // Delete a patient
-      await controller.remove(patientToDelete.id);
+      await controller.remove(patientToDelete.id, {
+        user: { role: 'Admin', facility_id: null, sub: testUser.id },
+      });
 
       // Get patients again
       const result = await controller.findAll({}, createMockRequest());
 
       expect(result.data.length).toBeGreaterThanOrEqual(2);
       expect(result.meta.total).toBeGreaterThanOrEqual(2);
-      expect(result.data.find(p => p.id === patientToDelete.id)).toBeUndefined();
+      expect(
+        result.data.find((p) => p.id === patientToDelete.id),
+      ).toBeUndefined();
     });
 
     it('should include restored patients', async () => {
@@ -876,115 +1082,180 @@ describe('PatientsController (Integration)', () => {
       const patientToDelete = allPatients.data[0];
 
       // Delete and restore a patient
-      await controller.remove(patientToDelete.id);
-      await controller.restore(patientToDelete.id);
+      await controller.remove(patientToDelete.id, {
+        user: { role: 'Admin', facility_id: null, sub: testUser.id },
+      });
+      await controller.restore(patientToDelete.id, {
+        user: { role: 'Admin', facility_id: null, sub: testUser.id },
+      });
 
       // Get patients again
       const result = await controller.findAll({}, createMockRequest());
 
       expect(result.data.length).toBeGreaterThanOrEqual(3);
       expect(result.meta.total).toBeGreaterThanOrEqual(3);
-      expect(result.data.find(p => p.id === patientToDelete.id)).toBeDefined();
+      expect(
+        result.data.find((p) => p.id === patientToDelete.id),
+      ).toBeDefined();
     });
 
     it('should filter by ID type and number fields', async () => {
       // Get all patients first to have their IDs
       const allPatients = await controller.findAll({}, createMockRequest());
-      
+
       // Find a patient with NationalId
-      const nationalIdPatient = allPatients.data.find(p => p.idType === IdType.NationalId);
+      const nationalIdPatient = allPatients.data.find(
+        (p) => p.idType === IdType.NationalId,
+      );
       if (nationalIdPatient?.idNumber) {
-        const result1 = await controller.findAll({ 
-          idType: IdType.NationalId,
-          idNumber: nationalIdPatient.idNumber
-        }, createMockRequest());
+        const result1 = await controller.findAll(
+          {
+            idType: IdType.NationalId,
+            idNumber: nationalIdPatient.idNumber,
+          },
+          createMockRequest(),
+        );
         expect(result1.data[0].idType).toBe(IdType.NationalId);
         expect(result1.data[0].idNumber).toBe(nationalIdPatient.idNumber);
       }
 
       // Find a patient with Passport
-      const passportPatient = allPatients.data.find(p => p.idType === IdType.Passport);
+      const passportPatient = allPatients.data.find(
+        (p) => p.idType === IdType.Passport,
+      );
       if (passportPatient?.passportNumber) {
-        const result2 = await controller.findAll({ 
-          idType: IdType.Passport,
-          passportNumber: passportPatient.passportNumber
-        }, createMockRequest());
+        const result2 = await controller.findAll(
+          {
+            idType: IdType.Passport,
+            passportNumber: passportPatient.passportNumber,
+          },
+          createMockRequest(),
+        );
         expect(result2.data[0].idType).toBe(IdType.Passport);
-        expect(result2.data[0].passportNumber).toBe(passportPatient.passportNumber);
+        expect(result2.data[0].passportNumber).toBe(
+          passportPatient.passportNumber,
+        );
       }
 
       // Find a patient with RefugeeId
-      const refugeePatient = allPatients.data.find(p => p.idType === IdType.RefugeeId);
+      const refugeePatient = allPatients.data.find(
+        (p) => p.idType === IdType.RefugeeId,
+      );
       if (refugeePatient?.refugeeNumber) {
-        const result3 = await controller.findAll({ 
-          idType: IdType.RefugeeId,
-          refugeeNumber: refugeePatient.refugeeNumber
-        }, createMockRequest());
+        const result3 = await controller.findAll(
+          {
+            idType: IdType.RefugeeId,
+            refugeeNumber: refugeePatient.refugeeNumber,
+          },
+          createMockRequest(),
+        );
         expect(result3.data[0].idType).toBe(IdType.RefugeeId);
-        expect(result3.data[0].refugeeNumber).toBe(refugeePatient.refugeeNumber);
+        expect(result3.data[0].refugeeNumber).toBe(
+          refugeePatient.refugeeNumber,
+        );
       }
     });
 
     it('should filter by gender', async () => {
       // Filter by male gender
-      const maleResult = await controller.findAll({ gender: Gender.Male }, createMockRequest());
-      expect(maleResult.data.every(p => p.gender === Gender.Male)).toBe(true);
+      const maleResult = await controller.findAll(
+        { gender: Gender.Male },
+        createMockRequest(),
+      );
+      expect(maleResult.data.every((p) => p.gender === Gender.Male)).toBe(true);
 
       // Filter by female gender
-      const femaleResult = await controller.findAll({ gender: Gender.Female }, createMockRequest());
-      expect(femaleResult.data.every(p => p.gender === Gender.Female)).toBe(true);
+      const femaleResult = await controller.findAll(
+        { gender: Gender.Female },
+        createMockRequest(),
+      );
+      expect(femaleResult.data.every((p) => p.gender === Gender.Female)).toBe(
+        true,
+      );
     });
 
     it('should handle case-insensitive ID number searches', async () => {
       // Get all patients first to have their IDs
       const allPatients = await controller.findAll({}, createMockRequest());
-      
+
       // Find a patient with NationalId
-      const nationalIdPatient = allPatients.data.find(p => p.idType === IdType.NationalId);
+      const nationalIdPatient = allPatients.data.find(
+        (p) => p.idType === IdType.NationalId,
+      );
       if (nationalIdPatient?.idNumber) {
         // Test with lowercase
-        const result1 = await controller.findAll({ 
-          idNumber: nationalIdPatient.idNumber.toLowerCase()
-        }, createMockRequest());
+        const result1 = await controller.findAll(
+          {
+            idNumber: nationalIdPatient.idNumber.toLowerCase(),
+          },
+          createMockRequest(),
+        );
         expect(result1.data[0].idNumber).toBe(nationalIdPatient.idNumber);
 
         // Test with uppercase
-        const result2 = await controller.findAll({ 
-          idNumber: nationalIdPatient.idNumber.toUpperCase()
-        }, createMockRequest());
+        const result2 = await controller.findAll(
+          {
+            idNumber: nationalIdPatient.idNumber.toUpperCase(),
+          },
+          createMockRequest(),
+        );
         expect(result2.data[0].idNumber).toBe(nationalIdPatient.idNumber);
       }
 
       // Find a patient with Passport
-      const passportPatient = allPatients.data.find(p => p.idType === IdType.Passport);
+      const passportPatient = allPatients.data.find(
+        (p) => p.idType === IdType.Passport,
+      );
       if (passportPatient?.passportNumber) {
         // Test with lowercase
-        const result3 = await controller.findAll({ 
-          passportNumber: passportPatient.passportNumber.toLowerCase()
-        }, createMockRequest());
-        expect(result3.data[0].passportNumber).toBe(passportPatient.passportNumber);
+        const result3 = await controller.findAll(
+          {
+            passportNumber: passportPatient.passportNumber.toLowerCase(),
+          },
+          createMockRequest(),
+        );
+        expect(result3.data[0].passportNumber).toBe(
+          passportPatient.passportNumber,
+        );
 
         // Test with uppercase
-        const result4 = await controller.findAll({ 
-          passportNumber: passportPatient.passportNumber.toUpperCase()
-        }, createMockRequest());
-        expect(result4.data[0].passportNumber).toBe(passportPatient.passportNumber);
+        const result4 = await controller.findAll(
+          {
+            passportNumber: passportPatient.passportNumber.toUpperCase(),
+          },
+          createMockRequest(),
+        );
+        expect(result4.data[0].passportNumber).toBe(
+          passportPatient.passportNumber,
+        );
       }
 
       // Find a patient with RefugeeId
-      const refugeePatient = allPatients.data.find(p => p.idType === IdType.RefugeeId);
+      const refugeePatient = allPatients.data.find(
+        (p) => p.idType === IdType.RefugeeId,
+      );
       if (refugeePatient?.refugeeNumber) {
         // Test with lowercase
-        const result5 = await controller.findAll({ 
-          refugeeNumber: refugeePatient.refugeeNumber.toLowerCase()
-        }, createMockRequest());
-        expect(result5.data[0].refugeeNumber).toBe(refugeePatient.refugeeNumber);
+        const result5 = await controller.findAll(
+          {
+            refugeeNumber: refugeePatient.refugeeNumber.toLowerCase(),
+          },
+          createMockRequest(),
+        );
+        expect(result5.data[0].refugeeNumber).toBe(
+          refugeePatient.refugeeNumber,
+        );
 
         // Test with uppercase
-        const result6 = await controller.findAll({ 
-          refugeeNumber: refugeePatient.refugeeNumber.toUpperCase()
-        }, createMockRequest());
-        expect(result6.data[0].refugeeNumber).toBe(refugeePatient.refugeeNumber);
+        const result6 = await controller.findAll(
+          {
+            refugeeNumber: refugeePatient.refugeeNumber.toUpperCase(),
+          },
+          createMockRequest(),
+        );
+        expect(result6.data[0].refugeeNumber).toBe(
+          refugeePatient.refugeeNumber,
+        );
       }
     });
   });
@@ -998,9 +1269,13 @@ describe('PatientsController (Integration)', () => {
     };
 
     it('should create a new visit', async () => {
-      const result = await controller.createVisit(testPatientId, createVisitDto, {
-        user: { sub: testUser.id },
-      });
+      const result = await controller.createVisit(
+        testPatientId,
+        createVisitDto,
+        {
+          user: { sub: testUser.id },
+        },
+      );
 
       expect(result).toBeDefined();
       expect(result.visit_type).toBe(VisitType.OPD);
@@ -1022,9 +1297,13 @@ describe('PatientsController (Integration)', () => {
         visit_sequence_id: 2,
       };
 
-      const result = await controller.createVisit(testPatientId, visitWithoutFollowUp, {
-        user: { sub: testUser.id },
-      });
+      const result = await controller.createVisit(
+        testPatientId,
+        visitWithoutFollowUp,
+        {
+          user: { sub: testUser.id },
+        },
+      );
 
       expect(result).toBeDefined();
       expect(result.visit_type).toBe(VisitType.OPD);
@@ -1060,7 +1339,9 @@ describe('PatientsController (Integration)', () => {
     });
 
     it('should throw NotFoundException when visit is not found', async () => {
-      await expect(controller.findOneVisit('non-existent')).rejects.toThrow(NotFoundException);
+      await expect(controller.findOneVisit('non-existent')).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
@@ -1080,7 +1361,9 @@ describe('PatientsController (Integration)', () => {
     });
 
     it('should throw NotFoundException when visit is not found', async () => {
-      await expect(controller.updateVisit('non-existent', updateVisitDto)).rejects.toThrow(NotFoundException);
+      await expect(
+        controller.updateVisit('non-existent', updateVisitDto),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 
@@ -1100,11 +1383,13 @@ describe('PatientsController (Integration)', () => {
 
       // Verify the visit is not returned in normal queries
       const visits = await controller.findAllVisits(testPatientId);
-      expect(visits.find(v => v.id === testVisitId)).toBeUndefined();
+      expect(visits.find((v) => v.id === testVisitId)).toBeUndefined();
     });
 
     it('should throw NotFoundException when visit is not found', async () => {
-      await expect(controller.removeVisit('non-existent')).rejects.toThrow(NotFoundException);
+      await expect(controller.removeVisit('non-existent')).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
@@ -1124,11 +1409,13 @@ describe('PatientsController (Integration)', () => {
 
       // Verify the visit is returned in normal queries
       const visits = await controller.findAllVisits(testPatientId);
-      expect(visits.find(v => v.id === testVisitId)).toBeDefined();
+      expect(visits.find((v) => v.id === testVisitId)).toBeDefined();
     });
 
     it('should throw NotFoundException when visit is not found or not deleted', async () => {
-      await expect(controller.restoreVisit('non-existent')).rejects.toThrow(NotFoundException);
+      await expect(controller.restoreVisit('non-existent')).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
@@ -1143,7 +1430,7 @@ describe('PatientsController (Integration)', () => {
           code: faker.string.alphanumeric(6).toUpperCase(),
           type: 'Hospital',
           province: faker.location.state(),
-        }
+        },
       });
     });
 
@@ -1152,25 +1439,34 @@ describe('PatientsController (Integration)', () => {
         enrollmentInfo: {
           enrollmentType: EnrollmentType.New,
           transferIn: true,
+          isSelfReferred: false,
+          notReferred: false,
           facilityId: testFacility.id,
           registrationYear: '2024',
           primaryDiagnosis: 'Test Diagnosis',
           diagnosisDate: new Date('2024-01-01'),
           diagnosisStage: 'Stage 1',
-          secondaryDiagnoses: ['Secondary Diagnosis 1', 'Secondary Diagnosis 2'],
-          ecogScale: 1
+          secondaryDiagnoses: [
+            'Secondary Diagnosis 1',
+            'Secondary Diagnosis 2',
+          ],
+          ecogScale: 1,
         },
         visitInfo: {
           visit_type: VisitType.OPD,
           next_follow_up_date: new Date('2024-02-01'),
           notes: 'Test enrollment visit',
-          visit_sequence_id: 1
-        }
+          visit_sequence_id: 1,
+        },
       };
 
-      const result = await controller.createEnrollment(testPatientId, createPatientEnrollmentDto, {
-        user: { sub: testUser.id }
-      });
+      const result = await controller.createEnrollment(
+        testPatientId,
+        createPatientEnrollmentDto,
+        {
+          user: { sub: testUser.id },
+        },
+      );
 
       expect(result).toBeDefined();
       expect(result.enrollmentInfo).toBeDefined();
@@ -1183,7 +1479,10 @@ describe('PatientsController (Integration)', () => {
       expect(result.enrollmentInfo.registrationYear).toBe('2024');
       expect(result.enrollmentInfo.primaryDiagnosis).toBe('Test Diagnosis');
       expect(result.enrollmentInfo.diagnosisStage).toBe('Stage 1');
-      expect(result.enrollmentInfo.secondaryDiagnoses).toEqual(['Secondary Diagnosis 1', 'Secondary Diagnosis 2']);
+      expect(result.enrollmentInfo.secondaryDiagnoses).toEqual([
+        'Secondary Diagnosis 1',
+        'Secondary Diagnosis 2',
+      ]);
       expect(result.enrollmentInfo.ecogScale).toBe(1);
 
       // Verify visit data
@@ -1193,13 +1492,13 @@ describe('PatientsController (Integration)', () => {
 
       // Verify records exist in the database
       const savedEnrollment = await prisma.patientEnrollment.findUnique({
-        where: { patientId: testPatientId }
+        where: { patientId: testPatientId },
       });
       expect(savedEnrollment).not.toBeNull();
       expect(savedEnrollment?.enrollmentType).toBe(EnrollmentType.New);
 
       const savedVisit = await prisma.patientVisit.findFirst({
-        where: { patient_id: testPatientId }
+        where: { patient_id: testPatientId },
       });
       expect(savedVisit).not.toBeNull();
       expect(savedVisit?.visit_type).toBe(VisitType.OPD);
@@ -1211,24 +1510,26 @@ describe('PatientsController (Integration)', () => {
         enrollmentInfo: {
           enrollmentType: EnrollmentType.New,
           transferIn: true,
+          isSelfReferred: false,
+          notReferred: false,
           facilityId: testFacility.id,
           registrationYear: '2024',
           primaryDiagnosis: 'Initial Diagnosis',
           diagnosisDate: new Date('2024-01-01'),
           diagnosisStage: 'Stage 1',
           secondaryDiagnoses: ['Initial Secondary Diagnosis'],
-          ecogScale: 1
+          ecogScale: 1,
         },
         visitInfo: {
           visit_type: VisitType.OPD,
           next_follow_up_date: new Date('2024-02-01'),
           notes: 'Initial enrollment visit',
-          visit_sequence_id: 1
-        }
+          visit_sequence_id: 1,
+        },
       };
 
       await controller.createEnrollment(testPatientId, initialEnrollmentDto, {
-        user: { sub: testUser.id }
+        user: { sub: testUser.id },
       });
 
       // Then update the enrollment
@@ -1236,36 +1537,46 @@ describe('PatientsController (Integration)', () => {
         enrollmentInfo: {
           enrollmentType: EnrollmentType.Returning,
           transferIn: false,
+          isSelfReferred: true,
+          notReferred: false,
           facilityId: testFacility.id,
           registrationYear: '2024',
           primaryDiagnosis: 'Updated Diagnosis',
           diagnosisDate: new Date('2024-02-01'),
           diagnosisStage: 'Stage 2',
           secondaryDiagnoses: ['Updated Secondary Diagnosis'],
-          ecogScale: 2
+          ecogScale: 2,
         },
         visitInfo: {
           visit_type: VisitType.OPD,
           next_follow_up_date: new Date('2024-03-01'),
           notes: 'Updated enrollment visit',
-          visit_sequence_id: 2
-        }
+          visit_sequence_id: 2,
+        },
       };
 
-      const result = await controller.createEnrollment(testPatientId, updateEnrollmentDto, {
-        user: { sub: testUser.id }
-      });
+      const result = await controller.createEnrollment(
+        testPatientId,
+        updateEnrollmentDto,
+        {
+          user: { sub: testUser.id },
+        },
+      );
 
       expect(result).toBeDefined();
       expect(result.enrollmentInfo).toBeDefined();
       expect(result.visitInfo).toBeDefined();
 
       // Verify updated enrollment data
-      expect(result.enrollmentInfo.enrollmentType).toBe(EnrollmentType.Returning);
+      expect(result.enrollmentInfo.enrollmentType).toBe(
+        EnrollmentType.Returning,
+      );
       expect(result.enrollmentInfo.transferIn).toBe(false);
       expect(result.enrollmentInfo.primaryDiagnosis).toBe('Updated Diagnosis');
       expect(result.enrollmentInfo.diagnosisStage).toBe('Stage 2');
-      expect(result.enrollmentInfo.secondaryDiagnoses).toEqual(['Updated Secondary Diagnosis']);
+      expect(result.enrollmentInfo.secondaryDiagnoses).toEqual([
+        'Updated Secondary Diagnosis',
+      ]);
       expect(result.enrollmentInfo.ecogScale).toBe(2);
 
       // Verify new visit data
@@ -1275,16 +1586,16 @@ describe('PatientsController (Integration)', () => {
 
       // Verify records in database
       const savedEnrollment = await prisma.patientEnrollment.findUnique({
-        where: { patientId: testPatientId }
+        where: { patientId: testPatientId },
       });
       expect(savedEnrollment).not.toBeNull();
       expect(savedEnrollment?.enrollmentType).toBe(EnrollmentType.Returning);
 
       const savedVisit = await prisma.patientVisit.findFirst({
-        where: { 
+        where: {
           patient_id: testPatientId,
-          visit_sequence_id: 2
-        }
+          visit_sequence_id: 2,
+        },
       });
       expect(savedVisit).not.toBeNull();
       expect(savedVisit?.visit_type).toBe(VisitType.OPD);
@@ -1295,27 +1606,33 @@ describe('PatientsController (Integration)', () => {
         enrollmentInfo: {
           enrollmentType: EnrollmentType.New,
           transferIn: true,
+          isSelfReferred: false,
+          notReferred: false,
           facilityId: testFacility.id,
           registrationYear: '2024',
           primaryDiagnosis: 'Test Diagnosis',
           diagnosisDate: new Date('2024-01-01'),
           diagnosisStage: 'Stage 1',
           secondaryDiagnoses: ['Secondary Diagnosis'],
-          ecogScale: 1
+          ecogScale: 1,
         },
         visitInfo: {
           visit_type: VisitType.OPD,
           next_follow_up_date: new Date('2024-02-01'),
           notes: 'Test enrollment visit',
-          visit_sequence_id: 1
-        }
+          visit_sequence_id: 1,
+        },
       };
 
-      await expect(controller.createEnrollment(faker.string.uuid(), createPatientEnrollmentDto, {
-        user: { sub: testUser.id }
-      }))
-        .rejects
-        .toThrow('Patient not found');
+      await expect(
+        controller.createEnrollment(
+          faker.string.uuid(),
+          createPatientEnrollmentDto,
+          {
+            user: { sub: testUser.id },
+          },
+        ),
+      ).rejects.toThrow('Patient not found');
     });
 
     it('should throw NotFoundException when facility does not exist', async () => {
@@ -1323,27 +1640,98 @@ describe('PatientsController (Integration)', () => {
         enrollmentInfo: {
           enrollmentType: EnrollmentType.New,
           transferIn: true,
+          isSelfReferred: false,
+          notReferred: false,
           facilityId: faker.string.uuid(),
           registrationYear: '2024',
           primaryDiagnosis: 'Test Diagnosis',
           diagnosisDate: new Date('2024-01-01'),
           diagnosisStage: 'Stage 1',
           secondaryDiagnoses: ['Secondary Diagnosis'],
-          ecogScale: 1
+          ecogScale: 1,
         },
         visitInfo: {
           visit_type: VisitType.OPD,
           next_follow_up_date: new Date('2024-02-01'),
           notes: 'Test enrollment visit',
-          visit_sequence_id: 1
-        }
+          visit_sequence_id: 1,
+        },
       };
 
-      await expect(controller.createEnrollment(testPatientId, createPatientEnrollmentDto, {
-        user: { sub: testUser.id }
-      }))
-        .rejects
-        .toThrow('Facility not found');
+      await expect(
+        controller.createEnrollment(testPatientId, createPatientEnrollmentDto, {
+          user: { sub: testUser.id },
+        }),
+      ).rejects.toThrow('Facility not found');
+    });
+
+    it('should allow setting notReferred when neither transferIn nor isSelfReferred (facility optional)', async () => {
+      const dto = {
+        enrollmentInfo: {
+          enrollmentType: EnrollmentType.New,
+          transferIn: false,
+          isSelfReferred: false,
+          notReferred: true,
+          facilityId: undefined, // facility optional now
+          registrationYear: '2024',
+          primaryDiagnosis: 'No Referral Diagnosis',
+          diagnosisDate: new Date('2024-01-01'),
+          diagnosisStage: 'Stage 1',
+          secondaryDiagnoses: ['Secondary Diagnosis'],
+          ecogScale: 1,
+        },
+        visitInfo: {
+          visit_type: VisitType.OPD,
+          next_follow_up_date: new Date('2024-02-01'),
+          notes: 'Test enrollment visit',
+          visit_sequence_id: 1,
+        },
+      };
+
+      const result = await controller.createEnrollment(testPatientId, dto, {
+        user: { sub: testUser.id },
+      });
+
+      expect(result.enrollmentInfo.transferIn).toBe(false);
+      expect(result.enrollmentInfo.isSelfReferred).toBe(false);
+      // facilityId should be null when not provided
+      expect(result.enrollmentInfo.facilityId).toBeNull();
+      // Result may not yet expose notReferred if serialization not updated; fetch from DB
+      const saved = await prisma.patientEnrollment.findUnique({
+        where: { patientId: testPatientId },
+      });
+      // @ts-ignore field added in new migration
+      expect(saved?.notReferred).toBe(true);
+    });
+
+    it('should reject enrollment when more than one referral flag is true', async () => {
+      const dto = {
+        enrollmentInfo: {
+          enrollmentType: EnrollmentType.New,
+          transferIn: true,
+          isSelfReferred: true, // invalid in combination with transferIn
+          notReferred: false,
+          facilityId: testFacility.id,
+          registrationYear: '2024',
+          primaryDiagnosis: 'Conflicting Flags Diagnosis',
+          diagnosisDate: new Date('2024-01-01'),
+          diagnosisStage: 'Stage 1',
+          secondaryDiagnoses: ['Secondary Diagnosis'],
+          ecogScale: 1,
+        },
+        visitInfo: {
+          visit_type: VisitType.OPD,
+          next_follow_up_date: new Date('2024-02-01'),
+          notes: 'Test enrollment visit',
+          visit_sequence_id: 1,
+        },
+      };
+
+      await expect(
+        controller.createEnrollment(testPatientId, dto, adminReq),
+      ).rejects.toThrow(
+        'Only one of transferIn, isSelfReferred, or notReferred can be true',
+      );
     });
   });
 
@@ -1354,8 +1742,8 @@ describe('PatientsController (Integration)', () => {
           {
             intervention: 'Pain Management',
             start_date: '2024-01-01',
-            goal: 'SymptomControl'
-          }
+            goal: 'SymptomControl',
+          },
         ],
         symptom_treatments: [
           {
@@ -1363,8 +1751,8 @@ describe('PatientsController (Integration)', () => {
             treatment_type: 'Drugs',
             drug: 'Paracetamol',
             dose: '500mg',
-            non_pharmacological_intervention: ''
-          }
+            non_pharmacological_intervention: '',
+          },
         ],
         non_pharmacological_interventions: ['Physical Therapy', 'Counseling'],
         psychosocial_supports: ['Peer Support', 'Family Therapy'],
@@ -1377,32 +1765,51 @@ describe('PatientsController (Integration)', () => {
           death_details: {
             cause_of_death: '',
             other_cause_specify: '',
-            place_of_death: ''
-          }
+            place_of_death: '',
+          },
         },
         traditional_medicine: {
           used: true,
-          types: ['African Ginger (Zingiber officinale)']
-        }
+          types: ['African Ginger (Zingiber officinale)'],
+        },
       };
 
-      const result = await controller.createPalliativeCare(testPatientId, createPalliativeCareDto);
+      const result = await controller.createPalliativeCare(
+        testPatientId,
+        createPalliativeCareDto,
+      );
 
       expect(result).toBeDefined();
       expect(result.patient_id).toBe(testPatientId);
-      expect(result.active_treatments).toEqual(createPalliativeCareDto.active_treatments);
-      expect(result.symptom_treatments).toEqual(createPalliativeCareDto.symptom_treatments);
-      expect(result.non_pharmacological_interventions).toEqual(createPalliativeCareDto.non_pharmacological_interventions);
-      expect(result.psychosocial_supports).toEqual(createPalliativeCareDto.psychosocial_supports);
-      expect(result.end_of_life_care).toEqual(createPalliativeCareDto.end_of_life_care);
-      expect(result.traditional_medicine).toEqual(createPalliativeCareDto.traditional_medicine);
+      expect(result.active_treatments).toEqual(
+        createPalliativeCareDto.active_treatments,
+      );
+      expect(result.symptom_treatments).toEqual(
+        createPalliativeCareDto.symptom_treatments,
+      );
+      expect(result.non_pharmacological_interventions).toEqual(
+        createPalliativeCareDto.non_pharmacological_interventions,
+      );
+      expect(result.psychosocial_supports).toEqual(
+        createPalliativeCareDto.psychosocial_supports,
+      );
+      expect(result.end_of_life_care).toEqual(
+        createPalliativeCareDto.end_of_life_care,
+      );
+      expect(result.traditional_medicine).toEqual(
+        createPalliativeCareDto.traditional_medicine,
+      );
 
       // Verify the record exists in the database
-      const savedPalliativeCare = await prisma.patientPalliativeCare.findUnique({
-        where: { patient_id: testPatientId },
-      });
+      const savedPalliativeCare = await prisma.patientPalliativeCare.findUnique(
+        {
+          where: { patient_id: testPatientId },
+        },
+      );
       expect(savedPalliativeCare).not.toBeNull();
-      expect(savedPalliativeCare?.active_treatments).toEqual(createPalliativeCareDto.active_treatments);
+      expect(savedPalliativeCare?.active_treatments).toEqual(
+        createPalliativeCareDto.active_treatments,
+      );
     });
 
     it('should update an existing palliative care plan', async () => {
@@ -1412,8 +1819,8 @@ describe('PatientsController (Integration)', () => {
           {
             intervention: 'Initial Treatment',
             start_date: '2024-01-01',
-            goal: 'SymptomControl'
-          }
+            goal: 'SymptomControl',
+          },
         ],
         symptom_treatments: [
           {
@@ -1421,8 +1828,8 @@ describe('PatientsController (Integration)', () => {
             treatment_type: 'Drugs',
             drug: 'Initial Drug',
             dose: '100mg',
-            non_pharmacological_intervention: ''
-          }
+            non_pharmacological_intervention: '',
+          },
         ],
         non_pharmacological_interventions: ['Initial Therapy'],
         psychosocial_supports: ['Initial Support'],
@@ -1435,16 +1842,19 @@ describe('PatientsController (Integration)', () => {
           death_details: {
             cause_of_death: '',
             other_cause_specify: '',
-            place_of_death: ''
-          }
+            place_of_death: '',
+          },
         },
         traditional_medicine: {
           used: false,
-          types: []
-        }
+          types: [],
+        },
       };
 
-      await controller.createPalliativeCare(testPatientId, initialPalliativeCareDto);
+      await controller.createPalliativeCare(
+        testPatientId,
+        initialPalliativeCareDto,
+      );
 
       // Then update it
       const updatePalliativeCareDto = {
@@ -1452,8 +1862,8 @@ describe('PatientsController (Integration)', () => {
           {
             intervention: 'Updated Treatment',
             start_date: '2024-02-01',
-            goal: 'Palliation'
-          }
+            goal: 'Palliation',
+          },
         ],
         symptom_treatments: [
           {
@@ -1461,8 +1871,8 @@ describe('PatientsController (Integration)', () => {
             treatment_type: 'NonPharmacological',
             drug: '',
             dose: '',
-            non_pharmacological_intervention: 'Updated Therapy'
-          }
+            non_pharmacological_intervention: 'Updated Therapy',
+          },
         ],
         non_pharmacological_interventions: ['Updated Therapy'],
         psychosocial_supports: ['Updated Support'],
@@ -1475,32 +1885,50 @@ describe('PatientsController (Integration)', () => {
           death_details: {
             cause_of_death: '',
             other_cause_specify: '',
-            place_of_death: ''
-          }
+            place_of_death: '',
+          },
         },
         traditional_medicine: {
           used: true,
-          types: ['Updated Medicine']
-        }
+          types: ['Updated Medicine'],
+        },
       };
 
-      const result = await controller.createPalliativeCare(testPatientId, updatePalliativeCareDto);
+      const result = await controller.createPalliativeCare(
+        testPatientId,
+        updatePalliativeCareDto,
+      );
 
       expect(result).toBeDefined();
       expect(result.patient_id).toBe(testPatientId);
-      expect(result.active_treatments).toEqual(updatePalliativeCareDto.active_treatments);
-      expect(result.symptom_treatments).toEqual(updatePalliativeCareDto.symptom_treatments);
-      expect(result.non_pharmacological_interventions).toEqual(updatePalliativeCareDto.non_pharmacological_interventions);
-      expect(result.psychosocial_supports).toEqual(updatePalliativeCareDto.psychosocial_supports);
-      expect(result.end_of_life_care).toEqual(updatePalliativeCareDto.end_of_life_care);
-      expect(result.traditional_medicine).toEqual(updatePalliativeCareDto.traditional_medicine);
+      expect(result.active_treatments).toEqual(
+        updatePalliativeCareDto.active_treatments,
+      );
+      expect(result.symptom_treatments).toEqual(
+        updatePalliativeCareDto.symptom_treatments,
+      );
+      expect(result.non_pharmacological_interventions).toEqual(
+        updatePalliativeCareDto.non_pharmacological_interventions,
+      );
+      expect(result.psychosocial_supports).toEqual(
+        updatePalliativeCareDto.psychosocial_supports,
+      );
+      expect(result.end_of_life_care).toEqual(
+        updatePalliativeCareDto.end_of_life_care,
+      );
+      expect(result.traditional_medicine).toEqual(
+        updatePalliativeCareDto.traditional_medicine,
+      );
 
       // Verify the record was updated in the database
-      const updatedPalliativeCare = await prisma.patientPalliativeCare.findUnique({
-        where: { patient_id: testPatientId },
-      });
+      const updatedPalliativeCare =
+        await prisma.patientPalliativeCare.findUnique({
+          where: { patient_id: testPatientId },
+        });
       expect(updatedPalliativeCare).not.toBeNull();
-      expect(updatedPalliativeCare?.active_treatments).toEqual(updatePalliativeCareDto.active_treatments);
+      expect(updatedPalliativeCare?.active_treatments).toEqual(
+        updatePalliativeCareDto.active_treatments,
+      );
     });
 
     it('should throw NotFoundException when patient does not exist', async () => {
@@ -1509,8 +1937,8 @@ describe('PatientsController (Integration)', () => {
           {
             intervention: 'Pain Management',
             start_date: '2024-01-01',
-            goal: 'SymptomControl'
-          }
+            goal: 'SymptomControl',
+          },
         ],
         symptom_treatments: [
           {
@@ -1518,8 +1946,8 @@ describe('PatientsController (Integration)', () => {
             treatment_type: 'Drugs',
             drug: 'Paracetamol',
             dose: '500mg',
-            non_pharmacological_intervention: ''
-          }
+            non_pharmacological_intervention: '',
+          },
         ],
         non_pharmacological_interventions: ['Physical Therapy'],
         psychosocial_supports: ['Peer Support'],
@@ -1532,18 +1960,21 @@ describe('PatientsController (Integration)', () => {
           death_details: {
             cause_of_death: '',
             other_cause_specify: '',
-            place_of_death: ''
-          }
+            place_of_death: '',
+          },
         },
         traditional_medicine: {
           used: true,
-          types: ['African Ginger']
-        }
+          types: ['African Ginger'],
+        },
       };
 
-      await expect(controller.createPalliativeCare(faker.string.uuid(), createPalliativeCareDto))
-        .rejects
-        .toThrow('Patient not found');
+      await expect(
+        controller.createPalliativeCare(
+          faker.string.uuid(),
+          createPalliativeCareDto,
+        ),
+      ).rejects.toThrow('Patient not found');
     });
   });
 
@@ -1555,7 +1986,7 @@ describe('PatientsController (Integration)', () => {
           code: faker.string.alphanumeric(6).toUpperCase(),
           type: 'Hospital',
           province: faker.location.state(),
-        }
+        },
       });
 
       const createFollowUpDto = {
@@ -1563,11 +1994,11 @@ describe('PatientsController (Integration)', () => {
           visit_type: VisitType.FollowUp,
           next_follow_up_date: new Date('2024-04-01'),
           notes: 'Regular checkup',
-          visit_sequence_id: 1
+          visit_sequence_id: 1,
         },
         patient_info_update: {
           primaryPhoneNumber: faker.phone.number(),
-          emailAddress: faker.internet.email()
+          emailAddress: faker.internet.email(),
         },
         enrollment_info_update: {
           enrollmentInfo: {
@@ -1579,22 +2010,22 @@ describe('PatientsController (Integration)', () => {
             diagnosisDate: new Date('2024-01-01'),
             diagnosisStage: 'Stage 1',
             secondaryDiagnoses: ['Secondary Diagnosis'],
-            ecogScale: 1
+            ecogScale: 1,
           },
           visitInfo: {
             visit_type: VisitType.FollowUp,
             next_follow_up_date: new Date('2024-04-01'),
             notes: 'Test enrollment visit',
-            visit_sequence_id: 1
-          }
+            visit_sequence_id: 1,
+          },
         },
         palliative_care_info_update: {
           active_treatments: [
             {
               intervention: 'Pain Management',
               start_date: '2024-01-01',
-              goal: 'SymptomControl'
-            }
+              goal: 'SymptomControl',
+            },
           ],
           symptom_treatments: [
             {
@@ -1602,8 +2033,8 @@ describe('PatientsController (Integration)', () => {
               treatment_type: 'Drugs',
               drug: 'Paracetamol',
               dose: '500mg',
-              non_pharmacological_intervention: ''
-            }
+              non_pharmacological_intervention: '',
+            },
           ],
           non_pharmacological_interventions: ['Physical Therapy'],
           psychosocial_supports: ['Peer Support'],
@@ -1616,37 +2047,51 @@ describe('PatientsController (Integration)', () => {
             death_details: {
               cause_of_death: '',
               other_cause_specify: '',
-              place_of_death: ''
-            }
+              place_of_death: '',
+            },
           },
           traditional_medicine: {
             used: true,
-            types: ['African Ginger']
-          }
-        }
+            types: ['African Ginger'],
+          },
+        },
       };
 
-      const result = await controller.createFollowUp(testPatientId, createFollowUpDto, {
-        user: { sub: testUser.id }
-      });
+      const result = await controller.createFollowUp(
+        testPatientId,
+        createFollowUpDto,
+        {
+          user: { sub: testUser.id, role: 'Admin', facility_id: null },
+        },
+      );
 
       expect(result).toBeDefined();
       expect(result.message).toBe('Follow-up created successfully');
       expect(result.visit).toBeDefined();
       expect(result.visit.visit_type).toBe(VisitType.FollowUp);
-      expect(result.visit.next_follow_up_date).toEqual(createFollowUpDto.visit_details.next_follow_up_date);
+      expect(result.visit.next_follow_up_date).toEqual(
+        createFollowUpDto.visit_details.next_follow_up_date,
+      );
       expect(result.visit.notes).toBe(createFollowUpDto.visit_details.notes);
       expect(result.patient).toBeDefined();
-      expect(result.patient.primaryPhoneNumber).toBe(createFollowUpDto.patient_info_update.primaryPhoneNumber);
-      expect(result.patient.emailAddress).toBe(createFollowUpDto.patient_info_update.emailAddress);
+      expect(result.patient.primaryPhoneNumber).toBe(
+        createFollowUpDto.patient_info_update.primaryPhoneNumber,
+      );
+      expect(result.patient.emailAddress).toBe(
+        createFollowUpDto.patient_info_update.emailAddress,
+      );
 
       // Verify the patient was updated in the database
       const updatedPatient = await prisma.patient.findUnique({
-        where: { id: testPatientId }
+        where: { id: testPatientId },
       });
       expect(updatedPatient).not.toBeNull();
-      expect(updatedPatient?.primaryPhoneNumber).toBe(createFollowUpDto.patient_info_update.primaryPhoneNumber);
-      expect(updatedPatient?.emailAddress).toBe(createFollowUpDto.patient_info_update.emailAddress);
+      expect(updatedPatient?.primaryPhoneNumber).toBe(
+        createFollowUpDto.patient_info_update.primaryPhoneNumber,
+      );
+      expect(updatedPatient?.emailAddress).toBe(
+        createFollowUpDto.patient_info_update.emailAddress,
+      );
     });
 
     it('should create a follow-up visit with only required fields', async () => {
@@ -1655,30 +2100,38 @@ describe('PatientsController (Integration)', () => {
           visit_type: VisitType.FollowUp,
           next_follow_up_date: new Date('2024-04-01'),
           notes: 'Regular checkup',
-          visit_sequence_id: 1
-        }
+          visit_sequence_id: 1,
+        },
       };
 
-      const result = await controller.createFollowUp(testPatientId, createFollowUpDto, {
-        user: { sub: testUser.id }
-      });
+      const result = await controller.createFollowUp(
+        testPatientId,
+        createFollowUpDto,
+        {
+          user: { sub: testUser.id, role: 'Admin', facility_id: null },
+        },
+      );
 
       expect(result).toBeDefined();
       expect(result.message).toBe('Follow-up created successfully');
       expect(result.visit).toBeDefined();
       expect(result.visit.visit_type).toBe(VisitType.FollowUp);
-      expect(result.visit.next_follow_up_date).toEqual(createFollowUpDto.visit_details.next_follow_up_date);
+      expect(result.visit.next_follow_up_date).toEqual(
+        createFollowUpDto.visit_details.next_follow_up_date,
+      );
       expect(result.visit.notes).toBe(createFollowUpDto.visit_details.notes);
       expect(result.patient).toBeDefined();
 
       // Verify the visit was created in the database
       const createdVisit = await prisma.patientVisit.findFirst({
         where: { patient_id: testPatientId },
-        orderBy: { created_at: 'desc' }
+        orderBy: { created_at: 'desc' },
       });
       expect(createdVisit).not.toBeNull();
       expect(createdVisit?.visit_type).toBe(VisitType.FollowUp);
-      expect(createdVisit?.next_follow_up_date).toEqual(createFollowUpDto.visit_details.next_follow_up_date);
+      expect(createdVisit?.next_follow_up_date).toEqual(
+        createFollowUpDto.visit_details.next_follow_up_date,
+      );
       expect(createdVisit?.notes).toBe(createFollowUpDto.visit_details.notes);
     });
 
@@ -1688,15 +2141,15 @@ describe('PatientsController (Integration)', () => {
           visit_type: VisitType.FollowUp,
           next_follow_up_date: new Date('2024-04-01'),
           notes: 'Regular checkup',
-          visit_sequence_id: 1
-        }
+          visit_sequence_id: 1,
+        },
       };
 
-      await expect(controller.createFollowUp(faker.string.uuid(), createFollowUpDto, {
-        user: { sub: testUser.id }
-      }))
-        .rejects
-        .toThrow('Patient not found');
+      await expect(
+        controller.createFollowUp(faker.string.uuid(), createFollowUpDto, {
+          user: { sub: testUser.id, role: 'Admin', facility_id: null },
+        }),
+      ).rejects.toThrow('Patient not found');
     });
   });
-}); 
+});

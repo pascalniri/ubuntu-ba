@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateDiagnosisStageDto } from './dto/create-diagnosis-stage.dto';
 import { UpdateDiagnosisStageDto } from './dto/update-diagnosis-stage.dto';
@@ -76,4 +80,4 @@ export class DiagnosisStagesService {
       },
     });
   }
-} 
+}

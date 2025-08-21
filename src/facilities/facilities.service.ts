@@ -103,7 +103,11 @@ export class FacilitiesService {
       },
     });
 
-    if (facilityWithUsers && facilityWithUsers.users && facilityWithUsers.users.length > 0) {
+    if (
+      facilityWithUsers &&
+      facilityWithUsers.users &&
+      facilityWithUsers.users.length > 0
+    ) {
       throw new ConflictException(
         'Cannot delete facility with associated users',
       );

@@ -17,8 +17,8 @@ export class DashboardService {
     // 1. Palliative Care Patients (patients with a palliative_care record)
     const palliativeThisMonth = await this.prisma.patient.count({
       where: {
-        palliative_care: { 
-          NOT: { deleted_at: { not: null } }
+        palliative_care: {
+          NOT: { deleted_at: { not: null } },
         },
         created_at: { gte: startOfThisMonth },
         deleted_at: null,
@@ -26,8 +26,8 @@ export class DashboardService {
     });
     const palliativeLastMonth = await this.prisma.patient.count({
       where: {
-        palliative_care: { 
-          NOT: { deleted_at: { not: null } }
+        palliative_care: {
+          NOT: { deleted_at: { not: null } },
         },
         created_at: { gte: startOfLastMonth, lt: startOfThisMonth },
         deleted_at: null,
@@ -57,6 +57,7 @@ export class DashboardService {
       UserRole.Nurse,
       UserRole.DataManager,
       UserRole.MEOfficer,
+      UserRole.DataAnalyst,
     ];
     const staffThisMonth = await this.prisma.user.count({
       where: {
@@ -117,7 +118,10 @@ export class DashboardService {
    * Returns patients lost to follow up (missed their scheduled follow-up by more than X days)
    * Supports filtering by region and searching by name or ID
    */
-  async getLostToFollowUpPatients(query: LostToFollowUpQueryDto, user: any): Promise<LostToFollowUpPatientDto[]> {
+  async getLostToFollowUpPatients(
+    query: LostToFollowUpQueryDto,
+    user: any,
+  ): Promise<LostToFollowUpPatientDto[]> {
     const now = new Date();
     const daysLateThreshold = 1;
 
@@ -160,7 +164,10 @@ export class DashboardService {
         const latestVisit = patient.visits[0];
         lastVisitDate = latestVisit.visit_date || latestVisit.created_at;
         if (latestVisit.next_follow_up_date) {
-          daysLate = Math.floor((now.getTime() - latestVisit.next_follow_up_date.getTime()) / (1000 * 60 * 60 * 24));
+          daysLate = Math.floor(
+            (now.getTime() - latestVisit.next_follow_up_date.getTime()) /
+              (1000 * 60 * 60 * 24),
+          );
         }
         program = 'Palliative Care';
       }

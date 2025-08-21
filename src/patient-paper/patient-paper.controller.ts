@@ -15,7 +15,13 @@ import {
   Req,
   Query,
 } from '@nestjs/common';
-import { ApiTags, ApiQuery, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiQuery,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { IdType, Gender } from '@prisma/client';
 import { PatientPaperService } from './patient-paper.service';
 import { CreatePaperPatientDto } from './dto/create-patient.dto';
@@ -47,12 +53,14 @@ export class PatientPaperController {
   @ApiQuery({ name: 'nationality', required: false })
   @ApiQuery({ name: 'page', required: false, type: Number, example: 1 })
   @ApiQuery({ name: 'limit', required: false, type: Number, example: 10 })
-  findAll(
-    @Req() req: any,
-    @Query() query: FindAllPatientPaperDto,
-  ) {
+  findAll(@Req() req: any, @Query() query: FindAllPatientPaperDto) {
     const { page = 1, limit = 10, ...filters } = query;
-    return this.patientPaperService.findAll(req.user, Number(page), Number(limit), filters);
+    return this.patientPaperService.findAll(
+      req.user,
+      Number(page),
+      Number(limit),
+      filters,
+    );
   }
 
   @Get(':id')
@@ -78,7 +86,10 @@ export class PatientPaperController {
   @UsePipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true }))
   @ApiOperation({ summary: 'Update a paper-based patient' })
   @ApiResponse({ status: 200, description: 'Patient successfully updated.' })
-  @ApiResponse({ status: 404, description: 'Patient not found or access denied.' })
+  @ApiResponse({
+    status: 404,
+    description: 'Patient not found or access denied.',
+  })
   update(
     @Param('id') id: string,
     @Body() updatePatientDto: Partial<CreatePaperPatientDto>,

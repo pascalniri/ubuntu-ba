@@ -1,4 +1,12 @@
-import { IsArray, IsBoolean, IsDate, IsEnum, IsJSON, IsOptional, IsString } from 'class-validator';
+import {
+  IsArray,
+  IsBoolean,
+  IsDate,
+  IsEnum,
+  IsJSON,
+  IsOptional,
+  IsString,
+} from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 
@@ -10,9 +18,9 @@ export class CreatePalliativeCareDto {
       {
         intervention: 'Pain Management',
         start_date: '2024-01-01',
-        goal: 'SymptomControl'
-      }
-    ]
+        goal: 'SymptomControl',
+      },
+    ],
   })
   @IsOptional()
   @IsJSON()
@@ -27,9 +35,9 @@ export class CreatePalliativeCareDto {
         treatment_type: 'Drugs',
         drug: 'Paracetamol',
         dose: '500mg',
-        non_pharmacological_intervention: ''
-      }
-    ]
+        non_pharmacological_intervention: '',
+      },
+    ],
   })
   @IsOptional()
   @IsJSON()
@@ -38,7 +46,7 @@ export class CreatePalliativeCareDto {
   @ApiProperty({
     description: 'Non-pharmacological interventions',
     type: 'array',
-    example: ['Physical Therapy', 'Counseling']
+    example: ['Physical Therapy', 'Counseling'],
   })
   @IsOptional()
   @IsArray()
@@ -48,7 +56,7 @@ export class CreatePalliativeCareDto {
   @ApiProperty({
     description: 'Psychosocial supports',
     type: 'array',
-    example: ['Peer Support', 'Family Therapy']
+    example: ['Peer Support', 'Family Therapy'],
   })
   @IsOptional()
   @IsArray()
@@ -68,9 +76,9 @@ export class CreatePalliativeCareDto {
       death_details: {
         cause_of_death: '',
         other_cause_specify: '',
-        place_of_death: ''
-      }
-    }
+        place_of_death: '',
+      },
+    },
   })
   @IsOptional()
   @IsJSON()
@@ -82,10 +90,10 @@ export class CreatePalliativeCareDto {
     additionalProperties: true,
     example: {
       used: true,
-      types: ['African Ginger (Zingiber officinale)']
-    }
+      types: ['African Ginger (Zingiber officinale)'],
+    },
   })
   @IsOptional()
   @IsJSON()
   traditional_medicine?: any;
-} 
+}

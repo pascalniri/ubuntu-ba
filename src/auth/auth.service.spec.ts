@@ -76,7 +76,11 @@ describe('AuthService', () => {
             create: {
               name: faker.company.name(),
               code: faker.string.alphanumeric(6).toUpperCase(),
-              type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+              type: faker.helpers.arrayElement([
+                'Hospital',
+                'Clinic',
+                'Health Center',
+              ]),
               province: faker.location.state(),
             },
           },
@@ -92,7 +96,7 @@ describe('AuthService', () => {
       };
 
       const result = await service.login(loginDto);
-      
+
       expect(result).toHaveProperty('access_token');
       expect(result).toHaveProperty('token_type');
       expect(result).toHaveProperty('expires_in');
@@ -106,7 +110,9 @@ describe('AuthService', () => {
         password: 'Admin@123',
       };
 
-      await expect(service.login(loginDto)).rejects.toThrow(UnauthorizedException);
+      await expect(service.login(loginDto)).rejects.toThrow(
+        UnauthorizedException,
+      );
     });
 
     it('should throw UnauthorizedException if password is incorrect', async () => {
@@ -128,7 +134,11 @@ describe('AuthService', () => {
             create: {
               name: faker.company.name(),
               code: faker.string.alphanumeric(6).toUpperCase(),
-              type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+              type: faker.helpers.arrayElement([
+                'Hospital',
+                'Clinic',
+                'Health Center',
+              ]),
               province: faker.location.state(),
             },
           },
@@ -140,7 +150,9 @@ describe('AuthService', () => {
         password: 'wrongpassword',
       };
 
-      await expect(service.login(loginDto)).rejects.toThrow(UnauthorizedException);
+      await expect(service.login(loginDto)).rejects.toThrow(
+        UnauthorizedException,
+      );
     });
   });
 
@@ -152,7 +164,11 @@ describe('AuthService', () => {
         data: {
           name: faker.company.name(),
           code: faker.string.alphanumeric(6).toUpperCase(),
-          type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+          type: faker.helpers.arrayElement([
+            'Hospital',
+            'Clinic',
+            'Health Center',
+          ]),
           province: faker.location.state(),
         },
       });
@@ -189,7 +205,7 @@ describe('AuthService', () => {
       ]);
 
       const result = await service.getUsers(1, 10, users[0]);
-      
+
       expect(result).toHaveProperty('data');
       expect(result).toHaveProperty('meta');
     });
@@ -213,7 +229,11 @@ describe('AuthService', () => {
               create: {
                 name: faker.company.name(),
                 code: faker.string.alphanumeric(6).toUpperCase(),
-                type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+                type: faker.helpers.arrayElement([
+                  'Hospital',
+                  'Clinic',
+                  'Health Center',
+                ]),
                 province: faker.location.state(),
               },
             },
@@ -234,7 +254,11 @@ describe('AuthService', () => {
               create: {
                 name: faker.company.name(),
                 code: faker.string.alphanumeric(6).toUpperCase(),
-                type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+                type: faker.helpers.arrayElement([
+                  'Hospital',
+                  'Clinic',
+                  'Health Center',
+                ]),
                 province: faker.location.state(),
               },
             },
@@ -251,28 +275,34 @@ describe('AuthService', () => {
         data: {
           name: faker.company.name(),
           code: faker.string.alphanumeric(6).toUpperCase(),
-          type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+          type: faker.helpers.arrayElement([
+            'Hospital',
+            'Clinic',
+            'Health Center',
+          ]),
           province: faker.location.state(),
         },
       });
 
-      const newUsers = Array(15).fill(null).map(() => ({
-        id: faker.string.uuid(),
-        email: faker.internet.email(),
-        first_name: faker.person.firstName(),
-        last_name: faker.person.lastName(),
-        password: faker.internet.password(),
-        phone_number: faker.phone.number(),
-        gender: faker.helpers.arrayElement(['Male', 'Female', 'Other']),
-        role: faker.helpers.arrayElement(Object.values(UserRole)),
-        facility_id: facility.id,
-        is_active: true,
-        is_superuser: false,
-        deleted_at: null,
-        created_at: new Date(),
-        updated_at: new Date(),
-      }));
-      
+      const newUsers = Array(15)
+        .fill(null)
+        .map(() => ({
+          id: faker.string.uuid(),
+          email: faker.internet.email(),
+          first_name: faker.person.firstName(),
+          last_name: faker.person.lastName(),
+          password: faker.internet.password(),
+          phone_number: faker.phone.number(),
+          gender: faker.helpers.arrayElement(['Male', 'Female', 'Other']),
+          role: faker.helpers.arrayElement(Object.values(UserRole)),
+          facility_id: facility.id,
+          is_active: true,
+          is_superuser: false,
+          deleted_at: null,
+          created_at: new Date(),
+          updated_at: new Date(),
+        }));
+
       await prismaService.user.createMany({
         data: newUsers,
       });
@@ -286,28 +316,34 @@ describe('AuthService', () => {
         data: {
           name: faker.company.name(),
           code: faker.string.alphanumeric(6).toUpperCase(),
-          type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+          type: faker.helpers.arrayElement([
+            'Hospital',
+            'Clinic',
+            'Health Center',
+          ]),
           province: faker.location.state(),
         },
       });
 
-      const newUsers = Array(15).fill(null).map(() => ({
-        id: faker.string.uuid(),
-        email: faker.internet.email(),
-        first_name: faker.person.firstName(),
-        last_name: faker.person.lastName(),
-        password: faker.internet.password(),
-        phone_number: faker.phone.number(),
-        gender: faker.helpers.arrayElement(['Male', 'Female', 'Other']),
-        role: faker.helpers.arrayElement(Object.values(UserRole)),
-        facility_id: facility.id,
-        is_active: true,
-        is_superuser: false,
-        deleted_at: null,
-        created_at: new Date(),
-        updated_at: new Date(),
-      }));
-      
+      const newUsers = Array(15)
+        .fill(null)
+        .map(() => ({
+          id: faker.string.uuid(),
+          email: faker.internet.email(),
+          first_name: faker.person.firstName(),
+          last_name: faker.person.lastName(),
+          password: faker.internet.password(),
+          phone_number: faker.phone.number(),
+          gender: faker.helpers.arrayElement(['Male', 'Female', 'Other']),
+          role: faker.helpers.arrayElement(Object.values(UserRole)),
+          facility_id: facility.id,
+          is_active: true,
+          is_superuser: false,
+          deleted_at: null,
+          created_at: new Date(),
+          updated_at: new Date(),
+        }));
+
       await prismaService.user.createMany({
         data: newUsers,
       });
@@ -325,28 +361,34 @@ describe('AuthService', () => {
         data: {
           name: faker.company.name(),
           code: faker.string.alphanumeric(6).toUpperCase(),
-          type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+          type: faker.helpers.arrayElement([
+            'Hospital',
+            'Clinic',
+            'Health Center',
+          ]),
           province: faker.location.state(),
         },
       });
-      
-      const newUsers = Array(15).fill(null).map(() => ({
-        id: faker.string.uuid(),
-        email: faker.internet.email(),
-        first_name: faker.person.firstName(),
-        last_name: faker.person.lastName(),
-        password: faker.internet.password(),
-        phone_number: faker.phone.number(),
-        gender: faker.helpers.arrayElement(['Male', 'Female', 'Other']),
-        role: faker.helpers.arrayElement(Object.values(UserRole)),
-        facility_id: facility.id,
-        is_active: true,
-        is_superuser: false,
-        deleted_at: null,
-        created_at: new Date(),
-        updated_at: new Date(),
-      }));
-      
+
+      const newUsers = Array(15)
+        .fill(null)
+        .map(() => ({
+          id: faker.string.uuid(),
+          email: faker.internet.email(),
+          first_name: faker.person.firstName(),
+          last_name: faker.person.lastName(),
+          password: faker.internet.password(),
+          phone_number: faker.phone.number(),
+          gender: faker.helpers.arrayElement(['Male', 'Female', 'Other']),
+          role: faker.helpers.arrayElement(Object.values(UserRole)),
+          facility_id: facility.id,
+          is_active: true,
+          is_superuser: false,
+          deleted_at: null,
+          created_at: new Date(),
+          updated_at: new Date(),
+        }));
+
       await prismaService.user.createMany({
         data: newUsers,
       });
@@ -364,33 +406,41 @@ describe('AuthService', () => {
         data: {
           name: faker.company.name(),
           code: faker.string.alphanumeric(6).toUpperCase(),
-          type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+          type: faker.helpers.arrayElement([
+            'Hospital',
+            'Clinic',
+            'Health Center',
+          ]),
           province: faker.location.state(),
         },
       });
-  
-      const newUsers = Array(15).fill(null).map(() => ({
-        id: faker.string.uuid(),
-        email: faker.internet.email(),
-        first_name: faker.person.firstName(),
-        last_name: faker.person.lastName(),
-        password: faker.internet.password(),
-        phone_number: faker.phone.number(),
-        gender: faker.helpers.arrayElement(['Male', 'Female', 'Other']),
-        role: faker.helpers.arrayElement(Object.values(UserRole)),
-        facility_id: facility.id,
-        is_active: true,
-        is_superuser: false,
-        deleted_at: null,
-        created_at: new Date(),
-        updated_at: new Date(),
-      }));
-      
+
+      const newUsers = Array(15)
+        .fill(null)
+        .map(() => ({
+          id: faker.string.uuid(),
+          email: faker.internet.email(),
+          first_name: faker.person.firstName(),
+          last_name: faker.person.lastName(),
+          password: faker.internet.password(),
+          phone_number: faker.phone.number(),
+          gender: faker.helpers.arrayElement(['Male', 'Female', 'Other']),
+          role: faker.helpers.arrayElement(Object.values(UserRole)),
+          facility_id: facility.id,
+          is_active: true,
+          is_superuser: false,
+          deleted_at: null,
+          created_at: new Date(),
+          updated_at: new Date(),
+        }));
+
       await prismaService.user.createMany({
         data: newUsers,
       });
 
-      const result = await service.getUsers(undefined, undefined, { role: UserRole.Admin });
+      const result = await service.getUsers(undefined, undefined, {
+        role: UserRole.Admin,
+      });
 
       expect(result).toBeDefined();
       expect(result.data).toHaveLength(10); // Default limit is 10
@@ -418,7 +468,11 @@ describe('AuthService', () => {
             create: {
               name: faker.company.name(),
               code: faker.string.alphanumeric(6).toUpperCase(),
-              type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+              type: faker.helpers.arrayElement([
+                'Hospital',
+                'Clinic',
+                'Health Center',
+              ]),
               province: faker.location.state(),
             },
           },
@@ -426,7 +480,7 @@ describe('AuthService', () => {
       });
 
       const result = await service.requestPasswordReset({ email: user.email });
-      
+
       expect(result).toHaveProperty('message');
       expect(result).toHaveProperty('token');
 
@@ -439,8 +493,10 @@ describe('AuthService', () => {
     });
 
     it('should return same message for non-existent user (security)', async () => {
-      const result = await service.requestPasswordReset({ email: 'nonexistent@example.com' });
-      
+      const result = await service.requestPasswordReset({
+        email: 'nonexistent@example.com',
+      });
+
       expect(result).toHaveProperty('message');
       expect(result.message).toContain('If your email is registered');
     });
@@ -465,7 +521,11 @@ describe('AuthService', () => {
             create: {
               name: faker.company.name(),
               code: faker.string.alphanumeric(6).toUpperCase(),
-              type: faker.helpers.arrayElement(['Hospital', 'Clinic', 'Health Center']),
+              type: faker.helpers.arrayElement([
+                'Hospital',
+                'Clinic',
+                'Health Center',
+              ]),
               province: faker.location.state(),
             },
           },
@@ -512,4 +572,4 @@ describe('AuthService', () => {
       ).rejects.toThrow(UnauthorizedException);
     });
   });
-}); 
+});

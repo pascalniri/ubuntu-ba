@@ -1,9 +1,26 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Request, Query, Req } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  UseGuards,
+  Request,
+  Query,
+  Req,
+} from '@nestjs/common';
 import { PatientsService } from './patients.service';
 import { CreatePatientDto } from './dto/create-patient.dto';
 import { UpdatePatientDto } from './dto/update-patient.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { FindAllPatientsDto } from './dto/find-all-patients.dto';
 import { CreateVisitDto } from './dto/create-visit.dto';
 import { UpdateVisitDto } from './dto/update-visit.dto';
@@ -27,7 +44,8 @@ export class PatientsController {
 
   @Get()
   // @ApiResponse({ status: 200, description: 'Return all patients.' })
-  @ApiOperation({ summary: 'Get all patients' })@UseGuards(JwtAuthGuard)
+  @ApiOperation({ summary: 'Get all patients' })
+  @UseGuards(JwtAuthGuard)
   async findAll(@Query() query: FindAllPatientsDto, @Req() req) {
     return this.patientsService.findAll(query, req.user);
   }
@@ -44,7 +62,11 @@ export class PatientsController {
   @ApiOperation({ summary: 'Update a patient' })
   @ApiResponse({ status: 200, description: 'Patient successfully updated.' })
   @ApiResponse({ status: 404, description: 'Patient not found.' })
-  update(@Param('id') id: string, @Body() updatePatientDto: UpdatePatientDto, @Request() req) {
+  update(
+    @Param('id') id: string,
+    @Body() updatePatientDto: UpdatePatientDto,
+    @Request() req,
+  ) {
     return this.patientsService.update(id, updatePatientDto, req.user);
   }
 
@@ -97,43 +119,77 @@ export class PatientsController {
   removeVisit(@Param('visitId') visitId: string) {
     return this.patientsService.removeVisit(visitId);
   }
-  
+
   @Patch('visits/:visitId/restore')
   @ApiOperation({ summary: 'Restore a deleted patient visit' })
-  @ApiResponse({ status: 200, description: 'Patient visit successfully restored.' })
+  @ApiResponse({
+    status: 200,
+    description: 'Patient visit successfully restored.',
+  })
   @ApiResponse({ status: 404, description: 'Patient visit not found.' })
   restoreVisit(@Param('visitId') visitId: string) {
     return this.patientsService.restoreVisit(visitId);
   }
-  
+
   @Post(':id/enrollment')
   @ApiOperation({ summary: 'Create a new patient enrollment' })
-  @ApiResponse({ status: 201, description: 'Patient enrollment successfully created.' })
+  @ApiResponse({
+    status: 201,
+    description: 'Patient enrollment successfully created.',
+  })
   @ApiResponse({ status: 404, description: 'Patient not found.' })
-  createEnrollment(@Param('id') id: string, @Body() createPatientEnrollmentDto: CreatePatientEnrollmentDto, @Request() req) {
-    return this.patientsService.createEnrollment(id, createPatientEnrollmentDto, req.user.sub);
+  createEnrollment(
+    @Param('id') id: string,
+    @Body() createPatientEnrollmentDto: CreatePatientEnrollmentDto,
+    @Request() req,
+  ) {
+    return this.patientsService.createEnrollment(
+      id,
+      createPatientEnrollmentDto,
+      req.user.sub,
+    );
   }
 
   @Post(':id/palliative-care')
-  @ApiOperation({ summary: 'Create or update a patient\'s palliative care plan' })
-  @ApiResponse({ status: 201, description: 'Palliative care plan successfully created/updated.' })
+  @ApiOperation({
+    summary: "Create or update a patient's palliative care plan",
+  })
+  @ApiResponse({
+    status: 201,
+    description: 'Palliative care plan successfully created/updated.',
+  })
   @ApiResponse({ status: 404, description: 'Patient not found.' })
   createPalliativeCare(
     @Param('id') id: string,
     @Body() createPalliativeCareDto: CreatePalliativeCareDto,
   ) {
-    return this.patientsService.createPalliativeCare(id, createPalliativeCareDto);
+    return this.patientsService.createPalliativeCare(
+      id,
+      createPalliativeCareDto,
+    );
   }
 
   @Post(':id/follow-up')
-  @ApiOperation({ summary: 'Create a follow-up visit and optionally update patient information' })
-  @ApiResponse({ status: 201, description: 'Follow-up visit successfully created and patient information updated.' })
+  @ApiOperation({
+    summary:
+      'Create a follow-up visit and optionally update patient information',
+  })
+  @ApiResponse({
+    status: 201,
+    description:
+      'Follow-up visit successfully created and patient information updated.',
+  })
   @ApiResponse({ status: 404, description: 'Patient not found.' })
   createFollowUp(
     @Param('id') id: string,
     @Body() createFollowUpDto: CreateFollowUpDto,
     @Request() req,
   ) {
-    return this.patientsService.createFollowUp(id, createFollowUpDto, req.user.sub, req.user);
+    return this.patientsService.createFollowUp(
+      id,
+      createFollowUpDto,
+      req.user.sub,
+      req.user,
+    );
   }
-} 
+}

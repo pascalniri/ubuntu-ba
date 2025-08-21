@@ -36,4 +36,4 @@ export class CreateFollowUpDto {
   })
   @IsOptional()
   palliative_care_info_update?: CreatePalliativeCareDto;
-} 
+}

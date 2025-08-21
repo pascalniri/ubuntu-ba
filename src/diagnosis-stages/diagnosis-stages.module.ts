@@ -21,4 +21,4 @@ import { JwtModule } from '@nestjs/jwt';
   providers: [DiagnosisStagesService],
   exports: [DiagnosisStagesService],
 })
-export class DiagnosisStagesModule {} 
+export class DiagnosisStagesModule {}

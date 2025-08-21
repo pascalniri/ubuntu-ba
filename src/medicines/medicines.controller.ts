@@ -1,14 +1,12 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, Request, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, Request, Query } from '@nestjs/common';
 import { MedicinesService } from './medicines.service';
 import { CreateMedicineDto } from './dto/create-medicine.dto';
 import { UpdateMedicineDto } from './dto/update-medicine.dto';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { ApiTags, ApiBearerAuth, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiBody, ApiQuery } from '@nestjs/swagger';
 
 @ApiTags('Medicines Management')
-@ApiBearerAuth()
+// Authentication guard removed per request; endpoints are now public.
 @Controller('v1/medicines')
-@UseGuards(JwtAuthGuard)
 export class MedicinesController {
   constructor(private readonly medicinesService: MedicinesService) {}
 
@@ -19,11 +17,17 @@ export class MedicinesController {
     return this.medicinesService.create(createMedicineDto);
   }
 
+  @Post('batch')
+  @ApiOperation({ summary: 'Batch create medicines (optional goal linkage)' })
+  @ApiBody({ schema: { properties: { items: { type: 'array', items: { $ref: '#/components/schemas/CreateMedicineDto' } } }, required: ['items'] } })
+  batch(@Body() body: { items: CreateMedicineDto[] }) { return this.medicinesService.batchCreate(body.items || []); }
+
   @Get()
-  @ApiOperation({ summary: 'Get all medicines' })
+  @ApiOperation({ summary: 'Get all medicines (optionally filtered by goalId - many-to-many)' })
+  @ApiQuery({ name: 'goalId', required: false, description: 'Return only medicines linked to this Goal of Care' })
   @ApiResponse({ status: 200, description: 'List of medicines' })
-  findAll() {
-    return this.medicinesService.findAll();
+  findAll(@Query('goalId') goalId?: string) {
+    return this.medicinesService.findAll(goalId);
   }
 
   @Get(':id')
@@ -38,7 +42,11 @@ export class MedicinesController {
   @ApiOperation({ summary: 'Update a medicine by ID (Admin only)' })
   @ApiResponse({ status: 200, description: 'Medicine updated successfully' })
   @ApiResponse({ status: 404, description: 'Medicine not found' })
-  update(@Request() req, @Param('id') id: string, @Body() updateMedicineDto: UpdateMedicineDto) {
+  update(
+    @Request() req,
+    @Param('id') id: string,
+    @Body() updateMedicineDto: UpdateMedicineDto,
+  ) {
     return this.medicinesService.update(id, updateMedicineDto);
   }
 
