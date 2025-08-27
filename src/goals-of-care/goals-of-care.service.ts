@@ -10,10 +10,17 @@ export class GoalsOfCareService {
 
   async create(dto: CreateGoalOfCareDto) {
     const exists = await this.prisma.goalOfCare.findFirst({
-      where: { name: dto.name, deleted_at: null },
+      where: { name: dto.name },
     });
     if (exists) throw new BadRequestException('Goal name already exists');
-    return this.prisma.goalOfCare.create({ data: { ...dto } });
+    try {
+      return await this.prisma.goalOfCare.create({ data: { ...dto } });
+    } catch (e: any) {
+      if (e.code === 'P2002') {
+        throw new BadRequestException('Goal name already exists');
+      }
+      throw e;
+    }
   }
 
   async findAll() {
@@ -53,9 +60,8 @@ export class GoalsOfCareService {
 
   async remove(id: string) {
     await this.findOne(id);
-    return this.prisma.goalOfCare.update({
+    return this.prisma.goalOfCare.delete({
       where: { id },
-      data: { deleted_at: new Date() },
     });
   }
 

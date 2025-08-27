@@ -82,6 +82,6 @@ export class TreatmentsService {
 
   async remove(id: string) {
     await this.findOne(id);
-    return this.prisma.treatment.update({ where: { id }, data: { deleted_at: new Date() } });
+  return this.prisma.treatment.delete({ where: { id } });
   }
 }

@@ -294,6 +294,7 @@ model PatientPalliativeCare {
   symptom_treatments                Json?
   non_pharmacological_interventions String[]  @default([])
   psychosocial_supports             String[]  @default([])
+  safari_concept_scale              String?
   end_of_life_care                  Json?
   traditional_medicine              Json?
   created_at                        DateTime  @default(now())

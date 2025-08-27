@@ -12,6 +12,14 @@ import { Transform } from 'class-transformer';
 
 export class CreatePalliativeCareDto {
   @ApiProperty({
+    description: 'Safari Concept Scale (Family Suffering)',
+    type: 'string',
+    example: 'Hyena Suffering',
+  })
+  @IsOptional()
+  @IsString()
+  safari_concept_scale?: string;
+  @ApiProperty({
     description: 'Active treatments',
     type: 'array',
     example: [
@@ -90,10 +98,19 @@ export class CreatePalliativeCareDto {
     additionalProperties: true,
     example: {
       used: true,
-      types: ['African Ginger (Zingiber officinale)'],
+      description: 'Patient uses herbs for pain relief',
+      types: [
+        { type: 'Herbs', name: 'African Ginger (Zingiber officinale)' },
+        { type: 'Rituals', name: 'Incantation' },
+        { type: 'Other', name: 'Other method' }
+      ]
     },
   })
   @IsOptional()
   @IsJSON()
-  traditional_medicine?: any;
+  traditional_medicine?: {
+    used: boolean;
+    description?: string;
+    types?: Array<{ type: 'Herbs' | 'Rituals' | 'Other'; name: string }>;
+  };
 }

@@ -72,15 +72,17 @@ export class AuthService {
       );
     }
 
-    const facility = await this.prisma.facility.findFirst({
-      where: {
-        id: createUserDto.facility_id,
-        deleted_at: null,
-      },
-    });
-
-    if (!facility) {
-      throw new NotFoundException('Facility not found');
+    // Only check facility if role is not Admin or DataAnalyst
+    if (createUserDto.role !== 'Admin' && createUserDto.role !== 'DataAnalyst') {
+      const facility = await this.prisma.facility.findFirst({
+        where: {
+          id: createUserDto.facility_id,
+          deleted_at: null,
+        },
+      });
+      if (!facility) {
+        throw new NotFoundException('Facility not found');
+      }
     }
 
     let password = createUserDto.password;
@@ -98,7 +100,10 @@ export class AuthService {
         last_name: createUserDto.last_name,
         phone_number: createUserDto.phone_number,
         gender: createUserDto.gender,
-        facility_id: createUserDto.facility_id,
+        facility_id:
+          createUserDto.role === 'Admin' || createUserDto.role === 'DataAnalyst'
+            ? null
+            : createUserDto.facility_id,
         role: createUserDto.role,
       },
       select: {

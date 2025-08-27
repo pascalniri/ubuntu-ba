@@ -357,14 +357,11 @@ export class PatientsService {
     const selfFlag = !!enrollmentInfo?.isSelfReferred;
     const notRefFlag = !!enrollmentInfo?.notReferred;
 
-    if (
-      !enrollmentInfo?.facilityId &&
-      (transferFlag || selfFlag) &&
-      !notRefFlag
-    ) {
-      throw new BadRequestException(
-        'facilityId is required when transferIn=true or isSelfReferred=true (optional only if notReferred=true)',
-      );
+    // Use DTO validation method for facilityId
+    try {
+      CreatePatientEnrollmentDto.validateFacilityId(enrollmentInfo);
+    } catch (err) {
+      throw new BadRequestException(err.message);
     }
     // If explicitly not referred, normalize other flags and clear facilityId
     if (notRefFlag) {
@@ -430,7 +427,8 @@ export class PatientsService {
         diagnosisDate: new Date(enrollmentInfo.diagnosisDate),
         diagnosisStage: enrollmentInfo.diagnosisStage,
         secondaryDiagnoses: enrollmentInfo.secondaryDiagnoses,
-        ecogScale: enrollmentInfo.ecogScale,
+  ecogScale: enrollmentInfo.ecogScale,
+  ppsScale: enrollmentInfo.ppsScale,
         updated_at: new Date(),
       };
       if (enrollmentInfo.facilityId) {
@@ -456,7 +454,8 @@ export class PatientsService {
         diagnosisDate: new Date(enrollmentInfo.diagnosisDate),
         diagnosisStage: enrollmentInfo.diagnosisStage,
         secondaryDiagnoses: enrollmentInfo.secondaryDiagnoses,
-        ecogScale: enrollmentInfo.ecogScale,
+  ecogScale: enrollmentInfo.ecogScale,
+  ppsScale: enrollmentInfo.ppsScale,
         patient: { connect: { id: patientId } },
       };
       if (enrollmentInfo.facilityId) {
@@ -486,16 +485,26 @@ export class PatientsService {
       throw new NotFoundException('Patient not found');
     }
 
+    const { safari_concept_scale, traditional_medicine, ...rest } = createPalliativeCareDto;
+    // Debug logs for incoming payload
+    console.log('Received safari_concept_scale:', safari_concept_scale);
+    console.log('Received traditional_medicine:', traditional_medicine);
+    const data: any = { ...rest };
+    if (safari_concept_scale) {
+      data.safari_concept_scale = safari_concept_scale;
+    }
+    if (traditional_medicine) {
+      data.traditional_medicine = traditional_medicine;
+    }
     if (patient.palliative_care) {
       return this.prisma.patientPalliativeCare.update({
         where: { id: patient.palliative_care.id },
-        data: createPalliativeCareDto,
+        data,
       });
     }
-
     return this.prisma.patientPalliativeCare.create({
       data: {
-        ...createPalliativeCareDto,
+        ...data,
         patient: {
           connect: { id },
         },

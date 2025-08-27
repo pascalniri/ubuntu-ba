@@ -117,11 +117,8 @@ export class MedicinesService {
 
   async remove(id: string) {
     await this.findOne(id);
-    return this.prisma.medicine.update({
+    return this.prisma.medicine.delete({
       where: { id },
-      data: {
-        deleted_at: new Date(),
-      },
     });
   }
 }
