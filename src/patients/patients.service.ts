@@ -3,6 +3,7 @@ import {
   NotFoundException,
   ConflictException,
   BadRequestException,
+  Logger,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreatePatientDto } from './dto/create-patient.dto';
@@ -17,6 +18,7 @@ import { CreateFollowUpDto } from './dto/create-follow-up.dto';
 
 @Injectable()
 export class PatientsService {
+  private readonly logger = new Logger(PatientsService.name);
   constructor(private prisma: PrismaService) {}
 
   async create(createPatientDto: CreatePatientDto, user: any) {
@@ -81,21 +83,6 @@ export class PatientsService {
     // Derive user identity safely for audit log
     const auditUserId = user?.id ?? user?.sub ?? 'anonymous';
     const auditUserRole = user?.role ?? 'UnknownRole';
-    console.log(
-      `[AUDIT] User ${auditUserId} (${auditUserRole}) requested patient list, page ${page}, limit ${limit}, filters:`,
-      {
-        search,
-        firstname,
-        lastname,
-        ubuntuHealthId,
-        idType,
-        idNumber,
-        passportNumber,
-        refugeeNumber,
-        gender,
-        nationality,
-      },
-    );
 
     const skip = (page - 1) * limit;
 
@@ -202,6 +189,39 @@ export class PatientsService {
     return patient;
   }
 
+  // Allow read access for Admins, patient's current facility, and facilities involved in active transfers
+  async findOneReadable(id: string, user: any) {
+    // First try strict find (current facility or admin)
+    try {
+      return await this.findOne(id, user);
+    } catch (e) {
+      // If not found due to facility restriction, check transfer involvement
+      if (user?.role === 'Admin') throw e; // Admin should have passed above
+      const patient = await this.prisma.patient.findFirst({ where: { id, deleted_at: null } });
+      if (!patient) throw e;
+      // Check if user's facility is either origin or destination in any transfer for this patient
+      if (!user?.facility_id) throw e;
+      const involved = await (this.prisma as any).patientTransfer.findFirst({
+        where: {
+          patientId: id,
+          OR: [
+            { fromFacilityId: user.facility_id },
+            { toFacilityId: user.facility_id },
+          ],
+        },
+      });
+      if (!involved) throw e;
+      // Return patient with limited includes
+      return this.prisma.patient.findFirst({
+        where: { id, deleted_at: null },
+        include: {
+          enrollment: true,
+          palliative_care: true,
+        },
+      });
+    }
+  }
+
   async update(id: string, updatePatientDto: UpdatePatientDto, user: any) {
     const patient = await this.findOne(id, user);
 
@@ -253,7 +273,12 @@ export class PatientsService {
     patientId: string,
     createVisitDto: CreateVisitDto,
     userId: string,
+    user?: any,
   ) {
+    // Only current facility (or Admin) can create a visit
+    if (user) {
+      await this.findOne(patientId, user);
+    }
     return this.prisma.patientVisit.create({
       data: {
         ...createVisitDto,
@@ -266,7 +291,11 @@ export class PatientsService {
     });
   }
 
-  async findAllVisits(patientId: string) {
+  async findAllVisits(patientId: string, user?: any) {
+    // Enforce readable access
+    if (user) {
+      await this.findOneReadable(patientId, user);
+    }
     return this.prisma.patientVisit.findMany({
       where: {
         patient_id: patientId,
@@ -293,8 +322,11 @@ export class PatientsService {
     return visit;
   }
 
-  async updateVisit(visitId: string, updateVisitDto: UpdateVisitDto) {
-    await this.findOneVisit(visitId);
+  async updateVisit(visitId: string, updateVisitDto: UpdateVisitDto, user?: any) {
+    const visit = await this.findOneVisit(visitId);
+    if (user) {
+      await this.findOne(visit.patient_id, user);
+    }
 
     if (updateVisitDto.next_follow_up_date) {
       updateVisitDto.next_follow_up_date = new Date(
@@ -309,8 +341,11 @@ export class PatientsService {
     });
   }
 
-  async removeVisit(visitId: string) {
-    await this.findOneVisit(visitId);
+  async removeVisit(visitId: string, user?: any) {
+    const visit = await this.findOneVisit(visitId);
+    if (user) {
+      await this.findOne(visit.patient_id, user);
+    }
 
     return this.prisma.patientVisit.update({
       where: {
@@ -322,7 +357,7 @@ export class PatientsService {
     });
   }
 
-  async restoreVisit(visitId: string) {
+  async restoreVisit(visitId: string, user?: any) {
     const visit = await this.prisma.patientVisit.findFirst({
       where: { id: visitId, deleted_at: { not: null } },
     });
@@ -331,6 +366,9 @@ export class PatientsService {
       throw new NotFoundException('Patient visit not found or not deleted');
     }
 
+    if (user) {
+      await this.findOne(visit.patient_id, user);
+    }
     return this.prisma.patientVisit.update({
       where: { id: visitId },
       data: { deleted_at: null },
@@ -341,7 +379,12 @@ export class PatientsService {
     patientId: string,
     createPatientEnrollmentDto: CreatePatientEnrollmentDto,
     userId: string,
+    user?: any,
   ) {
+    // Only current facility (or Admin) can create/update enrollment
+    if (user) {
+      await this.findOne(patientId, user);
+    }
     // Ensure patient exists before creating related enrollment/visit to provide clear NotFound error
     const patientExists = await this.prisma.patient.findFirst({
       where: { id: patientId, deleted_at: null },
@@ -473,7 +516,12 @@ export class PatientsService {
   async createPalliativeCare(
     id: string,
     createPalliativeCareDto: CreatePalliativeCareDto,
+    user?: any,
   ) {
+    // Only current facility (or Admin) can create/update palliative care
+    if (user) {
+      await this.findOne(id, user);
+    }
     const patient = await this.prisma.patient.findUnique({
       where: { id },
       include: {
@@ -555,5 +603,158 @@ export class PatientsService {
       visit,
       patient: await this.findOne(patientId, user),
     };
+  }
+
+  // ====== Transfer Workflow ======
+  async requestTransfer(patientId: string, dto: any, user: any) {
+  this.logger.log(`[TRANSFER][REQUEST] user=${user?.sub ?? user?.id ?? 'unknown'} role=${user?.role ?? 'unknown'} facility=${user?.facility_id ?? 'none'} patientId=${patientId}`);
+    const patient = await this.prisma.patient.findFirst({ where: { id: patientId, deleted_at: null } });
+    if (!patient) throw new NotFoundException('Patient not found');
+
+    // Better messaging and authorization checks
+    if (!patient.facilityId) {
+      throw new BadRequestException('Patient has no assigned facility. Assign/enroll the patient to your facility before initiating a transfer.');
+    }
+    if (user?.role !== 'Admin' && patient.facilityId !== user?.facility_id) {
+      this.logger.warn(`[TRANSFER][DENY] Facility mismatch patientFacility=${patient.facilityId} userFacility=${user?.facility_id ?? 'none'}`);
+      // Add helpful details for debugging facility mismatches
+      try {
+        const [patientFacility, userFacility] = await Promise.all([
+          this.prisma.facility.findUnique({ where: { id: patient.facilityId } }),
+          user?.facility_id ? this.prisma.facility.findUnique({ where: { id: user.facility_id } }) : Promise.resolve(null),
+        ]);
+        const pf = patientFacility?.name || patient.facilityId;
+        const uf = userFacility?.name || user?.facility_id || 'Unknown';
+        throw new BadRequestException(
+          `You can only transfer patients from your facility (Patient facility: ${pf}; Your facility: ${uf})`
+        );
+      } catch (e) {
+        // Fallback if facility lookup fails
+        throw new BadRequestException('You can only transfer patients from your facility');
+      }
+    }
+
+    const toFacilityId: string = dto.toFacilityId;
+    if (!toFacilityId) throw new BadRequestException('Destination facility is required');
+    if (toFacilityId === patient.facilityId) {
+      throw new BadRequestException('Cannot transfer to the same facility');
+    }
+    const toFacility = await this.prisma.facility.findUnique({ where: { id: toFacilityId } });
+    if (!toFacility) throw new NotFoundException('Destination facility not found');
+
+    // Map frontend/backward-compatible fields
+    const reason: string | null = dto?.reason ?? dto?.transferReason ?? null;
+    const notes: string | null = dto?.notes ?? dto?.transferNotes ?? null;
+    const urgencyRaw: string | null = dto?.urgencyLevel ?? null;
+    const urgency = urgencyRaw ? String(urgencyRaw).toUpperCase() : 'ROUTINE';
+
+  const transfer = await (this.prisma as any).patientTransfer.create({
+      data: {
+        patientId,
+        fromFacilityId: patient.facilityId,
+        toFacilityId,
+        reason,
+        notes,
+        urgency,
+        contactPerson: dto.contactPerson ?? null,
+        contactPhone: dto.contactPhone ?? null,
+        created_by_user_id: user?.sub ?? user?.id ?? null,
+      },
+    });
+  this.logger.log(`[TRANSFER][CREATED] id=${transfer?.id ?? 'unknown'} from=${patient.facilityId} to=${toFacilityId} urgency=${urgency}`);
+    return { message: 'Transfer requested', transfer };
+  }
+
+  async listIncomingTransfers(user: any, includeStatuses?: string) {
+    if (!user?.facility_id && user?.role !== 'Admin') throw new BadRequestException('No facility assigned');
+    let statuses: string[] | undefined = undefined;
+    if (includeStatuses) {
+      statuses = String(includeStatuses)
+        .split(',')
+        .map((s) => s.trim().toUpperCase())
+        .filter((s) => ['REQUESTED', 'ACCEPTED', 'DECLINED', 'CANCELLED'].includes(s));
+      if (statuses.length === 0) statuses = ['REQUESTED'];
+    }
+    const baseWhere: any = user?.role === 'Admin' ? {} : { toFacilityId: user.facility_id };
+    const where: any = {
+      ...baseWhere,
+      ...(statuses && statuses.length
+        ? { status: { in: statuses } }
+        : { status: 'REQUESTED' }),
+    };
+  const transfers = await (this.prisma as any).patientTransfer.findMany({
+      where,
+      orderBy: { requestedAt: 'desc' },
+      include: { patient: true, fromFacility: true, toFacility: true },
+    });
+    return { data: transfers };
+  }
+
+  async listOutgoingTransfers(user: any) {
+    if (!user?.facility_id && user?.role !== 'Admin') throw new BadRequestException('No facility assigned');
+    const where: any = user?.role === 'Admin' ? {} : { fromFacilityId: user.facility_id };
+  const transfers = await (this.prisma as any).patientTransfer.findMany({
+      where,
+      orderBy: { requestedAt: 'desc' },
+      include: { patient: true, fromFacility: true, toFacility: true },
+    });
+    return { data: transfers };
+  }
+
+  async acceptTransfer(transferId: string, user: any) {
+  const t = await (this.prisma as any).patientTransfer.findUnique({ where: { id: transferId } });
+    if (!t) throw new NotFoundException('Transfer not found');
+    if (t.status !== 'REQUESTED') throw new BadRequestException('Only pending transfers can be accepted');
+    if (user?.role !== 'Admin' && t.toFacilityId !== user?.facility_id) {
+      throw new BadRequestException('Only the destination facility can accept this transfer');
+    }
+    const [updatedTransfer, updatedPatient] = await this.prisma.$transaction([
+  (this.prisma as any).patientTransfer.update({ where: { id: transferId }, data: { status: 'ACCEPTED', acceptedAt: new Date() } }),
+      this.prisma.patient.update({ where: { id: t.patientId }, data: { facility: { connect: { id: t.toFacilityId } } } }),
+    ]);
+    return { message: 'Transfer accepted and patient activated', transfer: updatedTransfer, patient: updatedPatient };
+  }
+
+  async declineTransfer(transferId: string, dto: any, user: any) {
+  const t = await (this.prisma as any).patientTransfer.findUnique({ where: { id: transferId } });
+    if (!t) throw new NotFoundException('Transfer not found');
+    if (t.status !== 'REQUESTED') throw new BadRequestException('Only pending transfers can be declined');
+    if (user?.role !== 'Admin' && t.toFacilityId !== user?.facility_id) {
+      throw new BadRequestException('Only the destination facility can decline this transfer');
+    }
+  const updated = await (this.prisma as any).patientTransfer.update({
+      where: { id: transferId },
+      data: { status: 'DECLINED', declinedAt: new Date(), notes: dto?.reason ?? t.notes },
+    });
+    return { message: 'Transfer declined', transfer: updated };
+  }
+
+  async cancelTransfer(transferId: string, dto: any, user: any) {
+  const t = await (this.prisma as any).patientTransfer.findUnique({ where: { id: transferId } });
+    if (!t) throw new NotFoundException('Transfer not found');
+    if (t.status !== 'REQUESTED') throw new BadRequestException('Only pending transfers can be cancelled');
+    if (user?.role !== 'Admin' && t.fromFacilityId !== user?.facility_id) {
+      throw new BadRequestException('Only the origin facility can cancel this transfer');
+    }
+  const updated = await (this.prisma as any).patientTransfer.update({
+      where: { id: transferId },
+      data: { status: 'CANCELLED', cancelledAt: new Date(), notes: dto?.reason ?? t.notes },
+    });
+    return { message: 'Transfer cancelled', transfer: updated };
+  }
+
+  // Allow origin facility to reactivate the patient back to their facility when they return
+  async activatePatientHere(transferId: string, user: any) {
+    const t = await (this.prisma as any).patientTransfer.findUnique({ where: { id: transferId } });
+    if (!t) throw new NotFoundException('Transfer not found');
+    if (user?.role !== 'Admin' && t.fromFacilityId !== user?.facility_id) {
+      throw new BadRequestException('Only the origin facility can activate the patient back');
+    }
+    // Update patient's facility back to origin (fromFacilityId)
+    const updatedPatient = await this.prisma.patient.update({
+      where: { id: t.patientId },
+      data: { facility: { connect: { id: t.fromFacilityId } } },
+    });
+    return { message: 'Patient reactivated at your facility', patient: updatedPatient };
   }
 }

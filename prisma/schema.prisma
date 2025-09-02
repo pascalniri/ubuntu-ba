@@ -26,6 +26,9 @@ model Facility {
   referredPatients Patient[]           @relation("FacilityToReferredPatients")
   enrollments      PatientEnrollment[]
   users            User[]
+  // Patient transfer relations
+  transfersOut     PatientTransfer[] @relation("FromFacility")
+  transfersIn      PatientTransfer[] @relation("ToFacility")
 }
 
 model User {
@@ -129,6 +132,8 @@ model Patient {
   palliative_care        PatientPalliativeCare?
   visits                 PatientVisit[]
   goalsOfCare            PatientGoalOfCare[]
+  // Patient transfer relations
+  transfers              PatientTransfer[]
 }
 
 model PatientVisit {
@@ -346,6 +351,48 @@ model PatientGoalOfCare {
   goal        GoalOfCare  @relation(fields: [goalId], references: [id])
   changedBy   User?       @relation("UserChangedGoals", fields: [changed_by], references: [id])
   @@index([patientId, start_date])
+}
+
+
+// ================= Patient Transfer =================
+
+enum TransferStatus {
+  REQUESTED
+  ACCEPTED
+  DECLINED
+  CANCELLED
+}
+
+enum UrgencyLevel {
+  ROUTINE
+  URGENT
+  EMERGENCY
+}
+
+model PatientTransfer {
+  id                String         @id @default(uuid())
+  patientId         String
+  fromFacilityId    String
+  toFacilityId      String
+  status            TransferStatus @default(REQUESTED)
+  reason            String?
+  notes             String?
+  urgency           UrgencyLevel   @default(ROUTINE)
+  contactPerson     String?
+  contactPhone      String?
+  requestedAt       DateTime       @default(now())
+  acceptedAt        DateTime?
+  declinedAt        DateTime?
+  cancelledAt       DateTime?
+  created_by_user_id String?
+  updated_at        DateTime       @updatedAt
+
+  patient           Patient        @relation(fields: [patientId], references: [id])
+  fromFacility      Facility       @relation("FromFacility", fields: [fromFacilityId], references: [id])
+  toFacility        Facility       @relation("ToFacility", fields: [toFacilityId], references: [id])
+
+  @@index([toFacilityId, status])
+  @@index([fromFacilityId, status])
 }
 
 
