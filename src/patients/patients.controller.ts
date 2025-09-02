@@ -55,7 +55,8 @@ export class PatientsController {
   @ApiResponse({ status: 200, description: 'Return the patient.' })
   @ApiResponse({ status: 404, description: 'Patient not found.' })
   findOne(@Param('id') id: string, @Request() req) {
-    return this.patientsService.findOne(id, req.user);
+    // Use readable access: allow origin/destination facilities in transfer context to read
+    return this.patientsService.findOneReadable(id, req.user);
   }
 
   @Patch(':id')
@@ -94,12 +95,13 @@ export class PatientsController {
     @Body() createVisitDto: CreateVisitDto,
     @Request() req,
   ) {
-    return this.patientsService.createVisit(id, createVisitDto, req.user.sub);
+  return this.patientsService.createVisit(id, createVisitDto, req.user.sub, req.user);
   }
 
   @Get(':id/visits')
-  findAllVisits(@Param('id') id: string) {
-    return this.patientsService.findAllVisits(id);
+  findAllVisits(@Param('id') id: string, @Request() req) {
+    // Enforce readable access before returning visits
+    return this.patientsService.findAllVisits(id, req.user);
   }
 
   @Get('visits/:visitId')
@@ -110,14 +112,15 @@ export class PatientsController {
   @Patch('visits/:visitId')
   updateVisit(
     @Param('visitId') visitId: string,
-    @Body() updateVisitDto: UpdateVisitDto,
+  @Body() updateVisitDto: UpdateVisitDto,
+  @Request() req,
   ) {
-    return this.patientsService.updateVisit(visitId, updateVisitDto);
+  return this.patientsService.updateVisit(visitId, updateVisitDto, req.user);
   }
 
   @Delete('visits/:visitId')
-  removeVisit(@Param('visitId') visitId: string) {
-    return this.patientsService.removeVisit(visitId);
+  removeVisit(@Param('visitId') visitId: string, @Request() req) {
+    return this.patientsService.removeVisit(visitId, req.user);
   }
 
   @Patch('visits/:visitId/restore')
@@ -127,8 +130,8 @@ export class PatientsController {
     description: 'Patient visit successfully restored.',
   })
   @ApiResponse({ status: 404, description: 'Patient visit not found.' })
-  restoreVisit(@Param('visitId') visitId: string) {
-    return this.patientsService.restoreVisit(visitId);
+  restoreVisit(@Param('visitId') visitId: string, @Request() req) {
+    return this.patientsService.restoreVisit(visitId, req.user);
   }
 
   @Post(':id/enrollment')
@@ -147,6 +150,7 @@ export class PatientsController {
       id,
       createPatientEnrollmentDto,
       req.user.sub,
+      req.user,
     );
   }
 
@@ -162,10 +166,12 @@ export class PatientsController {
   createPalliativeCare(
     @Param('id') id: string,
     @Body() createPalliativeCareDto: CreatePalliativeCareDto,
+    @Request() req,
   ) {
     return this.patientsService.createPalliativeCare(
       id,
       createPalliativeCareDto,
+      req.user,
     );
   }
 
