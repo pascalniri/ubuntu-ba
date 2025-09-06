@@ -9,12 +9,14 @@ async function main() {
   const app: INestApplication = await NestFactory.create(AppModule, { logger: false });
   await app.init();
 
-  // Use Prisma to get the first available facility
+  // Use Prisma to get or create a facility for tests
   const prisma = new PrismaClient();
-  const facility = await prisma.facility.findFirst({ where: { deleted_at: null } });
+  let facility = await prisma.facility.findFirst({ where: { deleted_at: null } });
   if (!facility) {
-    console.error('No facilities found. Please seed at least one facility.');
-    process.exit(1);
+    const unique = Date.now();
+    facility = await prisma.facility.create({
+      data: { name: 'E2E Facility', code: `E2E${unique}`, type: 'Hospital' },
+    });
   }
   const facilityId = facility.id;
   await prisma.$disconnect();

@@ -2,9 +2,13 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import * as request from 'supertest';
 import { AppModule } from './../src/app.module';
+import { PrismaService } from './../src/prisma/prisma.service';
 
 describe('DashboardController (e2e)', () => {
   let app: INestApplication;
+  let prisma: PrismaService;
+  let adminToken: string;
+  let userToken: string;
 
   beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
@@ -13,6 +17,52 @@ describe('DashboardController (e2e)', () => {
 
     app = moduleFixture.createNestApplication();
     await app.init();
+
+    prisma = app.get(PrismaService);
+
+    // Ensure a facility exists for test users
+    const unique = Date.now();
+    const facility = await prisma.facility.create({
+      data: { name: 'Dash Facility', code: `DASH${unique}`, type: 'Hospital' },
+    });
+
+    // Create admin & user via API (idempotent-ish: ignore 409)
+    await request(app.getHttpServer())
+      .post('/v1/auth/users')
+      .send({
+        email: 'admin-e2e@test.com',
+        password: 'Admin@123',
+        first_name: 'Admin',
+        last_name: 'E2E',
+        phone_number: '+250788000001',
+        gender: 'Male',
+        facility_id: facility.id,
+        role: 'Admin',
+      });
+
+    await request(app.getHttpServer())
+      .post('/v1/auth/users')
+      .send({
+        email: 'user-e2e@test.com',
+        password: 'User@123',
+        first_name: 'User',
+        last_name: 'E2E',
+        phone_number: '+250788000002',
+        gender: 'Female',
+        facility_id: facility.id,
+        role: 'FocalPointStaff',
+      });
+
+    // Login to get tokens
+    const adminLogin = await request(app.getHttpServer())
+      .post('/v1/auth/token')
+      .send({ email: 'admin-e2e@test.com', password: 'Admin@123' });
+    adminToken = adminLogin.body?.access_token;
+
+    const userLogin = await request(app.getHttpServer())
+      .post('/v1/auth/token')
+      .send({ email: 'user-e2e@test.com', password: 'User@123' });
+    userToken = userLogin.body?.access_token;
   });
 
   afterAll(async () => {
@@ -20,7 +70,6 @@ describe('DashboardController (e2e)', () => {
   });
 
   it('/dashboard/admin (GET) should return dashboard stats', async () => {
-    const adminToken = process.env.TEST_ADMIN_TOKEN || 'ADMIN_JWT_TOKEN';
     const res = await request(app.getHttpServer())
       .get('/dashboard/admin')
       .set('Authorization', `Bearer ${adminToken}`)
@@ -39,10 +88,6 @@ describe('DashboardController (e2e)', () => {
       .get('/dashboard/lost-to-follow-up')
       .expect(401);
   });
-
-  // Example: Replace with real JWT tokens for your test users
-  const adminToken = process.env.TEST_ADMIN_TOKEN || 'ADMIN_JWT_TOKEN';
-  const userToken = process.env.TEST_USER_TOKEN || 'USER_JWT_TOKEN';
 
   it('/dashboard/lost-to-follow-up (GET) as admin should return all patients', async () => {
     const res = await request(app.getHttpServer())

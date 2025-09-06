@@ -25,6 +25,7 @@ import { MapModule } from './admin/map/map.module';
 import { AnalyticsModule } from './analytics/analytics.module';
 import { GoalsOfCareModule } from './goals-of-care/goals-of-care.module';
 import { TreatmentsModule } from './treatments/treatments.module';
+import { TransfersModule } from './transfers/transfers.module';
 
 @Module({
   imports: [
@@ -59,6 +60,7 @@ import { TreatmentsModule } from './treatments/treatments.module';
     MapModule,
     GoalsOfCareModule,
   TreatmentsModule,
+  TransfersModule,
     AnalyticsModule,
   ],
   controllers: [HealthController],
