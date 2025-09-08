@@ -300,16 +300,18 @@ export class PatientsService {
     user: any,
   ) {
     await this.assertCanEditCurrentFacility(patientId, user);
-    return this.prisma.patientVisit.create({
-      data: {
-        ...createVisitDto,
-        next_follow_up_date: createVisitDto.next_follow_up_date
-          ? new Date(createVisitDto.next_follow_up_date)
-          : undefined,
-        patient_id: patientId,
-        attending_user_id: userId,
-      },
-    });
+    const data: any = {
+      ...createVisitDto,
+      next_follow_up_date: createVisitDto.next_follow_up_date
+        ? new Date(createVisitDto.next_follow_up_date)
+        : undefined,
+      patient_id: patientId,
+      attending_user_id: userId,
+    };
+    if (createVisitDto.discharge_datetime) {
+      data.discharge_datetime = new Date(createVisitDto.discharge_datetime);
+    }
+    return this.prisma.patientVisit.create({ data });
   }
 
   async findAllVisits(patientId: string, user: any) {

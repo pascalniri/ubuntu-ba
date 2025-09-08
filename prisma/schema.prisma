@@ -143,6 +143,11 @@ model PatientVisit {
   visit_date          DateTime  @default(now())
   next_follow_up_date DateTime?
   notes               String?
+  // Structured discharge metadata
+  discharge_reason             String?
+  discharge_care_instructions  String?
+  discharge_follow_up_location String? // e.g., OPD | IPD | Home | Other
+  discharge_datetime           DateTime?
   attending_user_id   String
   visit_sequence_id   Int
   patient_id          String
