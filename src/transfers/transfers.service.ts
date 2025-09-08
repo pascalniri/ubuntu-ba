@@ -207,7 +207,26 @@ export class TransfersService {
 
     // Maintain membership history: end current membership and create new one for destination
     const now = new Date();
-    await (this.prisma as any).patientFacilityMembership.updateMany({
+
+    // If the patient has no membership rows yet (legacy records), backfill an origin membership
+    const membershipCount = await (this.prisma as any).patientFacilityMembership.count({ where: { patientId: tr.patientId } });
+    if (membershipCount === 0) {
+      const patient = await this.prisma.patient.findUnique({
+        where: { id: tr.patientId },
+        select: { facilityId: true, created_at: true, enrollmentDate: true },
+      });
+      const startAt = (patient as any)?.enrollmentDate || (patient as any)?.created_at || now;
+      const originFacilityId = (patient as any)?.facilityId || tr.fromFacilityId;
+      await (this.prisma as any).patientFacilityMembership.create({
+        data: {
+          patientId: tr.patientId,
+          facilityId: originFacilityId,
+          start_at: startAt,
+          isCurrent: true,
+        },
+      });
+    }
+  await (this.prisma as any).patientFacilityMembership.updateMany({
       where: { patientId: tr.patientId, isCurrent: true },
       data: { isCurrent: false, end_at: now },
     });

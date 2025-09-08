@@ -131,6 +131,7 @@ model Patient {
   enrollment             PatientEnrollment?
   goalsOfCare            PatientGoalOfCare[]
   palliative_care        PatientPalliativeCare?
+  palliativeCareHistory  PatientPalliativeCareHistory[]
   PatientTransfer        PatientTransfer[]
   visits                 PatientVisit[]
   memberships            PatientFacilityMembership[]
@@ -306,6 +307,15 @@ model PatientPalliativeCare {
   deleted_at                        DateTime?
   safari_concept_scale              String?
   patient                           Patient   @relation(fields: [patient_id], references: [id])
+}
+
+model PatientPalliativeCareHistory {
+  id           String   @id @default(uuid())
+  patient      Patient  @relation(fields: [patientId], references: [id])
+  patientId    String
+  snapshot     Json     // Full snapshot of palliative care plan at time of change
+  changed_by   String?  // user id or email who made the change
+  created_at   DateTime @default(now())
 }
 
 model GoalOfCare {
