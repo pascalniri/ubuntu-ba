@@ -1,0 +1,3 @@
+-- Placeholder migration
+-- This migration was applied directly to the database previously.
+-- Keeping this file empty to align local migration history with the DB.

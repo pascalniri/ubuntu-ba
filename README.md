@@ -147,12 +147,3 @@ src/
 ### TODOS:
 - Add roles in the db
 - Seed the first superuser
-
-### Recent Schema Change (Aug 2025)
-Added optional `category` field to `Treatment` model. After pulling changes run:
-
-```bash
-npx prisma migrate dev --name add_treatment_category
-npx prisma generate
-```
-If the migration already exists in repo just run `npx prisma generate`.

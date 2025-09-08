@@ -94,30 +94,31 @@ export class PatientsController {
     @Body() createVisitDto: CreateVisitDto,
     @Request() req,
   ) {
-    return this.patientsService.createVisit(id, createVisitDto, req.user.sub);
+  return this.patientsService.createVisit(id, createVisitDto, req.user.sub, req.user);
   }
 
   @Get(':id/visits')
-  findAllVisits(@Param('id') id: string) {
-    return this.patientsService.findAllVisits(id);
+  findAllVisits(@Param('id') id: string, @Request() req) {
+    return this.patientsService.findAllVisits(id, req.user);
   }
 
   @Get('visits/:visitId')
-  findOneVisit(@Param('visitId') visitId: string) {
-    return this.patientsService.findOneVisit(visitId);
+  findOneVisit(@Param('visitId') visitId: string, @Request() req) {
+    return this.patientsService.findOneVisit(visitId, req.user);
   }
 
   @Patch('visits/:visitId')
   updateVisit(
     @Param('visitId') visitId: string,
     @Body() updateVisitDto: UpdateVisitDto,
+    @Request() req,
   ) {
-    return this.patientsService.updateVisit(visitId, updateVisitDto);
+    return this.patientsService.updateVisit(visitId, updateVisitDto, req.user);
   }
 
   @Delete('visits/:visitId')
-  removeVisit(@Param('visitId') visitId: string) {
-    return this.patientsService.removeVisit(visitId);
+  removeVisit(@Param('visitId') visitId: string, @Request() req) {
+    return this.patientsService.removeVisit(visitId, req.user);
   }
 
   @Patch('visits/:visitId/restore')
@@ -127,8 +128,8 @@ export class PatientsController {
     description: 'Patient visit successfully restored.',
   })
   @ApiResponse({ status: 404, description: 'Patient visit not found.' })
-  restoreVisit(@Param('visitId') visitId: string) {
-    return this.patientsService.restoreVisit(visitId);
+  restoreVisit(@Param('visitId') visitId: string, @Request() req) {
+    return this.patientsService.restoreVisit(visitId, req.user);
   }
 
   @Post(':id/enrollment')
@@ -146,7 +147,8 @@ export class PatientsController {
     return this.patientsService.createEnrollment(
       id,
       createPatientEnrollmentDto,
-      req.user.sub,
+  req.user.sub,
+  req.user,
     );
   }
 
@@ -162,11 +164,19 @@ export class PatientsController {
   createPalliativeCare(
     @Param('id') id: string,
     @Body() createPalliativeCareDto: CreatePalliativeCareDto,
+    @Request() req,
   ) {
     return this.patientsService.createPalliativeCare(
       id,
       createPalliativeCareDto,
+      req.user,
     );
+  }
+
+  @Get(':id/palliative-care/history')
+  @ApiOperation({ summary: 'Get palliative care change history for a patient' })
+  getPalliativeHistory(@Param('id') id: string, @Request() req) {
+    return this.patientsService.getPalliativeCareHistory(id, req.user);
   }
 
   @Post(':id/follow-up')

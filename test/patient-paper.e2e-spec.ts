@@ -29,11 +29,12 @@ describe('PatientPaperController (e2e)', () => {
     await app.init();
     prisma = app.get(PrismaService);
 
-    // Clean up all dependent tables before running tests
-    await prisma.patientVisit.deleteMany({});
-    await prisma.patientEnrollment.deleteMany({});
-    await prisma.patientPalliativeCare.deleteMany({});
-    await prisma.patient.deleteMany({});
+  // Clean up all dependent tables before running tests (respect FK order)
+  await prisma.patientVisit.deleteMany({});
+  await prisma.patientEnrollment.deleteMany({});
+  await prisma.patientPalliativeCare.deleteMany({});
+  await (prisma as any).patientTransfer?.deleteMany?.({});
+  await prisma.patient.deleteMany({});
     await prisma.passwordReset.deleteMany({});
     await prisma.user.deleteMany({});
     await prisma.facility.deleteMany({});
@@ -104,11 +105,12 @@ describe('PatientPaperController (e2e)', () => {
   });
 
   afterAll(async () => {
-    // Clean up dependent tables first
-    await prisma.patientVisit.deleteMany({});
-    await prisma.patientEnrollment.deleteMany({});
-    await prisma.patientPalliativeCare.deleteMany({});
-    await prisma.patient.deleteMany({});
+  // Clean up dependent tables first (respect FK order)
+  await prisma.patientVisit.deleteMany({});
+  await prisma.patientEnrollment.deleteMany({});
+  await prisma.patientPalliativeCare.deleteMany({});
+  await (prisma as any).patientTransfer?.deleteMany?.({});
+  await prisma.patient.deleteMany({});
     await prisma.passwordReset.deleteMany({});
     await prisma.user.deleteMany({});
     await prisma.facility.deleteMany({});

@@ -40,4 +40,25 @@ export class CreateVisitDto {
   })
   @IsInt()
   visit_sequence_id: number;
+
+  @ApiProperty({ description: 'Reason for discharge', required: false })
+  @IsOptional()
+  @IsString()
+  discharge_reason?: string;
+
+  @ApiProperty({ description: 'Care instructions at discharge', required: false })
+  @IsOptional()
+  @IsString()
+  discharge_care_instructions?: string;
+
+  @ApiProperty({ description: 'Follow-up location (OPD|IPD|Home|Other)', required: false })
+  @IsOptional()
+  @IsString()
+  discharge_follow_up_location?: string;
+
+  @ApiProperty({ description: 'Discharge date/time', required: false, example: '2025-09-08T10:30:00Z' })
+  @IsOptional()
+  @IsDate()
+  @Transform(({ value }) => (typeof value === 'string' ? new Date(value) : value))
+  discharge_datetime?: Date;
 }

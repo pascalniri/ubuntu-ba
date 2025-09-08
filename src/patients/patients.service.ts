@@ -19,6 +19,15 @@ import { CreateFollowUpDto } from './dto/create-follow-up.dto';
 export class PatientsService {
   constructor(private prisma: PrismaService) {}
 
+  // Ensure only the patient's current facility (or Admin) can modify their data
+  private async assertCanEditCurrentFacility(patientId: string, user: any) {
+    if (user?.role === 'Admin') return; // Admin bypass
+    const patient = await this.findOne(patientId, user); // also verifies membership-based visibility
+    if (patient.facilityId !== user?.facility_id) {
+      throw new BadRequestException('You can view but not update this patient from your facility');
+    }
+  }
+
   async create(createPatientDto: CreatePatientDto, user: any) {
     const { sub: userId, role, facility_id } = user;
     const data: any = {
@@ -36,9 +45,16 @@ export class PatientsService {
     }
 
     try {
-      return await this.prisma.patient.create({
+      const created = await this.prisma.patient.create({
         data,
       });
+      // Create membership if facility set
+      if (created.facilityId) {
+        await (this.prisma as any).patientFacilityMembership.create({
+          data: { patientId: created.id, facilityId: created.facilityId, isCurrent: true, start_at: new Date() },
+        });
+      }
+      return created;
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError) {
         if (error.code === 'P2002') {
@@ -104,9 +120,13 @@ export class PatientsService {
       AND: [],
     };
     if (auditUserRole !== 'Admin' && user?.facility_id) {
-      // Only show patients with matching facility (ensure facility_id present)
-      where.AND.push({ facilityId: user.facility_id });
-      where.AND.push({ facilityId: { not: null } });
+      // Show patients if current facility matches OR there's a membership for this facility
+      where.AND.push({
+        OR: [
+          { facilityId: user.facility_id },
+          { memberships: { some: { facilityId: user.facility_id } } },
+        ],
+      });
     }
 
     if (search) {
@@ -151,7 +171,7 @@ export class PatientsService {
 
     const total = await this.prisma.patient.count({ where });
 
-    const patients = await this.prisma.patient.findMany({
+    const patients = await (this.prisma as any).patient.findMany({
       where,
       skip,
       take: Number(limit),
@@ -163,6 +183,7 @@ export class PatientsService {
           },
         },
         palliative_care: true,
+      memberships: { include: { facility: true } },
       },
     });
 
@@ -184,14 +205,19 @@ export class PatientsService {
       AND: [],
     };
     if (user.role !== 'Admin') {
-      where.AND.push({ facilityId: user.facility_id });
-      where.AND.push({ facilityId: { not: null } });
+      where.AND.push({
+        OR: [
+          { facilityId: user.facility_id },
+          { memberships: { some: { facilityId: user.facility_id } } },
+        ],
+      });
     }
-    const patient = await this.prisma.patient.findFirst({
+    const patient = await (this.prisma as any).patient.findFirst({
       where,
       include: {
         enrollment: true,
         palliative_care: true,
+      memberships: { include: { facility: true }, orderBy: { start_at: 'desc' } },
       },
     });
 
@@ -204,6 +230,10 @@ export class PatientsService {
 
   async update(id: string, updatePatientDto: UpdatePatientDto, user: any) {
     const patient = await this.findOne(id, user);
+    // Only current facility can update the patient (origin can still view past records via membership)
+    if (user.role !== 'Admin' && patient.facilityId !== user.facility_id) {
+      throw new BadRequestException('You can view but not update this patient from your facility');
+    }
 
     const data: Prisma.PatientUpdateInput = Object.entries(
       updatePatientDto,
@@ -218,10 +248,24 @@ export class PatientsService {
       return acc;
     }, {} as Prisma.PatientUpdateInput);
 
-    return this.prisma.patient.update({
+    const updated = await this.prisma.patient.update({
       where: { id },
       data,
     });
+
+    // If facility changed, rotate memberships
+    if ((updatePatientDto as any).facilityId && (updatePatientDto as any).facilityId !== patient.facilityId) {
+      const now = new Date();
+      await (this.prisma as any).patientFacilityMembership.updateMany({
+        where: { patientId: id, isCurrent: true },
+        data: { isCurrent: false, end_at: now },
+      });
+      await (this.prisma as any).patientFacilityMembership.create({
+        data: { patientId: id, facilityId: (updatePatientDto as any).facilityId, start_at: now, isCurrent: true },
+      });
+    }
+
+    return updated;
   }
 
   async remove(id: string, user: any) {
@@ -253,20 +297,26 @@ export class PatientsService {
     patientId: string,
     createVisitDto: CreateVisitDto,
     userId: string,
+    user: any,
   ) {
-    return this.prisma.patientVisit.create({
-      data: {
-        ...createVisitDto,
-        next_follow_up_date: createVisitDto.next_follow_up_date
-          ? new Date(createVisitDto.next_follow_up_date)
-          : undefined,
-        patient_id: patientId,
-        attending_user_id: userId,
-      },
-    });
+    await this.assertCanEditCurrentFacility(patientId, user);
+    const data: any = {
+      ...createVisitDto,
+      next_follow_up_date: createVisitDto.next_follow_up_date
+        ? new Date(createVisitDto.next_follow_up_date)
+        : undefined,
+      patient_id: patientId,
+      attending_user_id: userId,
+    };
+    if (createVisitDto.discharge_datetime) {
+      data.discharge_datetime = new Date(createVisitDto.discharge_datetime);
+    }
+    return this.prisma.patientVisit.create({ data });
   }
 
-  async findAllVisits(patientId: string) {
+  async findAllVisits(patientId: string, user: any) {
+    // Ensure viewer has access (current or historical membership)
+    await this.findOne(patientId, user);
     return this.prisma.patientVisit.findMany({
       where: {
         patient_id: patientId,
@@ -278,7 +328,7 @@ export class PatientsService {
     });
   }
 
-  async findOneVisit(visitId: string) {
+  async findOneVisit(visitId: string, user: any) {
     const visit = await this.prisma.patientVisit.findFirst({
       where: {
         id: visitId,
@@ -289,12 +339,15 @@ export class PatientsService {
     if (!visit) {
       throw new NotFoundException('Visit not found');
     }
-
+    // Permission: ensure viewer can access the parent patient
+    await this.findOne(visit.patient_id, user);
     return visit;
   }
 
-  async updateVisit(visitId: string, updateVisitDto: UpdateVisitDto) {
-    await this.findOneVisit(visitId);
+  async updateVisit(visitId: string, updateVisitDto: UpdateVisitDto, user: any) {
+    const existing = await this.prisma.patientVisit.findFirst({ where: { id: visitId, deleted_at: null } });
+    if (!existing) throw new NotFoundException('Visit not found');
+    await this.assertCanEditCurrentFacility(existing.patient_id, user);
 
     if (updateVisitDto.next_follow_up_date) {
       updateVisitDto.next_follow_up_date = new Date(
@@ -309,8 +362,10 @@ export class PatientsService {
     });
   }
 
-  async removeVisit(visitId: string) {
-    await this.findOneVisit(visitId);
+  async removeVisit(visitId: string, user: any) {
+    const existing = await this.prisma.patientVisit.findFirst({ where: { id: visitId, deleted_at: null } });
+    if (!existing) throw new NotFoundException('Visit not found');
+    await this.assertCanEditCurrentFacility(existing.patient_id, user);
 
     return this.prisma.patientVisit.update({
       where: {
@@ -322,7 +377,7 @@ export class PatientsService {
     });
   }
 
-  async restoreVisit(visitId: string) {
+  async restoreVisit(visitId: string, user: any) {
     const visit = await this.prisma.patientVisit.findFirst({
       where: { id: visitId, deleted_at: { not: null } },
     });
@@ -330,6 +385,7 @@ export class PatientsService {
     if (!visit) {
       throw new NotFoundException('Patient visit not found or not deleted');
     }
+    await this.assertCanEditCurrentFacility(visit.patient_id, user);
 
     return this.prisma.patientVisit.update({
       where: { id: visitId },
@@ -341,7 +397,9 @@ export class PatientsService {
     patientId: string,
     createPatientEnrollmentDto: CreatePatientEnrollmentDto,
     userId: string,
+    user: any,
   ) {
+    await this.assertCanEditCurrentFacility(patientId, user);
     // Ensure patient exists before creating related enrollment/visit to provide clear NotFound error
     const patientExists = await this.prisma.patient.findFirst({
       where: { id: patientId, deleted_at: null },
@@ -473,7 +531,11 @@ export class PatientsService {
   async createPalliativeCare(
     id: string,
     createPalliativeCareDto: CreatePalliativeCareDto,
+    user?: any,
   ) {
+    if (user) {
+      await this.assertCanEditCurrentFacility(id, user);
+    }
     const patient = await this.prisma.patient.findUnique({
       where: { id },
       include: {
@@ -496,19 +558,47 @@ export class PatientsService {
     if (traditional_medicine) {
       data.traditional_medicine = traditional_medicine;
     }
+    let saved;
     if (patient.palliative_care) {
-      return this.prisma.patientPalliativeCare.update({
+      saved = await this.prisma.patientPalliativeCare.update({
         where: { id: patient.palliative_care.id },
         data,
       });
-    }
-    return this.prisma.patientPalliativeCare.create({
-      data: {
-        ...data,
-        patient: {
-          connect: { id },
+    } else {
+      saved = await this.prisma.patientPalliativeCare.create({
+        data: {
+          ...data,
+          patient: {
+            connect: { id },
+          },
         },
-      },
+      });
+    }
+
+    // Record history snapshot (best-effort; don't block main op)
+    try {
+      await (this.prisma as any).patientPalliativeCareHistory.create({
+        data: {
+          patientId: id,
+          snapshot: {
+            ...saved,
+          },
+          changed_by: user?.sub || user?.email || null,
+        },
+      });
+    } catch (e) {
+      console.warn('Failed to save palliative care history snapshot:', e);
+    }
+
+    return saved;
+  }
+
+  async getPalliativeCareHistory(patientId: string, user: any) {
+    // Authorization via findOne (scopes by facility/memberships)
+    await this.findOne(patientId, user);
+    return (this.prisma as any).patientPalliativeCareHistory.findMany({
+      where: { patientId },
+      orderBy: { created_at: 'desc' },
     });
   }
 
@@ -526,6 +616,7 @@ export class PatientsService {
       patientId,
       createFollowUpDto.visit_details,
       userId,
+      user,
     );
 
     // Update patient information if provided
@@ -539,6 +630,7 @@ export class PatientsService {
         patientId,
         createFollowUpDto?.enrollment_info_update,
         userId,
+        user,
       );
     }
 

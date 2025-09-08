@@ -938,7 +938,10 @@ async function main() {
 
     if (!existingIntervention) {
       await prisma.intervention.create({
-        data: intervention,
+        data: {
+          name: intervention.name,
+          description: intervention.description,
+        },
       });
       console.log(`Created intervention: ${intervention.name}`);
     } else {

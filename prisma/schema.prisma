@@ -8,46 +8,49 @@ datasource db {
 }
 
 model Facility {
-  id               String              @id @default(uuid())
-  name             String
-  code             String              @unique
-  type             String
-  province         String?
-  created_at       DateTime            @default(now())
-  updated_at       DateTime            @default(now()) @updatedAt
-  deleted_at       DateTime?
-  latitude         Float?
-  longitude        Float?
-  cell             String?
-  district         String?
-  sector           String?
-  village          String?
-  patients         Patient[]           @relation("FacilityToPatients")
-  referredPatients Patient[]           @relation("FacilityToReferredPatients")
-  enrollments      PatientEnrollment[]
-  users            User[]
+  id                                                       String              @id @default(uuid())
+  name                                                     String
+  code                                                     String              @unique
+  type                                                     String
+  province                                                 String?
+  created_at                                               DateTime            @default(now())
+  updated_at                                               DateTime            @default(now()) @updatedAt
+  deleted_at                                               DateTime?
+  latitude                                                 Float?
+  longitude                                                Float?
+  cell                                                     String?
+  district                                                 String?
+  sector                                                   String?
+  village                                                  String?
+  patients                                                 Patient[]           @relation("FacilityToPatients")
+  referredPatients                                         Patient[]           @relation("FacilityToReferredPatients")
+  enrollments                                              PatientEnrollment[]
+  PatientTransfer_PatientTransfer_fromFacilityIdToFacility PatientTransfer[]   @relation("PatientTransfer_fromFacilityIdToFacility")
+  PatientTransfer_PatientTransfer_toFacilityIdToFacility   PatientTransfer[]   @relation("PatientTransfer_toFacilityIdToFacility")
+  users                                                    User[]
+  patientMemberships                                       PatientFacilityMembership[]
 }
 
 model User {
-  id             String          @id @default(uuid())
-  email          String          @unique
-  first_name     String
-  last_name      String
-  password       String
-  phone_number   String
-  gender         Gender
-  facility_id    String?
-  role           UserRole
-  is_active      Boolean         @default(true)
-  is_superuser   Boolean         @default(false)
-  created_at     DateTime        @default(now())
-  updated_at     DateTime        @default(now()) @updatedAt
-  deleted_at     DateTime?
-  passwordResets PasswordReset[]
-  patients       Patient[]
-  patientVisits  PatientVisit[]
-  facility       Facility?       @relation(fields: [facility_id], references: [id])
+  id                  String              @id @default(uuid())
+  email               String              @unique
+  first_name          String
+  last_name           String
+  password            String
+  phone_number        String
+  gender              Gender
+  facility_id         String?
+  role                UserRole
+  is_active           Boolean             @default(true)
+  is_superuser        Boolean             @default(false)
+  created_at          DateTime            @default(now())
+  updated_at          DateTime            @default(now()) @updatedAt
+  deleted_at          DateTime?
+  passwordResets      PasswordReset[]
+  patients            Patient[]
   changedPatientGoals PatientGoalOfCare[] @relation("UserChangedGoals")
+  patientVisits       PatientVisit[]
+  facility            Facility?           @relation(fields: [facility_id], references: [id])
 }
 
 model PasswordReset {
@@ -126,9 +129,12 @@ model Patient {
   facility               Facility?              @relation("FacilityToPatients", fields: [facilityId], references: [id])
   referredFromFacility   Facility?              @relation("FacilityToReferredPatients", fields: [referredFromFacilityId], references: [id])
   enrollment             PatientEnrollment?
-  palliative_care        PatientPalliativeCare?
-  visits                 PatientVisit[]
   goalsOfCare            PatientGoalOfCare[]
+  palliative_care        PatientPalliativeCare?
+  palliativeCareHistory  PatientPalliativeCareHistory[]
+  PatientTransfer        PatientTransfer[]
+  visits                 PatientVisit[]
+  memberships            PatientFacilityMembership[]
 }
 
 model PatientVisit {
@@ -137,6 +143,11 @@ model PatientVisit {
   visit_date          DateTime  @default(now())
   next_follow_up_date DateTime?
   notes               String?
+  // Structured discharge metadata
+  discharge_reason             String?
+  discharge_care_instructions  String?
+  discharge_follow_up_location String? // e.g., OPD | IPD | Home | Other
+  discharge_datetime           DateTime?
   attending_user_id   String
   visit_sequence_id   Int
   patient_id          String
@@ -148,13 +159,13 @@ model PatientVisit {
 }
 
 model Medicine {
-  id         String        @id @default(uuid())
-  name       String
+  id          String       @id @default(uuid())
+  name        String
+  deleted_at  DateTime?
+  created_at  DateTime     @default(now())
+  updated_at  DateTime     @default(now()) @updatedAt
   description String?
-  deleted_at DateTime?
-  created_at DateTime      @default(now())
-  updated_at DateTime      @default(now()) @updatedAt
-  goals      GoalOfCare[]
+  goals       GoalOfCare[] @relation("GoalOfCareToMedicine")
 }
 
 model TraditionalMedicine {
@@ -282,7 +293,7 @@ model Intervention {
   created_at  DateTime     @default(now())
   updated_at  DateTime     @updatedAt
   deleted_at  DateTime?
-  goals       GoalOfCare[]
+  goals       GoalOfCare[] @relation("GoalOfCareToIntervention")
 
   @@map("interventions")
 }
@@ -294,60 +305,98 @@ model PatientPalliativeCare {
   symptom_treatments                Json?
   non_pharmacological_interventions String[]  @default([])
   psychosocial_supports             String[]  @default([])
-  safari_concept_scale              String?
   end_of_life_care                  Json?
   traditional_medicine              Json?
   created_at                        DateTime  @default(now())
   updated_at                        DateTime  @updatedAt
   deleted_at                        DateTime?
+  safari_concept_scale              String?
   patient                           Patient   @relation(fields: [patient_id], references: [id])
 }
 
-// ================= Goal of Care & Applicability Models =================
+model PatientPalliativeCareHistory {
+  id           String   @id @default(uuid())
+  patient      Patient  @relation(fields: [patientId], references: [id])
+  patientId    String
+  snapshot     Json     // Full snapshot of palliative care plan at time of change
+  changed_by   String?  // user id or email who made the change
+  created_at   DateTime @default(now())
+}
 
 model GoalOfCare {
-  id            String               @id @default(uuid())
-  name          String               @unique
+  id            String              @id @default(uuid())
+  name          String              @unique
   description   String?
-  is_active     Boolean              @default(true)
-  created_at    DateTime             @default(now())
-  updated_at    DateTime             @updatedAt
+  is_active     Boolean             @default(true)
+  created_at    DateTime            @default(now())
+  updated_at    DateTime            @updatedAt
   deleted_at    DateTime?
-  interventions Intervention[]
-  medicines     Medicine[]
-  treatments    Treatment[]
   patientGoals  PatientGoalOfCare[]
+  interventions Intervention[]      @relation("GoalOfCareToIntervention")
+  medicines     Medicine[]          @relation("GoalOfCareToMedicine")
+  treatments    Treatment[]         @relation("GoalOfCareToTreatment")
 }
 
 model Treatment {
-  id                 String       @id @default(uuid())
-  name               String       @unique
-  description        String?
-  deleted_at         DateTime?
-  created_at         DateTime     @default(now())
-  updated_at         DateTime     @updatedAt
-  goals              GoalOfCare[]
+  id          String       @id @default(uuid())
+  name        String       @unique
+  description String?
+  deleted_at  DateTime?
+  created_at  DateTime     @default(now())
+  updated_at  DateTime     @updatedAt
+  goals       GoalOfCare[] @relation("GoalOfCareToTreatment")
+
   @@map("treatments")
 }
 
-// (Implicit many-to-many pivot tables will be generated automatically by Prisma)
-
 model PatientGoalOfCare {
-  id          String      @id @default(uuid())
-  patientId   String
-  goalId      String
-  start_date  DateTime    @default(now())
-  end_date    DateTime?
-  reason      String?
-  changed_by  String?
-  created_at  DateTime    @default(now())
-  updated_at  DateTime    @updatedAt
-  patient     Patient     @relation(fields: [patientId], references: [id])
-  goal        GoalOfCare  @relation(fields: [goalId], references: [id])
-  changedBy   User?       @relation("UserChangedGoals", fields: [changed_by], references: [id])
+  id         String     @id @default(uuid())
+  patientId  String
+  goalId     String
+  start_date DateTime   @default(now())
+  end_date   DateTime?
+  reason     String?
+  changed_by String?
+  created_at DateTime   @default(now())
+  updated_at DateTime   @updatedAt
+  changedBy  User?      @relation("UserChangedGoals", fields: [changed_by], references: [id])
+  goal       GoalOfCare @relation(fields: [goalId], references: [id])
+  patient    Patient    @relation(fields: [patientId], references: [id])
+
   @@index([patientId, start_date])
 }
 
+model PatientTransfer {
+  id                                                String         @id
+  patientId                                         String
+  fromFacilityId                                    String
+  toFacilityId                                      String
+  status                                            TransferStatus @default(REQUESTED)
+  reason                                            String?
+  notes                                             String?
+  urgency                                           UrgencyLevel   @default(ROUTINE)
+  contactPerson                                     String?
+  contactPhone                                      String?
+  requestedAt                                       DateTime       @default(now())
+  acceptedAt                                        DateTime?
+  declinedAt                                        DateTime?
+  cancelledAt                                       DateTime?
+  created_by_user_id                                String?
+  updated_at                                        DateTime
+  Facility_PatientTransfer_fromFacilityIdToFacility Facility       @relation("PatientTransfer_fromFacilityIdToFacility", fields: [fromFacilityId], references: [id])
+  Patient                                           Patient        @relation(fields: [patientId], references: [id])
+  Facility_PatientTransfer_toFacilityIdToFacility   Facility       @relation("PatientTransfer_toFacilityIdToFacility", fields: [toFacilityId], references: [id])
+
+  @@index([fromFacilityId, status])
+  @@index([toFacilityId, status])
+}
+
+enum TransferStatus {
+  REQUESTED
+  ACCEPTED
+  DECLINED
+  CANCELLED
+}
 
 enum UserRole {
   Admin
@@ -366,6 +415,22 @@ enum Gender {
   Female
   Other
   PreferNotToSay
+}
+
+// Track which facilities a patient has belonged to, enabling multi-facility assignment and history
+model PatientFacilityMembership {
+  id         String   @id @default(uuid())
+  patientId  String
+  facilityId String
+  start_at   DateTime @default(now())
+  end_at     DateTime?
+  isCurrent  Boolean  @default(true)
+
+  patient    Patient  @relation(fields: [patientId], references: [id])
+  facility   Facility @relation(fields: [facilityId], references: [id])
+
+  @@index([patientId])
+  @@index([facilityId])
 }
 
 enum IdType {
@@ -451,4 +516,10 @@ enum PlaceOfDeath {
   Home
   HealthFacility
   Other
+}
+
+enum UrgencyLevel {
+  ROUTINE
+  URGENT
+  EMERGENCY
 }
