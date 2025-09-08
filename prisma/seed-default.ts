@@ -17,6 +17,8 @@ async function main() {
   // NOTE: Removed destructive delete of facilities to avoid FK violations (e.g. PatientEnrollment_facilityId_fkey).
   // We now seed facilities idempotently using upsert so existing related data remains intact.
 
+  // ...existing code...
+
   const facilities = [
     // REFERRAL AND TEACHING HOSPITAL
     { name: 'CHUK', code: 'CHUK001', type: 'REFERRAL AND TEACHING HOSPITAL', province: 'Kigali', latitude: -1.955594, longitude: 30.06053 },
@@ -790,139 +792,112 @@ async function main() {
     // Active Treatments
     {
       name: 'Chemotherapy',
-      category: 'Active Treatment',
       description: 'Cancer treatment using chemical substances to destroy cancer cells',
     },
     {
       name: 'Radiotherapy',
-      category: 'Active Treatment',
       description: 'Cancer treatment using high-energy radiation to destroy cancer cells',
     },
     {
       name: 'Dialysis',
-      category: 'Active Treatment',
       description: 'Treatment for kidney failure to remove waste and excess fluid from blood',
     },
     {
       name: 'Antiretroviral Therapy (ART)',
-      category: 'Active Treatment',
       description: 'HIV treatment using combination of antiretroviral drugs',
     },
     {
       name: 'Surgery / Stents',
-      category: 'Active Treatment',
       description: 'Surgical procedures and stent placement for various conditions',
     },
     {
       name: 'Anti-Tuberculosis Treatment',
-      category: 'Active Treatment',
       description: 'Treatment for tuberculosis using combination of antibiotics',
     },
     {
-      name: 'Hormonal Therapy',
-      category: 'Active Treatment',
+      name: 'Hormonal Therapy', 
       description: 'Treatment using hormones for various medical conditions',
     },
     {
       name: 'Blood Transfusions',
-      category: 'Active Treatment',
       description: 'Transfusion of blood or blood components',
     },
     {
       name: 'Diuretics & Cardiac Support',
-      category: 'Active Treatment',
       description: 'Medications for heart conditions and fluid management',
     },
     {
       name: 'Oxygen Therapy',
-      category: 'Active Treatment',
       description: 'Supplemental oxygen treatment for respiratory conditions',
     },
 
     // Non-pharmacological Interventions
     {
       name: 'Positioning and repositioning',
-      category: 'Non-Pharmacological',
       description: 'Proper positioning techniques to improve comfort and prevent complications',
     },
     {
       name: 'Massage therapy',
-      category: 'Non-Pharmacological',
       description: 'Therapeutic massage to reduce pain and promote relaxation',
     },
     {
       name: 'Heat application',
-      category: 'Non-Pharmacological',
       description: 'Application of heat therapy for pain relief and muscle relaxation',
     },
     {
       name: 'Cold application',
-      category: 'Non-Pharmacological',
       description: 'Application of cold therapy to reduce inflammation and pain',
     },
     {
       name: 'Breathing techniques',
-      category: 'Non-Pharmacological',
       description: 'Guided breathing exercises to improve respiratory function and reduce anxiety',
     },
     {
       name: 'Oxygen therapy',
-      category: 'Non-Pharmacological',
-      description: 'Non-invasive oxygen support for respiratory comfort',
+        description: 'Non-invasive oxygen support for respiratory comfort',
     },
     {
       name: 'Hydration support',
-      category: 'Non-Pharmacological',
       description: 'Assistance with maintaining adequate fluid intake',
     },
     {
       name: 'Nutrition support',
-      category: 'Non-Pharmacological',
       description: 'Dietary assistance and nutritional guidance',
     },
     {
       name: 'Physiotherapy',
-      category: 'Non-Pharmacological',
-      description: 'Physical therapy to maintain function and mobility',
+        description: 'Physical therapy to maintain function and mobility',
     },
     {
       name: 'Gentle exercise',
-      category: 'Non-Pharmacological',
       description: 'Low-impact exercises to maintain strength and mobility',
     },
     {
       name: 'Passive range-of-motion exercises',
-      category: 'Non-Pharmacological',
       description: 'Assisted exercises to maintain joint flexibility',
     },
     {
       name: 'Skin care',
-      category: 'Non-Pharmacological',
       description: 'Comprehensive skin care to prevent breakdown and promote comfort',
     },
     {
       name: 'Mouth care',
-      category: 'Non-Pharmacological',
       description: 'Oral hygiene and mouth care for comfort and health',
     },
     {
       name: 'Pressure ulcer prevention',
-      category: 'Non-Pharmacological',
       description: 'Strategies to prevent pressure sores and skin breakdown',
     },
     {
       name: 'Use of pressure-relieving devices',
-      category: 'Non-Pharmacological',
       description: 'Specialized equipment to reduce pressure on vulnerable areas',
     },
     {
       name: 'Energy conservation techniques',
-      category: 'Non-Pharmacological',
       description: 'Strategies to help patients conserve energy for important activities',
     },
     {
       name: 'Use of assistive devices',
-      category: 'Non-Pharmacological',
       description: 'Equipment and tools to assist with daily activities and mobility',
     },
   ];

@@ -55,7 +55,8 @@ export class PatientsController {
   @ApiResponse({ status: 200, description: 'Return the patient.' })
   @ApiResponse({ status: 404, description: 'Patient not found.' })
   findOne(@Param('id') id: string, @Request() req) {
-    return this.patientsService.findOne(id, req.user);
+    // Use readable access: allow origin/destination facilities in transfer context to read
+    return this.patientsService.findOneReadable(id, req.user);
   }
 
   @Patch(':id')

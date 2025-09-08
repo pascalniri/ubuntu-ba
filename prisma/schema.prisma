@@ -366,6 +366,19 @@ model PatientGoalOfCare {
   @@index([patientId, start_date])
 }
 
+enum TransferStatus {
+  REQUESTED
+  ACCEPTED
+  DECLINED
+  CANCELLED
+}
+
+enum UrgencyLevel {
+  ROUTINE
+  URGENT
+  EMERGENCY
+}
+
 model PatientTransfer {
   id                                                String         @id
   patientId                                         String
@@ -391,12 +404,6 @@ model PatientTransfer {
   @@index([toFacilityId, status])
 }
 
-enum TransferStatus {
-  REQUESTED
-  ACCEPTED
-  DECLINED
-  CANCELLED
-}
 
 enum UserRole {
   Admin
@@ -518,8 +525,4 @@ enum PlaceOfDeath {
   Other
 }
 
-enum UrgencyLevel {
-  ROUTINE
-  URGENT
-  EMERGENCY
-}
+// ensure single enum definitions (deduped above)

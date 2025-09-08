@@ -1273,7 +1273,7 @@ describe('PatientsController (Integration)', () => {
         testPatientId,
         createVisitDto,
         {
-          user: { sub: testUser.id },
+          user: { sub: testUser.id, role: 'Admin', facility_id: null },
         },
       );
 
@@ -1301,7 +1301,7 @@ describe('PatientsController (Integration)', () => {
         testPatientId,
         visitWithoutFollowUp,
         {
-          user: { sub: testUser.id },
+          user: { sub: testUser.id, role: 'Admin', facility_id: null },
         },
       );
 
@@ -1323,7 +1323,9 @@ describe('PatientsController (Integration)', () => {
 
   describe('findAllVisits', () => {
     it('should return all visits for a patient', async () => {
-      const result = await controller.findAllVisits(testPatientId);
+      const result = await controller.findAllVisits(testPatientId, {
+        user: { sub: testUser.id, role: 'Admin', facility_id: null },
+      });
 
       expect(Array.isArray(result)).toBe(true);
       expect(result.length).toBeGreaterThan(0);
@@ -1332,14 +1334,20 @@ describe('PatientsController (Integration)', () => {
 
   describe('findOneVisit', () => {
     it('should return a single visit', async () => {
-      const result = await controller.findOneVisit(testVisitId);
+      const result = await controller.findOneVisit(testVisitId, {
+        user: { sub: testUser.id, role: 'Admin', facility_id: null },
+      });
 
       expect(result).toBeDefined();
       expect(result.id).toBe(testVisitId);
     });
 
     it('should throw NotFoundException when visit is not found', async () => {
-      await expect(controller.findOneVisit('non-existent')).rejects.toThrow(
+      await expect(
+        controller.findOneVisit('non-existent', {
+          user: { sub: testUser.id, role: 'Admin', facility_id: null },
+        }),
+      ).rejects.toThrow(
         NotFoundException,
       );
     });
@@ -1352,7 +1360,11 @@ describe('PatientsController (Integration)', () => {
     };
 
     it('should update a visit', async () => {
-      const result = await controller.updateVisit(testVisitId, updateVisitDto);
+      const result = await controller.updateVisit(
+        testVisitId,
+        updateVisitDto,
+        { user: { sub: testUser.id, role: 'Admin', facility_id: null } },
+      );
 
       expect(result).toBeDefined();
       expect(result.id).toBe(testVisitId);
@@ -1362,14 +1374,18 @@ describe('PatientsController (Integration)', () => {
 
     it('should throw NotFoundException when visit is not found', async () => {
       await expect(
-        controller.updateVisit('non-existent', updateVisitDto),
+        controller.updateVisit('non-existent', updateVisitDto, {
+          user: { sub: testUser.id, role: 'Admin', facility_id: null },
+        }),
       ).rejects.toThrow(NotFoundException);
     });
   });
 
   describe('removeVisit', () => {
     it('should soft delete a visit', async () => {
-      const result = await controller.removeVisit(testVisitId);
+      const result = await controller.removeVisit(testVisitId, {
+        user: { sub: testUser.id, role: 'Admin', facility_id: null },
+      });
 
       expect(result).toBeDefined();
       expect(result.deleted_at).toBeDefined();
@@ -1382,20 +1398,26 @@ describe('PatientsController (Integration)', () => {
       expect(deletedVisit?.deleted_at).toBeDefined();
 
       // Verify the visit is not returned in normal queries
-      const visits = await controller.findAllVisits(testPatientId);
+      const visits = await controller.findAllVisits(testPatientId, {
+        user: { sub: testUser.id, role: 'Admin', facility_id: null },
+      });
       expect(visits.find((v) => v.id === testVisitId)).toBeUndefined();
     });
 
     it('should throw NotFoundException when visit is not found', async () => {
-      await expect(controller.removeVisit('non-existent')).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        controller.removeVisit('non-existent', {
+          user: { sub: testUser.id, role: 'Admin', facility_id: null },
+        }),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 
   describe('restoreVisit', () => {
     it('should restore a deleted visit', async () => {
-      const result = await controller.restoreVisit(testVisitId);
+      const result = await controller.restoreVisit(testVisitId, {
+        user: { sub: testUser.id, role: 'Admin', facility_id: null },
+      });
 
       expect(result).toBeDefined();
       expect(result.deleted_at).toBeNull();
@@ -1408,14 +1430,18 @@ describe('PatientsController (Integration)', () => {
       expect(restoredVisit?.deleted_at).toBeNull();
 
       // Verify the visit is returned in normal queries
-      const visits = await controller.findAllVisits(testPatientId);
+      const visits = await controller.findAllVisits(testPatientId, {
+        user: { sub: testUser.id, role: 'Admin', facility_id: null },
+      });
       expect(visits.find((v) => v.id === testVisitId)).toBeDefined();
     });
 
     it('should throw NotFoundException when visit is not found or not deleted', async () => {
-      await expect(controller.restoreVisit('non-existent')).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        controller.restoreVisit('non-existent', {
+          user: { sub: testUser.id, role: 'Admin', facility_id: null },
+        }),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 
@@ -1464,7 +1490,7 @@ describe('PatientsController (Integration)', () => {
         testPatientId,
         createPatientEnrollmentDto,
         {
-          user: { sub: testUser.id },
+          user: { sub: testUser.id, role: 'Admin', facility_id: null },
         },
       );
 
@@ -1529,7 +1555,7 @@ describe('PatientsController (Integration)', () => {
       };
 
       await controller.createEnrollment(testPatientId, initialEnrollmentDto, {
-        user: { sub: testUser.id },
+        user: { sub: testUser.id, role: 'Admin', facility_id: null },
       });
 
       // Then update the enrollment
@@ -1559,7 +1585,7 @@ describe('PatientsController (Integration)', () => {
         testPatientId,
         updateEnrollmentDto,
         {
-          user: { sub: testUser.id },
+          user: { sub: testUser.id, role: 'Admin', facility_id: null },
         },
       );
 
@@ -1660,7 +1686,7 @@ describe('PatientsController (Integration)', () => {
 
       await expect(
         controller.createEnrollment(testPatientId, createPatientEnrollmentDto, {
-          user: { sub: testUser.id },
+          user: { sub: testUser.id, role: 'Admin', facility_id: null },
         }),
       ).rejects.toThrow('Facility not found');
     });
@@ -1689,7 +1715,7 @@ describe('PatientsController (Integration)', () => {
       };
 
       const result = await controller.createEnrollment(testPatientId, dto, {
-        user: { sub: testUser.id },
+        user: { sub: testUser.id, role: 'Admin', facility_id: null },
       });
 
       expect(result.enrollmentInfo.transferIn).toBe(false);
@@ -1770,13 +1796,16 @@ describe('PatientsController (Integration)', () => {
         },
         traditional_medicine: {
           used: true,
-          types: ['African Ginger (Zingiber officinale)'],
-        },
+          types: [
+            { type: 'Herbs', name: 'African Ginger (Zingiber officinale)' },
+          ],
+        } as any,
       };
 
       const result = await controller.createPalliativeCare(
         testPatientId,
         createPalliativeCareDto,
+        { user: { sub: testUser.id, role: 'Admin', facility_id: null } },
       );
 
       expect(result).toBeDefined();
@@ -1854,6 +1883,7 @@ describe('PatientsController (Integration)', () => {
       await controller.createPalliativeCare(
         testPatientId,
         initialPalliativeCareDto,
+        { user: { sub: testUser.id, role: 'Admin', facility_id: null } },
       );
 
       // Then update it
@@ -1890,13 +1920,14 @@ describe('PatientsController (Integration)', () => {
         },
         traditional_medicine: {
           used: true,
-          types: ['Updated Medicine'],
-        },
+          types: [{ type: 'Herbs', name: 'Updated Medicine' }],
+        } as any,
       };
 
       const result = await controller.createPalliativeCare(
         testPatientId,
         updatePalliativeCareDto,
+        { user: { sub: testUser.id, role: 'Admin', facility_id: null } },
       );
 
       expect(result).toBeDefined();
@@ -1965,14 +1996,15 @@ describe('PatientsController (Integration)', () => {
         },
         traditional_medicine: {
           used: true,
-          types: ['African Ginger'],
-        },
+          types: [{ type: 'Herbs', name: 'African Ginger' }],
+        } as any,
       };
 
       await expect(
         controller.createPalliativeCare(
           faker.string.uuid(),
           createPalliativeCareDto,
+          { user: { sub: testUser.id, role: 'Admin', facility_id: null } },
         ),
       ).rejects.toThrow('Patient not found');
     });
@@ -2052,8 +2084,8 @@ describe('PatientsController (Integration)', () => {
           },
           traditional_medicine: {
             used: true,
-            types: ['African Ginger'],
-          },
+            types: [{ type: 'Herbs', name: 'African Ginger' }],
+          } as any,
         },
       };
 
