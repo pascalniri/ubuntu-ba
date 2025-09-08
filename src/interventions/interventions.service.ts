@@ -128,8 +128,6 @@ export class InterventionsService {
 
   async remove(id: string) {
     await this.findOne(id);
-    return this.prisma.intervention.delete({
-      where: { id },
-    });
+  return this.prisma.intervention.update({ where: { id }, data: { deleted_at: new Date() } });
   }
 }

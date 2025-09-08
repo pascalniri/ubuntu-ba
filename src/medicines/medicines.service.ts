@@ -85,20 +85,18 @@ export class MedicinesService {
     await this.findOne(id);
 
     // Only validate name if provided (allow partial description-only updates)
-    if (updateMedicineDto.name) {
-      if (!updateMedicineDto.name.trim()) {
+    if (updateMedicineDto.name !== undefined) {
+      const trimmed = updateMedicineDto.name.trim();
+      if (!trimmed) {
         throw new BadRequestException('Medicine name cannot be empty');
       }
       const existingMedicine = await this.prisma.medicine.findFirst({
-        where: {
-          name: updateMedicineDto.name,
-          id: { not: id },
-          deleted_at: null,
-        },
+        where: { name: trimmed, id: { not: id }, deleted_at: null },
       });
       if (existingMedicine) {
         throw new ConflictException('Medicine with this name already exists');
       }
+      (updateMedicineDto as any).name = trimmed;
     }
 
     const { goalId, goalIds, name, description } = updateMedicineDto as any;
@@ -117,8 +115,6 @@ export class MedicinesService {
 
   async remove(id: string) {
     await this.findOne(id);
-    return this.prisma.medicine.delete({
-      where: { id },
-    });
+  return this.prisma.medicine.delete({ where: { id } });
   }
 }
