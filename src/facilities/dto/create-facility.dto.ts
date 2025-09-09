@@ -1,5 +1,6 @@
+import { IsOptional, IsUUID } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsString, IsNotEmpty, MinLength, IsOptional } from 'class-validator';
+import { IsString, IsNotEmpty, MinLength } from 'class-validator';
 
 export class CreateFacilityDto {
   @ApiProperty({
@@ -84,4 +85,11 @@ export class CreateFacilityDto {
   })
   @IsOptional()
   longitude?: number | null;
+  @ApiPropertyOptional({
+    description: 'ID of the supervising facility (optional)',
+    example: 'prov-hosp-uuid',
+  })
+  @IsOptional()
+  @IsUUID()
+  supervisedByFacilityId?: string;
 }
