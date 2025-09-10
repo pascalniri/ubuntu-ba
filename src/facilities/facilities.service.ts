@@ -14,7 +14,6 @@ const allowedSupervisors: Record<string, string | null> = {
   'Health Post': 'Health Center',
   'Palliative Care Facility': 'Provincial Hospital',
 };
-
 async function validateSupervisor(
   type: string,
   supervisedByFacilityId: string | undefined,
@@ -37,6 +36,22 @@ async function validateSupervisor(
 
 @Injectable()
 export class FacilitiesService {
+  // Return only facilities supervised by a given facility
+  async findSupervisedFacilities(supervisorFacilityId: string) {
+    const result = await this.prisma.facility.findMany({
+      where: {
+        supervisedByFacilityId: supervisorFacilityId,
+        deleted_at: null,
+      },
+      orderBy: {
+        name: 'asc',
+      },
+    });
+    // Log the query result for debugging
+    // eslint-disable-next-line no-console
+    console.log(`findSupervisedFacilities for supervisorFacilityId=${supervisorFacilityId}:`, result);
+    return result;
+  }
   constructor(private prisma: PrismaService) {}
 
   async create(createFacilityDto: CreateFacilityDto) {

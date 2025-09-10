@@ -18,6 +18,60 @@ import { CreateFollowUpDto } from './dto/create-follow-up.dto';
 
 @Injectable()
 export class PatientsService {
+  async findByFacility(facilityId: string, limit: number = 100, page: number = 1, user?: any) {
+    // Authorization: allow if admin, same facility, or facility is supervised by user's facility
+    if (user && user.role !== 'Admin') {
+      if (user.facility_id !== facilityId) {
+        const supervised = await this.prisma.facility.findFirst({ where: { id: facilityId, supervisedByFacilityId: user.facility_id } });
+        if (!supervised) {
+          throw new NotFoundException('Facility not found or access denied');
+        }
+      }
+    }
+    const skip = (page - 1) * limit;
+    // Include patients whose primary facility is this facility OR whose current membership (isCurrent=true) is in this facility.
+  // This ensures transferred-in patients appear even if their original facilityId wasn't updated yet.
+    const where: any = {
+      deleted_at: null,
+      OR: [
+        { facilityId },
+        // Accept any membership referencing the facility (not only isCurrent) to avoid stale flag issues
+        { memberships: { some: { facilityId } } },
+      ],
+    };
+    // Fetch patients first then derive total after distinct filtering to avoid duplicate rows when both conditions match.
+    const rawPatients = await (this.prisma as any).patient.findMany({
+      where,
+      orderBy: { created_at: 'desc' },
+      include: {
+        enrollment: { include: { facility: true } },
+        palliative_care: true,
+        memberships: { include: { facility: true }, orderBy: { start_at: 'desc' } },
+      },
+    });
+    // Debug: log counts for troubleshooting supervised facility empty list
+    try {
+      this.logger.debug(`findByFacility facilityId=${facilityId} rawPatients=${rawPatients.length}`);
+    } catch {}
+    // De-duplicate by id
+    const dedupMap = new Map<string, any>();
+    for (const p of rawPatients) {
+      if (!dedupMap.has(p.id)) dedupMap.set(p.id, p);
+    }
+    const allPatients = Array.from(dedupMap.values());
+    const total = allPatients.length;
+    // Apply pagination AFTER de-duplication for correctness
+    const patients = allPatients.slice(skip, skip + Number(limit));
+    return {
+      data: patients,
+      meta: {
+        total,
+        page: Number(page),
+        limit: Number(limit),
+        totalPages: Math.ceil(total / Number(limit)),
+      },
+    };
+  }
   private readonly logger = new Logger(PatientsService.name);
   constructor(private prisma: PrismaService) {}
 
@@ -85,10 +139,14 @@ export class PatientsService {
     const skip = (page - 1) * limit;
     const where: any = { deleted_at: null, AND: [] };
     if (auditUserRole !== 'Admin' && user?.facility_id) {
+      // Allow visibility of patients in supervising facility tree: either directly at user's facility,
+      // in a facility supervised by user's facility, or with memberships in those facilities.
       where.AND.push({
         OR: [
           { facilityId: user.facility_id },
           { memberships: { some: { facilityId: user.facility_id } } },
+          { facility: { supervisedByFacilityId: user.facility_id } },
+          { memberships: { some: { facility: { supervisedByFacilityId: user.facility_id } } } },
         ],
       });
     }
@@ -147,6 +205,8 @@ export class PatientsService {
         OR: [
           { facilityId: user.facility_id },
           { memberships: { some: { facilityId: user.facility_id } } },
+          { facility: { supervisedByFacilityId: user.facility_id } },
+          { memberships: { some: { facility: { supervisedByFacilityId: user.facility_id } } } },
         ],
       });
     }
@@ -177,7 +237,15 @@ export class PatientsService {
         },
       });
       if (!involved) throw e;
-      return this.prisma.patient.findFirst({ where: { id, deleted_at: null }, include: { enrollment: true, palliative_care: true } });
+      // Read-only fallback: user is involved in a transfer chain; return full related data
+      return this.prisma.patient.findFirst({
+        where: { id, deleted_at: null },
+        include: {
+          enrollment: { include: { facility: true } },
+          palliative_care: true,
+          memberships: { include: { facility: true }, orderBy: { start_at: 'desc' } },
+        },
+      });
     }
   }
 
