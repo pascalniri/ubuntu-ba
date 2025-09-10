@@ -33,6 +33,12 @@ import { CreateFollowUpDto } from './dto/create-follow-up.dto';
 @Controller('v1/patients')
 @UseGuards(JwtAuthGuard)
 export class PatientsController {
+  @Get('by-facility/:facilityId')
+  @ApiOperation({ summary: 'Get all patients for a specific facility (by facilityId)' })
+  @ApiResponse({ status: 200, description: 'Return all patients for the given facility.' })
+  async getPatientsByFacility(@Param('facilityId') facilityId: string, @Query('limit') limit: number = 100, @Query('page') page: number = 1, @Request() req) {
+    return this.patientsService.findByFacility(facilityId, limit, page, req.user);
+  }
   constructor(private readonly patientsService: PatientsService) {}
 
   @Post('register/basic')

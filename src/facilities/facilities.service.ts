@@ -7,8 +7,51 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreateFacilityDto } from './dto/create-facility.dto';
 import { UpdateFacilityDto } from './dto/update-facility.dto';
 
+const allowedSupervisors: Record<string, string | null> = {
+  'Provincial Hospital': null,
+  'District Hospital': 'Provincial Hospital',
+  'Health Center': 'District Hospital',
+  'Health Post': 'Health Center',
+  'Palliative Care Facility': 'Provincial Hospital',
+};
+async function validateSupervisor(
+  type: string,
+  supervisedByFacilityId: string | undefined,
+  prisma: any,
+) {
+  const supervisorType = allowedSupervisors[type] ?? null;
+  if (!supervisedByFacilityId) return undefined;
+  if (!supervisorType)
+    throw new ConflictException('This facility type cannot have a supervisor.');
+  const supervisor = await prisma.facility.findUnique({
+    where: { id: supervisedByFacilityId },
+    select: { id: true, type: true },
+  });
+  if (!supervisor) throw new ConflictException('Supervisor facility not found.');
+  if (supervisor.type.trim().toLowerCase() !== supervisorType.trim().toLowerCase())
+    throw new ConflictException(`Supervisor must be a ${supervisorType}.`);
+  // For creation, the new facility does not have an ID yet, so this check is not needed
+  return { supervisedBy: { connect: { id: supervisor.id } } };
+}
+
 @Injectable()
 export class FacilitiesService {
+  // Return only facilities supervised by a given facility
+  async findSupervisedFacilities(supervisorFacilityId: string) {
+    const result = await this.prisma.facility.findMany({
+      where: {
+        supervisedByFacilityId: supervisorFacilityId,
+        deleted_at: null,
+      },
+      orderBy: {
+        name: 'asc',
+      },
+    });
+    // Log the query result for debugging
+    // eslint-disable-next-line no-console
+    console.log(`findSupervisedFacilities for supervisorFacilityId=${supervisorFacilityId}:`, result);
+    return result;
+  }
   constructor(private prisma: PrismaService) {}
 
   async create(createFacilityDto: CreateFacilityDto) {
@@ -30,8 +73,19 @@ export class FacilitiesService {
       );
     }
 
+    // Supervisor validation and connect
+    const supervisedByConnect = await validateSupervisor(
+      createFacilityDto.type,
+      createFacilityDto.supervisedByFacilityId,
+      this.prisma,
+    );
+    // Remove supervisedByFacilityId from data
+    const { supervisedByFacilityId, ...facilityData } = createFacilityDto;
     return this.prisma.facility.create({
-      data: createFacilityDto,
+      data: {
+        ...facilityData,
+        ...(supervisedByConnect || {}),
+      },
     });
   }
 
@@ -84,9 +138,20 @@ export class FacilitiesService {
       }
     }
 
+    // Supervisor validation and connect
+    const supervisedByConnect = await validateSupervisor(
+      updateFacilityDto.type ?? "",
+      updateFacilityDto.supervisedByFacilityId,
+      this.prisma,
+    );
+    // Remove supervisedByFacilityId from data
+    const { supervisedByFacilityId, ...facilityData } = updateFacilityDto;
     return this.prisma.facility.update({
       where: { id },
-      data: updateFacilityDto,
+      data: {
+        ...facilityData,
+        ...(supervisedByConnect || {}),
+      },
     });
   }
 

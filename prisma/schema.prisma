@@ -8,13 +8,16 @@ datasource db {
 }
 
 model Facility {
-  id                                                       String              @id @default(uuid())
-  name                                                     String
-  code                                                     String              @unique
-  type                                                     String
-  province                                                 String?
-  created_at                                               DateTime            @default(now())
-  updated_at                                               DateTime            @default(now()) @updatedAt
+  id                      String   @id @default(uuid())
+  name                    String
+  code                    String   @unique
+  type                    String
+  supervisedByFacilityId  String?
+  supervisedBy            Facility? @relation("FacilitySupervisor", fields: [supervisedByFacilityId], references: [id])
+  supervises              Facility[] @relation("FacilitySupervisor")
+  province                String?
+  created_at                                               DateTime                    @default(now())
+  updated_at                                               DateTime                    @default(now()) @updatedAt
   deleted_at                                               DateTime?
   latitude                                                 Float?
   longitude                                                Float?
@@ -22,13 +25,13 @@ model Facility {
   district                                                 String?
   sector                                                   String?
   village                                                  String?
-  patients                                                 Patient[]           @relation("FacilityToPatients")
-  referredPatients                                         Patient[]           @relation("FacilityToReferredPatients")
+  patients                                                 Patient[]                   @relation("FacilityToPatients")
+  referredPatients                                         Patient[]                   @relation("FacilityToReferredPatients")
   enrollments                                              PatientEnrollment[]
-  PatientTransfer_PatientTransfer_fromFacilityIdToFacility PatientTransfer[]   @relation("PatientTransfer_fromFacilityIdToFacility")
-  PatientTransfer_PatientTransfer_toFacilityIdToFacility   PatientTransfer[]   @relation("PatientTransfer_toFacilityIdToFacility")
-  users                                                    User[]
   patientMemberships                                       PatientFacilityMembership[]
+  PatientTransfer_PatientTransfer_fromFacilityIdToFacility PatientTransfer[]           @relation("PatientTransfer_fromFacilityIdToFacility")
+  PatientTransfer_PatientTransfer_toFacilityIdToFacility   PatientTransfer[]           @relation("PatientTransfer_toFacilityIdToFacility")
+  users                                                    User[]
 }
 
 model User {
@@ -64,14 +67,14 @@ model PasswordReset {
 }
 
 model Patient {
-  id                     String                 @id @default(uuid())
+  id                     String                         @id @default(uuid())
   idType                 IdType?
-  idNumber               String?                @unique(map: "patient_id_number_unique")
-  passportNumber         String?                @unique(map: "patient_passport_number_unique")
-  applicationNumber      String?                @unique(map: "patient_application_number_unique")
-  refugeeNumber          String?                @unique(map: "patient_refugee_number_unique")
+  idNumber               String?                        @unique(map: "patient_id_number_unique")
+  passportNumber         String?                        @unique(map: "patient_passport_number_unique")
+  applicationNumber      String?                        @unique(map: "patient_application_number_unique")
+  refugeeNumber          String?                        @unique(map: "patient_refugee_number_unique")
   refugeeCamp            String?
-  ubuntuHealthId         String?                @unique
+  ubuntuHealthId         String?                        @unique
   firstname              String?
   lastname               String?
   dateOfBirth            DateTime?
@@ -101,11 +104,11 @@ model Patient {
   nextOfKinPhoneNumber   String?
   hivStatus              HIVStatus?
   createdBy              String
-  created_at             DateTime               @default(now())
-  updated_at             DateTime               @default(now()) @updatedAt
+  created_at             DateTime                       @default(now())
+  updated_at             DateTime                       @default(now()) @updatedAt
   deleted_at             DateTime?
   age                    Int?
-  registrationSource     Int                    @default(0)
+  registrationSource     Int                            @default(0)
   yearOfBirth            Int?
   admissionDate          DateTime?
   cancerDiagnosisId      String?
@@ -124,38 +127,37 @@ model Patient {
   painScore              String?
   placeOfDeath           String?
   selectedFacilityType   String?
-  cancerDiagnosis        Diagnosis?             @relation("DiagnosisToPatients", fields: [cancerDiagnosisId], references: [id])
-  createdByUser          User                   @relation(fields: [createdBy], references: [id])
-  facility               Facility?              @relation("FacilityToPatients", fields: [facilityId], references: [id])
-  referredFromFacility   Facility?              @relation("FacilityToReferredPatients", fields: [referredFromFacilityId], references: [id])
+  cancerDiagnosis        Diagnosis?                     @relation("DiagnosisToPatients", fields: [cancerDiagnosisId], references: [id])
+  createdByUser          User                           @relation(fields: [createdBy], references: [id])
+  facility               Facility?                      @relation("FacilityToPatients", fields: [facilityId], references: [id])
+  referredFromFacility   Facility?                      @relation("FacilityToReferredPatients", fields: [referredFromFacilityId], references: [id])
   enrollment             PatientEnrollment?
+  memberships            PatientFacilityMembership[]
   goalsOfCare            PatientGoalOfCare[]
   palliative_care        PatientPalliativeCare?
   palliativeCareHistory  PatientPalliativeCareHistory[]
   PatientTransfer        PatientTransfer[]
   visits                 PatientVisit[]
-  memberships            PatientFacilityMembership[]
 }
 
 model PatientVisit {
-  id                  String    @id @default(uuid())
-  visit_type          VisitType
-  visit_date          DateTime  @default(now())
-  next_follow_up_date DateTime?
-  notes               String?
-  // Structured discharge metadata
-  discharge_reason             String?
+  id                           String    @id @default(uuid())
+  visit_type                   VisitType
+  visit_date                   DateTime  @default(now())
+  next_follow_up_date          DateTime?
+  notes                        String?
+  attending_user_id            String
+  visit_sequence_id            Int
+  patient_id                   String
+  created_at                   DateTime  @default(now())
+  updated_at                   DateTime  @default(now()) @updatedAt
+  deleted_at                   DateTime?
   discharge_care_instructions  String?
-  discharge_follow_up_location String? // e.g., OPD | IPD | Home | Other
   discharge_datetime           DateTime?
-  attending_user_id   String
-  visit_sequence_id   Int
-  patient_id          String
-  created_at          DateTime  @default(now())
-  updated_at          DateTime  @default(now()) @updatedAt
-  deleted_at          DateTime?
-  attending_user      User      @relation(fields: [attending_user_id], references: [id])
-  patient             Patient   @relation(fields: [patient_id], references: [id])
+  discharge_follow_up_location String?
+  discharge_reason             String?
+  attending_user               User      @relation(fields: [attending_user_id], references: [id])
+  patient                      Patient   @relation(fields: [patient_id], references: [id])
 }
 
 model Medicine {
@@ -315,12 +317,12 @@ model PatientPalliativeCare {
 }
 
 model PatientPalliativeCareHistory {
-  id           String   @id @default(uuid())
-  patient      Patient  @relation(fields: [patientId], references: [id])
-  patientId    String
-  snapshot     Json     // Full snapshot of palliative care plan at time of change
-  changed_by   String?  // user id or email who made the change
-  created_at   DateTime @default(now())
+  id         String   @id @default(uuid())
+  patientId  String
+  snapshot   Json
+  changed_by String?
+  created_at DateTime @default(now())
+  patient    Patient  @relation(fields: [patientId], references: [id])
 }
 
 model GoalOfCare {
@@ -366,19 +368,6 @@ model PatientGoalOfCare {
   @@index([patientId, start_date])
 }
 
-enum TransferStatus {
-  REQUESTED
-  ACCEPTED
-  DECLINED
-  CANCELLED
-}
-
-enum UrgencyLevel {
-  ROUTINE
-  URGENT
-  EMERGENCY
-}
-
 model PatientTransfer {
   id                                                String         @id
   patientId                                         String
@@ -404,6 +393,32 @@ model PatientTransfer {
   @@index([toFacilityId, status])
 }
 
+model PatientFacilityMembership {
+  id         String    @id @default(uuid())
+  patientId  String
+  facilityId String
+  start_at   DateTime  @default(now())
+  end_at     DateTime?
+  isCurrent  Boolean   @default(true)
+  facility   Facility  @relation(fields: [facilityId], references: [id])
+  patient    Patient   @relation(fields: [patientId], references: [id])
+
+  @@index([patientId])
+  @@index([facilityId])
+}
+
+enum TransferStatus {
+  REQUESTED
+  ACCEPTED
+  DECLINED
+  CANCELLED
+}
+
+enum UrgencyLevel {
+  ROUTINE
+  URGENT
+  EMERGENCY
+}
 
 enum UserRole {
   Admin
@@ -422,22 +437,6 @@ enum Gender {
   Female
   Other
   PreferNotToSay
-}
-
-// Track which facilities a patient has belonged to, enabling multi-facility assignment and history
-model PatientFacilityMembership {
-  id         String   @id @default(uuid())
-  patientId  String
-  facilityId String
-  start_at   DateTime @default(now())
-  end_at     DateTime?
-  isCurrent  Boolean  @default(true)
-
-  patient    Patient  @relation(fields: [patientId], references: [id])
-  facility   Facility @relation(fields: [facilityId], references: [id])
-
-  @@index([patientId])
-  @@index([facilityId])
 }
 
 enum IdType {
@@ -524,5 +523,3 @@ enum PlaceOfDeath {
   HealthFacility
   Other
 }
-
-// ensure single enum definitions (deduped above)
