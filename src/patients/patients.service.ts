@@ -255,22 +255,35 @@ export class PatientsService {
       throw new BadRequestException('You can view but not update this patient from your facility');
     }
 
-    const data: Prisma.PatientUpdateInput = Object.entries(updatePatientDto).reduce((acc, [key, value]) => {
-      if (key === 'createdBy') {
-        // skip
-      } else if (value === undefined) {
-        (acc as any)[key] = { set: null };
-      } else {
-        (acc as any)[key] = value as any;
-      }
-      return acc;
-    }, {} as Prisma.PatientUpdateInput);
+    // Flatten accepted scalar fields; ignore any nested wrappers like patientInfo
+    const allowedScalarKeys: (keyof Prisma.PatientUpdateInput)[] = [
+      'firstname','lastname','gender','dateOfBirth','primaryPhoneNumber','secondaryPhoneNumber','emailAddress','nationality','province','district','sector','cell','village','livingAddress','settlementArea','accessToElectricity','latitude','longitude','modeOfTransport','occupation','occupationOther','income','familySize','nextOfKinNames','nextOfKinRelation','nextOfKinPhoneNumber','hivStatus','maritalStatus','ubuntuHealthId','idNumber','passportNumber','refugeeNumber','refugeeCamp','outcome','status','dateOfDeath','emrPatientId','freeTextDiagnosis','hospitalisedId','otherPainMedicine','painMedicine','painScore','placeOfDeath','selectedFacilityType','yearOfBirth','admissionDate','enrollmentDate','dobType'
+    ];
 
-    const updated = await this.prisma.patient.update({ where: { id }, data });
-    if ((updatePatientDto as any).facilityId && (updatePatientDto as any).facilityId !== patient.facilityId) {
+    const data: Prisma.PatientUpdateInput = {};
+    for (const key of allowedScalarKeys) {
+      const val = (updatePatientDto as any)[key];
+      if (val !== undefined) {
+        if (key === 'dateOfBirth' || key === 'admissionDate' || key === 'enrollmentDate') {
+          (data as any)[key] = val ? new Date(val) : null;
+        } else if (key === 'yearOfBirth' || key === 'familySize') {
+          (data as any)[key] = typeof val === 'string' ? parseInt(val, 10) : val;
+        } else {
+          (data as any)[key] = val;
+        }
+      }
+    }
+    (data as any).updated_at = new Date();
+
+    // Execute update only if there is something to change
+    const updated = Object.keys(data).length ? await this.prisma.patient.update({ where: { id }, data }) : patient;
+
+    // Handle facility change -> membership rollover
+    const facilityIdNew = (updatePatientDto as any).facilityId;
+    if (facilityIdNew && facilityIdNew !== patient.facilityId) {
       const now = new Date();
       await (this.prisma as any).patientFacilityMembership.updateMany({ where: { patientId: id, isCurrent: true }, data: { isCurrent: false, end_at: now } });
-      await (this.prisma as any).patientFacilityMembership.create({ data: { patientId: id, facilityId: (updatePatientDto as any).facilityId, start_at: now, isCurrent: true } });
+      await (this.prisma as any).patientFacilityMembership.create({ data: { patientId: id, facilityId: facilityIdNew, start_at: now, isCurrent: true } });
     }
     return updated;
   }
