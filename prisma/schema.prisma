@@ -439,21 +439,7 @@ enum Gender {
   PreferNotToSay
 }
 
-// Track which facilities a patient has belonged to, enabling multi-facility assignment and history
-model PatientFacilityMembership {
-  id         String   @id @default(uuid())
-  patientId  String
-  facilityId String
-  start_at   DateTime @default(now())
-  end_at     DateTime?
-  isCurrent  Boolean  @default(true)
-
-  patient    Patient  @relation(fields: [patientId], references: [id])
-  facility   Facility @relation(fields: [facilityId], references: [id])
-
-  @@index([patientId])
-  @@index([facilityId])
-}
+// Removed duplicate PatientFacilityMembership model (already defined above)
 
 model SafariScaleOption {
   id             Int      @id @default(autoincrement())

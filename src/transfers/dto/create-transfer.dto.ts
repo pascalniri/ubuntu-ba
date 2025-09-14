@@ -1,4 +1,11 @@
-import { IsEnum, IsNotEmpty, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
+import {
+  IsEnum,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  Matches,
+  MaxLength,
+} from 'class-validator';
 
 export class CreateTransferDto {
   @IsString()
@@ -7,12 +14,16 @@ export class CreateTransferDto {
 
   @IsString()
   @IsNotEmpty()
-  @Matches(/^\d{4}-\d{2}-\d{2}$/u, { message: 'transferDate must be in YYYY-MM-DD format' })
+  @Matches(/^\d{4}-\d{2}-\d{2}$/u, {
+    message: 'transferDate must be in YYYY-MM-DD format',
+  })
   transferDate!: string; // YYYY-MM-DD
 
   @IsOptional()
   @IsString()
-  @Matches(/^\d{2}:\d{2}$/u, { message: 'transferTime must be in HH:mm format' })
+  @Matches(/^\d{2}:\d{2}$/u, {
+    message: 'transferTime must be in HH:mm format',
+  })
   transferTime?: string; // HH:mm
 
   @IsOptional()

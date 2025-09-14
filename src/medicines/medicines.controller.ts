@@ -1,8 +1,24 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, Request, Query } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  Request,
+  Query,
+} from '@nestjs/common';
 import { MedicinesService } from './medicines.service';
 import { CreateMedicineDto } from './dto/create-medicine.dto';
 import { UpdateMedicineDto } from './dto/update-medicine.dto';
-import { ApiTags, ApiOperation, ApiResponse, ApiBody, ApiQuery } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBody,
+  ApiQuery,
+} from '@nestjs/swagger';
 
 @ApiTags('Medicines Management')
 // Authentication guard removed per request; endpoints are now public.
@@ -19,12 +35,30 @@ export class MedicinesController {
 
   @Post('batch')
   @ApiOperation({ summary: 'Batch create medicines (optional goal linkage)' })
-  @ApiBody({ schema: { properties: { items: { type: 'array', items: { $ref: '#/components/schemas/CreateMedicineDto' } } }, required: ['items'] } })
-  batch(@Body() body: { items: CreateMedicineDto[] }) { return this.medicinesService.batchCreate(body.items || []); }
+  @ApiBody({
+    schema: {
+      properties: {
+        items: {
+          type: 'array',
+          items: { $ref: '#/components/schemas/CreateMedicineDto' },
+        },
+      },
+      required: ['items'],
+    },
+  })
+  batch(@Body() body: { items: CreateMedicineDto[] }) {
+    return this.medicinesService.batchCreate(body.items || []);
+  }
 
   @Get()
-  @ApiOperation({ summary: 'Get all medicines (optionally filtered by goalId - many-to-many)' })
-  @ApiQuery({ name: 'goalId', required: false, description: 'Return only medicines linked to this Goal of Care' })
+  @ApiOperation({
+    summary: 'Get all medicines (optionally filtered by goalId - many-to-many)',
+  })
+  @ApiQuery({
+    name: 'goalId',
+    required: false,
+    description: 'Return only medicines linked to this Goal of Care',
+  })
   @ApiResponse({ status: 200, description: 'List of medicines' })
   findAll(@Query('goalId') goalId?: string) {
     return this.medicinesService.findAll(goalId);

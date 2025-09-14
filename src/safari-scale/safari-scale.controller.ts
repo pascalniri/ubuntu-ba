@@ -35,7 +35,8 @@ export class SafariScaleController {
   @Post()
   @ApiOperation({
     summary: 'Create a new safari scale option',
-    description: 'Creates a new safari scale option with animal details and management tips',
+    description:
+      'Creates a new safari scale option with animal details and management tips',
   })
   @ApiBody({ type: CreateSafariScaleOptionDto })
   @ApiResponse({
@@ -51,7 +52,9 @@ export class SafariScaleController {
     status: HttpStatus.BAD_REQUEST,
     description: 'Invalid input data',
   })
-  create(@Body() createSafariScaleOptionDto: CreateSafariScaleOptionDto): Promise<SafariScaleOptionResponseDto> {
+  create(
+    @Body() createSafariScaleOptionDto: CreateSafariScaleOptionDto,
+  ): Promise<SafariScaleOptionResponseDto> {
     return this.safariScaleService.create(createSafariScaleOptionDto);
   }
 
@@ -60,9 +63,9 @@ export class SafariScaleController {
     summary: 'Create multiple safari scale options',
     description: 'Creates multiple safari scale options in a single request',
   })
-  @ApiBody({ 
+  @ApiBody({
     type: [CreateSafariScaleOptionDto],
-    description: 'Array of safari scale options to create'
+    description: 'Array of safari scale options to create',
   })
   @ApiResponse({
     status: HttpStatus.CREATED,
@@ -71,20 +74,24 @@ export class SafariScaleController {
   })
   @ApiResponse({
     status: HttpStatus.CONFLICT,
-    description: 'One or more safari scale options with provided animal IDs already exist',
+    description:
+      'One or more safari scale options with provided animal IDs already exist',
   })
   @ApiResponse({
     status: HttpStatus.BAD_REQUEST,
     description: 'Invalid input data or duplicate animal IDs in request',
   })
-  bulkCreate(@Body() createSafariScaleOptionDtos: CreateSafariScaleOptionDto[]): Promise<SafariScaleListResponseDto> {
+  bulkCreate(
+    @Body() createSafariScaleOptionDtos: CreateSafariScaleOptionDto[],
+  ): Promise<SafariScaleListResponseDto> {
     return this.safariScaleService.bulkCreate(createSafariScaleOptionDtos);
   }
 
   @Get()
   @ApiOperation({
     summary: 'Get all safari scale options',
-    description: 'Retrieves all safari scale options, with option to include inactive ones',
+    description:
+      'Retrieves all safari scale options, with option to include inactive ones',
   })
   @ApiQuery({
     name: 'includeInactive',
@@ -99,7 +106,8 @@ export class SafariScaleController {
     type: SafariScaleListResponseDto,
   })
   findAll(
-    @Query('includeInactive', new ParseBoolPipe({ optional: true })) includeInactive?: boolean,
+    @Query('includeInactive', new ParseBoolPipe({ optional: true }))
+    includeInactive?: boolean,
   ): Promise<SafariScaleListResponseDto> {
     return this.safariScaleService.findAll(includeInactive || false);
   }
@@ -124,14 +132,17 @@ export class SafariScaleController {
     status: HttpStatus.NOT_FOUND,
     description: 'Safari scale option not found',
   })
-  findOne(@Param('id', ParseIntPipe) id: number): Promise<SafariScaleOptionResponseDto> {
+  findOne(
+    @Param('id', ParseIntPipe) id: number,
+  ): Promise<SafariScaleOptionResponseDto> {
     return this.safariScaleService.findOne(id);
   }
 
   @Get('animal/:animalId')
   @ApiOperation({
     summary: 'Get safari scale option by animal ID',
-    description: 'Retrieves a specific safari scale option by its animal identifier (e.g., "giraffe")',
+    description:
+      'Retrieves a specific safari scale option by its animal identifier (e.g., "giraffe")',
   })
   @ApiParam({
     name: 'animalId',
@@ -148,7 +159,9 @@ export class SafariScaleController {
     status: HttpStatus.NOT_FOUND,
     description: 'Safari scale option not found',
   })
-  findByAnimalId(@Param('animalId') animalId: string): Promise<SafariScaleOptionResponseDto> {
+  findByAnimalId(
+    @Param('animalId') animalId: string,
+  ): Promise<SafariScaleOptionResponseDto> {
     return this.safariScaleService.findByAnimalId(animalId);
   }
 
@@ -231,7 +244,9 @@ export class SafariScaleController {
     status: HttpStatus.NOT_FOUND,
     description: 'Safari scale option not found',
   })
-  deactivate(@Param('id', ParseIntPipe) id: number): Promise<SafariScaleOptionResponseDto> {
+  deactivate(
+    @Param('id', ParseIntPipe) id: number,
+  ): Promise<SafariScaleOptionResponseDto> {
     return this.safariScaleService.softDelete(id);
   }
 }

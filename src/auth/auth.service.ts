@@ -73,7 +73,10 @@ export class AuthService {
     }
 
     // Only check facility if role is not Admin or DataAnalyst
-    if (createUserDto.role !== 'Admin' && createUserDto.role !== 'DataAnalyst') {
+    if (
+      createUserDto.role !== 'Admin' &&
+      createUserDto.role !== 'DataAnalyst'
+    ) {
       const facility = await this.prisma.facility.findFirst({
         where: {
           id: createUserDto.facility_id,

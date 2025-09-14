@@ -1,17 +1,31 @@
 -- DropForeignKey
-ALTER TABLE "public"."PatientPalliativeCareHistory" DROP CONSTRAINT "PatientPalliativeCareHistory_patientId_fkey";
+ALTER TABLE "public"."PatientPalliativeCareHistory" DROP CONSTRAINT IF EXISTS "PatientPalliativeCareHistory_patientId_fkey";
 
 -- DropIndex
-DROP INDEX "public"."PatientPalliativeCareHistory_patientId_created_at_idx";
+DROP INDEX IF EXISTS "public"."PatientPalliativeCareHistory_patientId_created_at_idx";
 
 -- AlterTable
 ALTER TABLE "public"."PatientPalliativeCareHistory" ALTER COLUMN "id" DROP DEFAULT;
 
 -- AlterTable
-ALTER TABLE "public"."PatientVisit" ADD COLUMN     "discharge_care_instructions" TEXT,
-ADD COLUMN     "discharge_datetime" TIMESTAMP(3),
-ADD COLUMN     "discharge_follow_up_location" TEXT,
-ADD COLUMN     "discharge_reason" TEXT;
+DO $$
+BEGIN
+    BEGIN
+        ALTER TABLE "public"."PatientVisit" ADD COLUMN "discharge_care_instructions" TEXT;
+    EXCEPTION WHEN duplicate_column THEN
+        -- ignore if exists
+        NULL;
+    END;
+    BEGIN
+        ALTER TABLE "public"."PatientVisit" ADD COLUMN "discharge_datetime" TIMESTAMP(3);
+    EXCEPTION WHEN duplicate_column THEN NULL; END;
+    BEGIN
+        ALTER TABLE "public"."PatientVisit" ADD COLUMN "discharge_follow_up_location" TEXT;
+    EXCEPTION WHEN duplicate_column THEN NULL; END;
+    BEGIN
+        ALTER TABLE "public"."PatientVisit" ADD COLUMN "discharge_reason" TEXT;
+    EXCEPTION WHEN duplicate_column THEN NULL; END;
+END $$;
 
 -- CreateTable
 CREATE TABLE "public"."safari_scale_options" (

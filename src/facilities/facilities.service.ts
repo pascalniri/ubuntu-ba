@@ -27,8 +27,11 @@ async function validateSupervisor(
     where: { id: supervisedByFacilityId },
     select: { id: true, type: true },
   });
-  if (!supervisor) throw new ConflictException('Supervisor facility not found.');
-  if (supervisor.type.trim().toLowerCase() !== supervisorType.trim().toLowerCase())
+  if (!supervisor)
+    throw new ConflictException('Supervisor facility not found.');
+  if (
+    supervisor.type.trim().toLowerCase() !== supervisorType.trim().toLowerCase()
+  )
     throw new ConflictException(`Supervisor must be a ${supervisorType}.`);
   // For creation, the new facility does not have an ID yet, so this check is not needed
   return { supervisedBy: { connect: { id: supervisor.id } } };
@@ -48,8 +51,11 @@ export class FacilitiesService {
       },
     });
     // Log the query result for debugging
-    // eslint-disable-next-line no-console
-    console.log(`findSupervisedFacilities for supervisorFacilityId=${supervisorFacilityId}:`, result);
+
+    console.log(
+      `findSupervisedFacilities for supervisorFacilityId=${supervisorFacilityId}:`,
+      result,
+    );
     return result;
   }
   constructor(private prisma: PrismaService) {}
@@ -140,7 +146,7 @@ export class FacilitiesService {
 
     // Supervisor validation and connect
     const supervisedByConnect = await validateSupervisor(
-      updateFacilityDto.type ?? "",
+      updateFacilityDto.type ?? '',
       updateFacilityDto.supervisedByFacilityId,
       this.prisma,
     );

@@ -1347,9 +1347,7 @@ describe('PatientsController (Integration)', () => {
         controller.findOneVisit('non-existent', {
           user: { sub: testUser.id, role: 'Admin', facility_id: null },
         }),
-      ).rejects.toThrow(
-        NotFoundException,
-      );
+      ).rejects.toThrow(NotFoundException);
     });
   });
 
@@ -1360,11 +1358,9 @@ describe('PatientsController (Integration)', () => {
     };
 
     it('should update a visit', async () => {
-      const result = await controller.updateVisit(
-        testVisitId,
-        updateVisitDto,
-        { user: { sub: testUser.id, role: 'Admin', facility_id: null } },
-      );
+      const result = await controller.updateVisit(testVisitId, updateVisitDto, {
+        user: { sub: testUser.id, role: 'Admin', facility_id: null },
+      });
 
       expect(result).toBeDefined();
       expect(result.id).toBe(testVisitId);

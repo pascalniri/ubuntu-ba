@@ -1,12 +1,18 @@
 import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
-import { IsString, IsNotEmpty, IsBoolean, IsOptional, IsNumber, MaxLength } from 'class-validator';
+import {
+  IsString,
+  IsNotEmpty,
+  IsBoolean,
+  IsOptional,
+  IsNumber,
+  MaxLength,
+} from 'class-validator';
 
 export class CreateSafariScaleOptionDto {
-
   @ApiProperty({
     description: 'Unique number identifier key',
     example: '1',
-    maxLength: 50
+    maxLength: 50,
   })
   @IsString()
   @IsNotEmpty()
@@ -16,7 +22,7 @@ export class CreateSafariScaleOptionDto {
   @ApiProperty({
     description: 'Unique animal identifier key',
     example: 'giraffe',
-    maxLength: 50
+    maxLength: 50,
   })
   @IsString()
   @IsNotEmpty()
@@ -26,7 +32,7 @@ export class CreateSafariScaleOptionDto {
   @ApiProperty({
     description: 'Display name of the safari scale option',
     example: 'Giraffe Suffering: Distance',
-    maxLength: 255
+    maxLength: 255,
   })
   @IsString()
   @IsNotEmpty()
@@ -35,7 +41,8 @@ export class CreateSafariScaleOptionDto {
 
   @ApiProperty({
     description: 'Description of the safari scale option',
-    example: 'Setting unrealistic expectations without considering local resources. Expresses skepticism about the local team\'s skills and expertise.'
+    example:
+      "Setting unrealistic expectations without considering local resources. Expresses skepticism about the local team's skills and expertise.",
   })
   @IsString()
   @IsNotEmpty()
@@ -43,7 +50,8 @@ export class CreateSafariScaleOptionDto {
 
   @ApiProperty({
     description: 'Management tips for this safari scale type',
-    example: 'Humbly engage in confident discussions without surpassing the family\'s Ego.'
+    example:
+      "Humbly engage in confident discussions without surpassing the family's Ego.",
   })
   @IsString()
   @IsNotEmpty()
@@ -52,7 +60,7 @@ export class CreateSafariScaleOptionDto {
   @ApiProperty({
     description: 'Emoji icon for the animal',
     example: '🦒',
-    maxLength: 10
+    maxLength: 10,
   })
   @IsString()
   @IsNotEmpty()
@@ -61,7 +69,7 @@ export class CreateSafariScaleOptionDto {
 
   @ApiPropertyOptional({
     description: 'Whether this option is active/available for selection',
-    default: true
+    default: true,
   })
   @IsBoolean()
   @IsOptional()
@@ -69,67 +77,69 @@ export class CreateSafariScaleOptionDto {
 
   @ApiPropertyOptional({
     description: 'Display order for sorting',
-    default: 0
+    default: 0,
   })
   @IsNumber()
   @IsOptional()
   sortOrder?: number;
 }
 
-export class UpdateSafariScaleOptionDto extends PartialType(CreateSafariScaleOptionDto) {}
+export class UpdateSafariScaleOptionDto extends PartialType(
+  CreateSafariScaleOptionDto,
+) {}
 
 export class SafariScaleOptionResponseDto {
   @ApiProperty({
     description: 'Unique identifier for the safari scale option',
-    example: 1
+    example: 1,
   })
   id: number;
 
   @ApiProperty({
     description: 'Unique animal identifier key',
-    example: 'giraffe'
+    example: 'giraffe',
   })
   animalId: string;
 
   @ApiProperty({
     description: 'Display name of the safari scale option',
-    example: 'Giraffe Suffering: Distance'
+    example: 'Giraffe Suffering: Distance',
   })
   name: string;
 
   @ApiProperty({
-    description: 'Description of the safari scale option'
+    description: 'Description of the safari scale option',
   })
   description: string;
 
   @ApiProperty({
-    description: 'Management tips for this safari scale type'
+    description: 'Management tips for this safari scale type',
   })
   managementTips: string;
 
   @ApiProperty({
     description: 'Emoji icon for the animal',
-    example: '🦒'
+    example: '🦒',
   })
   icon: string;
 
   @ApiProperty({
-    description: 'Whether this option is active/available for selection'
+    description: 'Whether this option is active/available for selection',
   })
   isActive: boolean;
 
   @ApiProperty({
-    description: 'Display order for sorting'
+    description: 'Display order for sorting',
   })
   sortOrder: number;
 
   @ApiProperty({
-    description: 'Timestamp when the record was created'
+    description: 'Timestamp when the record was created',
   })
   createdAt: Date;
 
   @ApiProperty({
-    description: 'Timestamp when the record was last updated'
+    description: 'Timestamp when the record was last updated',
   })
   updatedAt: Date;
 }
@@ -137,13 +147,13 @@ export class SafariScaleOptionResponseDto {
 export class SafariScaleListResponseDto {
   @ApiProperty({
     description: 'List of safari scale options',
-    type: [SafariScaleOptionResponseDto]
+    type: [SafariScaleOptionResponseDto],
   })
   data: SafariScaleOptionResponseDto[];
 
   @ApiProperty({
     description: 'Total count of safari scale options',
-    example: 12
+    example: 12,
   })
   total: number;
 }

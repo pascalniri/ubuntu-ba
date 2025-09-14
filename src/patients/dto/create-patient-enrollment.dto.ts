@@ -31,10 +31,17 @@ export class CreatePatientEnrollmentDto {
   visitInfo: VisitInfo;
 
   static validateFacilityId(enrollmentInfo: EnrollmentInfo) {
-    const { transferIn, isSelfReferred, notReferred, facilityId } = enrollmentInfo;
+    const { transferIn, isSelfReferred, notReferred, facilityId } =
+      enrollmentInfo;
     if ((transferIn === true || isSelfReferred === true) && !notReferred) {
-      if (!facilityId || typeof facilityId !== 'string' || facilityId.trim() === '') {
-        throw new Error('facilityId is required when transferIn=true or isSelfReferred=true (optional only if notReferred=true)');
+      if (
+        !facilityId ||
+        typeof facilityId !== 'string' ||
+        facilityId.trim() === ''
+      ) {
+        throw new Error(
+          'facilityId is required when transferIn=true or isSelfReferred=true (optional only if notReferred=true)',
+        );
       }
     }
   }

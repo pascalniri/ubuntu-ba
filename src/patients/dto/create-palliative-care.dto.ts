@@ -102,8 +102,8 @@ export class CreatePalliativeCareDto {
       types: [
         { type: 'Herbs', name: 'African Ginger (Zingiber officinale)' },
         { type: 'Rituals', name: 'Incantation' },
-        { type: 'Other', name: 'Other method' }
-      ]
+        { type: 'Other', name: 'Other method' },
+      ],
     },
   })
   @IsOptional()
