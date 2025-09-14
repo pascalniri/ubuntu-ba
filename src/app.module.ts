@@ -26,6 +26,7 @@ import { AnalyticsModule } from './analytics/analytics.module';
 import { GoalsOfCareModule } from './goals-of-care/goals-of-care.module';
 import { TreatmentsModule } from './treatments/treatments.module';
 import { TransfersModule } from './transfers/transfers.module';
+import { SafariScaleModule } from './safari-scale/safari-scale.module';
 
 @Module({
   imports: [
@@ -59,9 +60,10 @@ import { TransfersModule } from './transfers/transfers.module';
     DashboardModule,
     MapModule,
     GoalsOfCareModule,
-  TreatmentsModule,
-  TransfersModule,
+    TreatmentsModule,
+    TransfersModule,
     AnalyticsModule,
+    SafariScaleModule,
   ],
   controllers: [HealthController],
   providers: [],
