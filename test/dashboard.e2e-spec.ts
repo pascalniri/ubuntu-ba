@@ -27,31 +27,27 @@ describe('DashboardController (e2e)', () => {
     });
 
     // Create admin & user via API (idempotent-ish: ignore 409)
-    await request(app.getHttpServer())
-      .post('/v1/auth/users')
-      .send({
-        email: 'admin-e2e@test.com',
-        password: 'Admin@123',
-        first_name: 'Admin',
-        last_name: 'E2E',
-        phone_number: '+250788000001',
-        gender: 'Male',
-        facility_id: facility.id,
-        role: 'Admin',
-      });
+    await request(app.getHttpServer()).post('/v1/auth/users').send({
+      email: 'admin-e2e@test.com',
+      password: 'Admin@123',
+      first_name: 'Admin',
+      last_name: 'E2E',
+      phone_number: '+250788000001',
+      gender: 'Male',
+      facility_id: facility.id,
+      role: 'Admin',
+    });
 
-    await request(app.getHttpServer())
-      .post('/v1/auth/users')
-      .send({
-        email: 'user-e2e@test.com',
-        password: 'User@123',
-        first_name: 'User',
-        last_name: 'E2E',
-        phone_number: '+250788000002',
-        gender: 'Female',
-        facility_id: facility.id,
-        role: 'FocalPointStaff',
-      });
+    await request(app.getHttpServer()).post('/v1/auth/users').send({
+      email: 'user-e2e@test.com',
+      password: 'User@123',
+      first_name: 'User',
+      last_name: 'E2E',
+      phone_number: '+250788000002',
+      gender: 'Female',
+      facility_id: facility.id,
+      role: 'FocalPointStaff',
+    });
 
     // Login to get tokens
     const adminLogin = await request(app.getHttpServer())

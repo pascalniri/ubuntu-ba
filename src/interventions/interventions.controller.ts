@@ -1,8 +1,24 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, Request, Query } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  Request,
+  Query,
+} from '@nestjs/common';
 import { InterventionsService } from './interventions.service';
 import { CreateInterventionDto } from './dto/create-intervention.dto';
 import { UpdateInterventionDto } from './dto/update-intervention.dto';
-import { ApiOperation, ApiResponse, ApiTags, ApiQuery, ApiBody } from '@nestjs/swagger';
+import {
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+  ApiQuery,
+  ApiBody,
+} from '@nestjs/swagger';
 
 @ApiTags('Interventions Management')
 // Authentication guard removed per request; endpoints are now public.
@@ -23,15 +39,34 @@ export class InterventionsController {
   }
 
   @Post('batch')
-  @ApiOperation({ summary: 'Batch create interventions (optionally attach each to a goal)' })
-  @ApiBody({ schema: { properties: { items: { type: 'array', items: { $ref: '#/components/schemas/CreateInterventionDto' } } }, required: ['items'] } })
+  @ApiOperation({
+    summary: 'Batch create interventions (optionally attach each to a goal)',
+  })
+  @ApiBody({
+    schema: {
+      properties: {
+        items: {
+          type: 'array',
+          items: { $ref: '#/components/schemas/CreateInterventionDto' },
+        },
+      },
+      required: ['items'],
+    },
+  })
   createBatch(@Body() body: { items: CreateInterventionDto[] }) {
     return this.interventionsService.batchCreate(body.items || []);
   }
 
   @Get()
-  @ApiOperation({ summary: 'Get all interventions (optionally filtered by goalId - many-to-many)' })
-  @ApiQuery({ name: 'goalId', required: false, description: 'Return only interventions linked to this Goal of Care' })
+  @ApiOperation({
+    summary:
+      'Get all interventions (optionally filtered by goalId - many-to-many)',
+  })
+  @ApiQuery({
+    name: 'goalId',
+    required: false,
+    description: 'Return only interventions linked to this Goal of Care',
+  })
   @ApiResponse({ status: 200, description: 'Return interventions.' })
   @ApiResponse({ status: 401, description: 'Unauthorized.' })
   findAll(@Query('goalId') goalId?: string) {

@@ -1,4 +1,13 @@
-import { Controller, Get, Post, Param, Body, Query, UseGuards, Request } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Param,
+  Body,
+  Query,
+  UseGuards,
+  Request,
+} from '@nestjs/common';
 import { TransfersService } from './transfers.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CreateTransferDto } from './dto/create-transfer.dto';
@@ -24,13 +33,21 @@ export class TransfersController {
     @Query('limit') limit: string,
     @Query('from') from: string,
     @Query('to') to: string,
-  @Query('name') name: string,
+    @Query('name') name: string,
     @Request() req: any,
   ) {
     const statuses = includeStatuses ? includeStatuses.split(',') : undefined;
     const pageNum = page ? parseInt(page, 10) : undefined;
     const limitNum = limit ? parseInt(limit, 10) : undefined;
-  return this.transfersService.listIncoming(req.user, statuses, pageNum, limitNum, from, to, name);
+    return this.transfersService.listIncoming(
+      req.user,
+      statuses,
+      pageNum,
+      limitNum,
+      from,
+      to,
+      name,
+    );
   }
 
   @Get('outgoing')
@@ -40,13 +57,21 @@ export class TransfersController {
     @Query('limit') limit: string,
     @Query('from') from: string,
     @Query('to') to: string,
-  @Query('name') name: string,
+    @Query('name') name: string,
     @Request() req: any,
   ) {
     const statuses = includeStatuses ? includeStatuses.split(',') : undefined;
     const pageNum = page ? parseInt(page, 10) : undefined;
     const limitNum = limit ? parseInt(limit, 10) : undefined;
-  return this.transfersService.listOutgoing(req.user, statuses, pageNum, limitNum, from, to, name);
+    return this.transfersService.listOutgoing(
+      req.user,
+      statuses,
+      pageNum,
+      limitNum,
+      from,
+      to,
+      name,
+    );
   }
 
   @Post(':transferId/accept')
@@ -54,18 +79,32 @@ export class TransfersController {
     return this.transfersService.accept(req.user, transferId);
   }
 
+  @Post(':transferId/admit')
+  admit(@Param('transferId') transferId: string, @Request() req: any) {
+    return this.transfersService.admit(req.user, transferId);
+  }
+
   @Post(':transferId/decline')
-  decline(@Param('transferId') transferId: string, @Body() body: any, @Request() req: any) {
+  decline(
+    @Param('transferId') transferId: string,
+    @Body() body: any,
+    @Request() req: any,
+  ) {
     return this.transfersService.decline(req.user, transferId, body?.reason);
   }
 
   @Post(':transferId/cancel')
-  cancel(@Param('transferId') transferId: string, @Body() body: any, @Request() req: any) {
+  cancel(
+    @Param('transferId') transferId: string,
+    @Body() body: any,
+    @Request() req: any,
+  ) {
     return this.transfersService.cancel(req.user, transferId, body?.reason);
   }
 
   @Post(':transferId/activate-here')
   activateHere(@Param('transferId') transferId: string, @Request() req: any) {
-    return this.transfersService.activateHere(req.user, transferId);
+    // Backward compatibility: route legacy activate to destination-only admit
+    return this.transfersService.admit(req.user, transferId);
   }
 }

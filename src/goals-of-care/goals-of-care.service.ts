@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateGoalOfCareDto } from './dto/create-goal-of-care.dto';
 import { UpdateGoalOfCareDto } from './dto/update-goal-of-care.dto';
@@ -24,27 +28,64 @@ export class GoalsOfCareService {
   }
 
   async findAll() {
-    const goals = await this.prisma.goalOfCare.findMany({ where: { deleted_at: null }, orderBy: { created_at: 'asc' } });
+    const goals = await this.prisma.goalOfCare.findMany({
+      where: { deleted_at: null },
+      orderBy: { created_at: 'asc' },
+    });
     // For each goal fetch related entities via implicit M:N relations
-      return Promise.all(goals.map(async g => {
+    return Promise.all(
+      goals.map(async (g) => {
         const [interventions, medicines, treatments] = await Promise.all([
-          this.prisma.intervention.findMany({ where: { deleted_at: null, goals: { some: { id: g.id } } }, select: { id: true, name: true, description: true } }).catch(()=>[]),
-          this.prisma.medicine.findMany({ where: { deleted_at: null, goals: { some: { id: g.id } } }, select: { id: true, name: true } }).catch(()=>[]),
-          this.prisma.treatment.findMany({ where: { deleted_at: null, goals: { some: { id: g.id } } }, select: { id: true, name: true } }).catch(()=>[]),
+          this.prisma.intervention
+            .findMany({
+              where: { deleted_at: null, goals: { some: { id: g.id } } },
+              select: { id: true, name: true, description: true },
+            })
+            .catch(() => []),
+          this.prisma.medicine
+            .findMany({
+              where: { deleted_at: null, goals: { some: { id: g.id } } },
+              select: { id: true, name: true },
+            })
+            .catch(() => []),
+          this.prisma.treatment
+            .findMany({
+              where: { deleted_at: null, goals: { some: { id: g.id } } },
+              select: { id: true, name: true },
+            })
+            .catch(() => []),
         ]);
         return { ...g, interventions, medicines, treatments };
-      }));
+      }),
+    );
   }
 
   async findOne(id: string) {
-    const goal = await this.prisma.goalOfCare.findFirst({ where: { id, deleted_at: null } });
+    const goal = await this.prisma.goalOfCare.findFirst({
+      where: { id, deleted_at: null },
+    });
     if (!goal) throw new NotFoundException('Goal not found');
-      const [interventions, medicines, treatments] = await Promise.all([
-        this.prisma.intervention.findMany({ where: { deleted_at: null, goals: { some: { id } } }, select: { id: true, name: true, description: true } }).catch(()=>[]),
-        this.prisma.medicine.findMany({ where: { deleted_at: null, goals: { some: { id } } }, select: { id: true, name: true } }).catch(()=>[]),
-        this.prisma.treatment.findMany({ where: { deleted_at: null, goals: { some: { id } } }, select: { id: true, name: true } }).catch(()=>[]),
-      ]);
-      return { ...goal, interventions, medicines, treatments };
+    const [interventions, medicines, treatments] = await Promise.all([
+      this.prisma.intervention
+        .findMany({
+          where: { deleted_at: null, goals: { some: { id } } },
+          select: { id: true, name: true, description: true },
+        })
+        .catch(() => []),
+      this.prisma.medicine
+        .findMany({
+          where: { deleted_at: null, goals: { some: { id } } },
+          select: { id: true, name: true },
+        })
+        .catch(() => []),
+      this.prisma.treatment
+        .findMany({
+          where: { deleted_at: null, goals: { some: { id } } },
+          select: { id: true, name: true },
+        })
+        .catch(() => []),
+    ]);
+    return { ...goal, interventions, medicines, treatments };
   }
 
   async update(id: string, dto: UpdateGoalOfCareDto) {

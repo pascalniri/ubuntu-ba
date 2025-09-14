@@ -30,15 +30,15 @@ describe('Transfers (e2e)', () => {
     app.useGlobalPipes(new ValidationPipe());
     await app.init();
 
-  // Clean minimal tables used in this test to avoid flakiness
-  // Use raw SQL to avoid client mismatch on model names
-  await prisma.$executeRawUnsafe('DELETE FROM "PatientTransfer"');
-  await prisma.$executeRawUnsafe('DELETE FROM "PatientVisit"');
-  await prisma.$executeRawUnsafe('DELETE FROM "PatientEnrollment"');
-  await prisma.$executeRawUnsafe('DELETE FROM "PatientPalliativeCare"');
-  await prisma.$executeRawUnsafe('DELETE FROM "Patient"');
-  await prisma.$executeRawUnsafe('DELETE FROM "User"');
-  await prisma.$executeRawUnsafe('DELETE FROM "Facility"');
+    // Clean minimal tables used in this test to avoid flakiness
+    // Use raw SQL to avoid client mismatch on model names
+    await prisma.$executeRawUnsafe('DELETE FROM "PatientTransfer"');
+    await prisma.$executeRawUnsafe('DELETE FROM "PatientVisit"');
+    await prisma.$executeRawUnsafe('DELETE FROM "PatientEnrollment"');
+    await prisma.$executeRawUnsafe('DELETE FROM "PatientPalliativeCare"');
+    await prisma.$executeRawUnsafe('DELETE FROM "Patient"');
+    await prisma.$executeRawUnsafe('DELETE FROM "User"');
+    await prisma.$executeRawUnsafe('DELETE FROM "Facility"');
 
     // Create facilities
     const origin = await prisma.facility.create({
@@ -97,7 +97,11 @@ describe('Transfers (e2e)', () => {
     // Create a patient directly in DB associated with origin facility
     const created = await prisma.patient.create({
       data: {
-        createdBy: (await prisma.user.findFirstOrThrow({ where: { email: 'origin@test.com' } })).id,
+        createdBy: (
+          await prisma.user.findFirstOrThrow({
+            where: { email: 'origin@test.com' },
+          })
+        ).id,
         firstname: 'Test',
         lastname: 'Patient',
         facilityId: originFacilityId,
@@ -177,7 +181,9 @@ describe('Transfers (e2e)', () => {
       .set('Authorization', `Bearer ${originUserToken}`)
       .send();
     expect(res.status).toBe(201);
-    const updatedPatient = await prisma.patient.findFirstOrThrow({ where: { id: patientId } });
+    const updatedPatient = await prisma.patient.findFirstOrThrow({
+      where: { id: patientId },
+    });
     expect(updatedPatient.facilityId).toBe(destinationFacilityId);
   });
 });

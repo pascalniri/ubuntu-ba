@@ -267,7 +267,7 @@ describe('FacilitiesController', () => {
         ),
       ]);
 
-      const result = await controller.findAll();
+      const result = await controller.findAll({ user: testUser });
 
       expect(Array.isArray(result)).toBe(true);
       // expect(result.length).toBe(3); // Including the test user's facility

@@ -439,6 +439,26 @@ enum Gender {
   PreferNotToSay
 }
 
+// Removed duplicate PatientFacilityMembership model (already defined above)
+
+model SafariScaleOption {
+  id             Int      @id @default(autoincrement())
+  animalId       String   @unique @map("animal_id") @db.VarChar(50)
+  name           String   @db.VarChar(255)
+  description    String   @db.Text
+  managementTips String   @map("management_tips") @db.Text
+  icon           String   @db.VarChar(10)
+  isActive       Boolean  @default(true) @map("is_active")
+  sortOrder      Int      @default(0) @map("sort_order")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@map("safari_scale_options")
+  @@index([animalId], name: "idx_safari_scale_animal_id")
+  @@index([isActive], name: "idx_safari_scale_is_active")
+  @@index([sortOrder], name: "idx_safari_scale_sort_order")
+}
+
 enum IdType {
   NationalId
   Passport

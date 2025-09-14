@@ -28,8 +28,14 @@ import { isAdmin } from '../auth/helpers/role.helper';
 @UseGuards(JwtAuthGuard)
 export class FacilitiesController {
   @Get('supervised')
-  @ApiOperation({ summary: 'Get facilities supervised by the logged-in user facility' })
-  @ApiResponse({ status: 200, description: 'Return supervised facilities', type: [CreateFacilityDto] })
+  @ApiOperation({
+    summary: 'Get facilities supervised by the logged-in user facility',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Return supervised facilities',
+    type: [CreateFacilityDto],
+  })
   @ApiBearerAuth()
   async getSupervisedFacilities(@Request() req) {
     const userFacilityId = req.user?.facility_id;
@@ -55,11 +61,18 @@ export class FacilitiesController {
   }
 
   @Get()
-  @ApiOperation({ summary: 'Get all facilities or only supervised facilities for supervisor' })
-  @ApiResponse({ status: 200, description: 'Return all facilities or only supervised facilities' })
+  @ApiOperation({
+    summary: 'Get all facilities or only supervised facilities for supervisor',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Return all facilities or only supervised facilities',
+  })
   async findAll(@Request() req) {
     // Debug log user context using NestJS Logger
-    Logger.log(`FacilitiesController.findAll user: ${JSON.stringify(req.user)}`);
+    Logger.log(
+      `FacilitiesController.findAll user: ${JSON.stringify(req.user)}`,
+    );
     const userFacilityId = req.user?.facility_id;
     const userRole = req.user?.role;
     if (userFacilityId && userRole !== 'Admin') {

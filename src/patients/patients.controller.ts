@@ -34,10 +34,25 @@ import { CreateFollowUpDto } from './dto/create-follow-up.dto';
 @UseGuards(JwtAuthGuard)
 export class PatientsController {
   @Get('by-facility/:facilityId')
-  @ApiOperation({ summary: 'Get all patients for a specific facility (by facilityId)' })
-  @ApiResponse({ status: 200, description: 'Return all patients for the given facility.' })
-  async getPatientsByFacility(@Param('facilityId') facilityId: string, @Query('limit') limit: number = 100, @Query('page') page: number = 1, @Request() req) {
-    return this.patientsService.findByFacility(facilityId, limit, page, req.user);
+  @ApiOperation({
+    summary: 'Get all patients for a specific facility (by facilityId)',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Return all patients for the given facility.',
+  })
+  async getPatientsByFacility(
+    @Param('facilityId') facilityId: string,
+    @Query('limit') limit: number = 100,
+    @Query('page') page: number = 1,
+    @Request() req,
+  ) {
+    return this.patientsService.findByFacility(
+      facilityId,
+      limit,
+      page,
+      req.user,
+    );
   }
   constructor(private readonly patientsService: PatientsService) {}
 
@@ -101,7 +116,12 @@ export class PatientsController {
     @Body() createVisitDto: CreateVisitDto,
     @Request() req,
   ) {
-  return this.patientsService.createVisit(id, createVisitDto, req.user.sub, req.user);
+    return this.patientsService.createVisit(
+      id,
+      createVisitDto,
+      req.user.sub,
+      req.user,
+    );
   }
 
   @Get(':id/visits')
@@ -154,8 +174,8 @@ export class PatientsController {
     return this.patientsService.createEnrollment(
       id,
       createPatientEnrollmentDto,
-  req.user.sub,
-  req.user,
+      req.user.sub,
+      req.user,
     );
   }
 
