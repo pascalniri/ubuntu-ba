@@ -46,6 +46,9 @@ model User {
   role                UserRole
   is_active           Boolean             @default(true)
   is_superuser        Boolean             @default(false)
+  two_factor_enabled  Boolean             @default(false)
+  two_factor_secret   String?             // For TOTP (authenticator apps)
+  backup_codes        String[]            // Array of backup codes
   created_at          DateTime            @default(now())
   updated_at          DateTime            @default(now()) @updatedAt
   deleted_at          DateTime?
@@ -54,6 +57,7 @@ model User {
   changedPatientGoals PatientGoalOfCare[] @relation("UserChangedGoals")
   patientVisits       PatientVisit[]
   facility            Facility?           @relation(fields: [facility_id], references: [id])
+  twoFactorTokens     TwoFactorToken[]
 }
 
 model PasswordReset {
@@ -459,6 +463,22 @@ model SafariScaleOption {
   @@index([sortOrder], name: "idx_safari_scale_sort_order")
 }
 
+// Model for 2FA tokens
+model TwoFactorToken {
+  id          String   @id @default(uuid())
+  user_id     String
+  token       String   @unique
+  type        TwoFactorType
+  expires_at  DateTime
+  used_at     DateTime?
+  created_at  DateTime @default(now())
+  
+  user        User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  
+  @@index([user_id])
+  @@index([token])
+}
+
 enum IdType {
   NationalId
   Passport
@@ -542,4 +562,9 @@ enum PlaceOfDeath {
   Home
   HealthFacility
   Other
+}
+
+enum TwoFactorType {
+  EMAIL_VERIFICATION
+  APP_VERIFICATION
 }
