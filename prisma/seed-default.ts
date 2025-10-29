@@ -10,6 +10,7 @@ import {
   EnrollmentType,
 } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
+import { seedSafariScaleOptions } from '../src/safari-scale/safari-scale.seeder';
 
 const prisma = new PrismaClient();
 
@@ -194,6 +195,9 @@ async function main() {
   } else {
     console.log('No facility or admin user found for patient seeding');
   }
+
+  // Seed Safari Scale Options
+  await seedSafariScaleOptions();
 
   // Seed diagnoses
   console.log('Seeding diagnoses...');
