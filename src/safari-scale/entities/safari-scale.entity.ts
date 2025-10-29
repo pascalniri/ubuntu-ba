@@ -12,3 +12,4 @@ export interface SafariScaleOptionEntity {
   createdAt: Date;
   updatedAt: Date;
 }
+

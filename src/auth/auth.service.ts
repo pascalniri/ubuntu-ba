@@ -14,6 +14,7 @@ import {
   RequestPasswordResetDto,
   ConfirmPasswordResetDto,
 } from './dto/password-reset.dto';
+import { TwoFactorService } from '../two-factor-auth/two-factor.service';
 import * as bcrypt from 'bcrypt';
 import { randomBytes } from 'crypto';
 
@@ -23,6 +24,7 @@ export class AuthService {
     private prisma: PrismaService,
     private jwtService: JwtService,
     private configService: ConfigService,
+    private twoFactorService: TwoFactorService,
   ) {}
 
   async login(loginDto: LoginDto) {
@@ -32,6 +34,7 @@ export class AuthService {
         deleted_at: null,
       },
     });
+
     if (!user) {
       throw new UnauthorizedException('Invalid credentials');
     }
@@ -40,8 +43,33 @@ export class AuthService {
       loginDto.password,
       user.password,
     );
+
     if (!isPasswordValid) {
       throw new UnauthorizedException('Invalid credentials');
+    }
+
+    // Check if 2FA is enabled
+    if (user.two_factor_enabled) {
+      if (!loginDto.twoFactorCode) {
+        return {
+          requiresTwoFactor: true,
+          userId: user.id,
+          hasAuthenticatorApp: !!user.two_factor_secret,
+          message:
+            'Two-factor authentication required. Please choose your verification method.',
+        };
+      }
+
+      // Verify 2FA code using login-specific verification
+      const isValidCode = await this.twoFactorService.verifyLoginCode(
+        user.id,
+        loginDto.twoFactorCode,
+      );
+      if (!isValidCode) {
+        throw new UnauthorizedException(
+          'Invalid two-factor authentication code',
+        );
+      }
     }
 
     const payload = {
@@ -49,13 +77,48 @@ export class AuthService {
       email: user.email,
       role: user.role,
       facility_id: user.facility_id,
+      twoFactorVerified: user.two_factor_enabled ? true : undefined,
     };
+
     const token = this.jwtService.sign(payload);
 
     return {
       access_token: token,
       token_type: 'Bearer',
       expires_in: 3600,
+    };
+  }
+
+  // This method handles the second step of login when 2FA is required
+  async secondLogin(email: string) {
+    const user = await this.prisma.user.findFirst({
+      where: {
+        email,
+        deleted_at: null,
+      },
+    });
+    if (!user) {
+      throw new UnauthorizedException('Invalid credentials');
+    }
+
+    if (user.two_factor_enabled) {
+      await this.twoFactorService.sendEmailVerificationCode(
+        user.id,
+        'EMAIL_VERIFICATION',
+      );
+
+      return {
+        success: true,
+        twoFactorRequired: true,
+        message: 'Verification code sent to your email',
+      };
+    }
+
+    // If no 2FA, just continue login
+    return {
+      success: true,
+      twoFactorRequired: false,
+      message: 'Login successful, no 2FA required',
     };
   }
 

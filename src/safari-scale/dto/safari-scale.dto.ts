@@ -14,9 +14,8 @@ export class CreateSafariScaleOptionDto {
     example: '1',
     maxLength: 50,
   })
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(50)
+  // @IsNotEmpty()
+  // @MaxLength(50)
   id: number;
 
   @ApiProperty({
