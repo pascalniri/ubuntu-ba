@@ -10,6 +10,7 @@ import {
   EnrollmentType,
 } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
+import { seedSafariScaleOptions } from '../src/safari-scale/safari-scale.seeder';
 
 const prisma = new PrismaClient();
 
@@ -42,7 +43,7 @@ async function main() {
     { name: 'RWAMAGANA PROV HOSPITAL', code: 'RWPH015', type: 'PROVINCIAL HOSPITAL', province: 'Eastern', latitude: -1.95043, longitude: 30.433702 },
 
     // DISTRICT HOSPITALS
-  { name: "KABGAYI DISTRICT HOSPITAL", code: "KBYDH", type: "DISTRICT HOSPITAL", province: "Southern", latitude: -2.1036, longitude: 29.1036 },
+  { name: "KABGAYI DISTRICT HOSPITAL", code: "KBYDH", type: "DISTRICT HOSPITAL", province: "Southern", latitude: -2.1036, longitude: 29.7508 },
   { name: "KABUTARE DISTRICT HOSPITAL", code: "KBUTH", type: "DISTRICT HOSPITAL", province: "Southern", latitude: -2.6076, longitude: 29.7478 },
   { name: "KADUHA DISTRICT HOSPITAL", code: "KDHDH", type: "DISTRICT HOSPITAL", province: "Southern", latitude: -2.3333, longitude: 29.5259 },
   { name: "KIBAGABAGA DISTRICT HOSPITAL", code: "KBH021", type: "DISTRICT HOSPITAL", province: "Kigali", latitude: -1.9306, longitude: 30.1119 },
@@ -85,7 +86,7 @@ async function main() {
   // HEALTH CENTERS (Sample Selection)
   { name: 'MUHIMA HEALTH CENTER', code: 'MHC025', type: 'HEALTH CENTER', province: 'Kigali', latitude: -1.9575, longitude: 30.0685 },	
   { name: 'BIRYOGO HC', code: 'BYHC026', type: 'HEALTH CENTER', province: 'Kigali', latitude: -1.9568, longitude: 30.0732 },
-  { name: 'BUGARAMA HC', code: 'BGHC027', type: 'HEALTH CENTER', province: 'Western', latitude: -1.7031, longitude: 29.2385 },
+  { name: 'BUGARAMA HC', code: 'BGHC027', type: 'HEALTH CENTER', province: 'Western', latitude: -2.6956, longitude: 29.0125 },
   { name: 'BUSHOKA HC', code: 'BSHC028', type: 'HEALTH CENTER', province: 'Northern', latitude: -1.5022, longitude:	29.7927 },
   { name: 'BYUMBA HEALTH CENTER', code: 'BYHC029', type: 'HEALTH CENTER', province: 'Northern', latitude: -1.5773, longitude:	29.8197 },
 
@@ -194,6 +195,9 @@ async function main() {
   } else {
     console.log('No facility or admin user found for patient seeding');
   }
+
+  // Seed Safari Scale Options
+  await seedSafariScaleOptions();
 
   // Seed diagnoses
   console.log('Seeding diagnoses...');
