@@ -16,7 +16,7 @@ import {
   ElectricityAccess,
   HIVStatus,
 } from '@prisma/client';
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 
 export class CreatePatientDto {
@@ -123,7 +123,7 @@ export class CreatePatientDto {
   @IsOptional()
   maritalStatus?: MaritalStatus;
 
-  @ApiProperty({
+  @ApiPropertyOptional({
     description: 'Primary phone number',
     example: '+250788123456',
     required: false,
@@ -132,7 +132,7 @@ export class CreatePatientDto {
   @IsOptional()
   primaryPhoneNumber?: string;
 
-  @ApiProperty({
+  @ApiPropertyOptional({
     description: 'Secondary phone number',
     example: '+250788123456',
     required: false,
@@ -141,7 +141,7 @@ export class CreatePatientDto {
   @IsOptional()
   secondaryPhoneNumber?: string;
 
-  @ApiProperty({
+  @ApiPropertyOptional({
     description: 'Email address',
     example: 'admin@ubuntuhealth.org',
     required: false,

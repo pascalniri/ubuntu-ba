@@ -17,19 +17,9 @@ export interface EnrollmentInfo {
   ppsScale?: number;
 }
 
-export interface VisitInfo {
-  visit_type: VisitType;
-  next_follow_up_date: Date;
-  notes: string;
-  visit_sequence_id: number;
-}
-
 export class CreatePatientEnrollmentDto {
   @ApiProperty({ type: Object })
   enrollmentInfo: EnrollmentInfo;
-
-  @ApiProperty({ type: Object })
-  visitInfo: VisitInfo;
 
   @ApiProperty({
     description: 'HIV status',

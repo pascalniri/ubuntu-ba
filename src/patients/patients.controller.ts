@@ -197,6 +197,7 @@ export class PatientsController {
       id,
       createPalliativeCareDto,
       req.user,
+      req.user.sub,
     );
   }
 

@@ -1,14 +1,5 @@
-import {
-  IsArray,
-  IsBoolean,
-  IsDate,
-  IsEnum,
-  IsJSON,
-  IsOptional,
-  IsString,
-} from 'class-validator';
+import { IsArray, IsJSON, IsOptional, IsString } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
-import { Transform } from 'class-transformer';
 import { VisitType } from '@prisma/client';
 
 export interface VisitInfo {
@@ -122,6 +113,7 @@ export class CreatePalliativeCareDto {
     types?: Array<{ type: 'Herbs' | 'Rituals' | 'Other'; name: string }>;
   };
 
-  @ApiProperty({ type: Object })
-  visitInfo: VisitInfo;
+  @ApiProperty({ type: Object, required: false })
+  @IsOptional()
+  visitInfo?: VisitInfo;
 }

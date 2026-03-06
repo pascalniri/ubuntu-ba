@@ -516,9 +516,63 @@ export class PatientsService {
     ];
 
     const data: any = {};
+    const keepEmptyAsNull = new Set<string>(['dateOfDeath']);
     for (const key of allowedKeys) {
       if (Object.prototype.hasOwnProperty.call(updatePatientDto, key)) {
-        (data as any)[key] = (updatePatientDto as any)[key];
+        const value = (updatePatientDto as any)[key];
+
+        // Ignore omitted/undefined fields so partial updates do not wipe data.
+        if (value === undefined) {
+          continue;
+        }
+
+        // Ignore blank strings by default to avoid accidental destructive updates
+        // from form payloads that submit empty values for untouched fields.
+        if (typeof value === 'string' && value.trim() === '') {
+          if (keepEmptyAsNull.has(String(key))) {
+            (data as any)[key] = null;
+          }
+          continue;
+        }
+
+        (data as any)[key] = value;
+      }
+    }
+
+    // Keep identification fields coherent when ID type changes.
+    if (Object.prototype.hasOwnProperty.call(data, 'idType')) {
+      switch (data.idType) {
+        case 'NationalId':
+        case 'ForeignId':
+          data.passportNumber = null;
+          data.applicationNumber = null;
+          data.refugeeNumber = null;
+          data.refugeeCamp = null;
+          break;
+        case 'Passport':
+          data.idNumber = null;
+          data.applicationNumber = null;
+          data.refugeeNumber = null;
+          data.refugeeCamp = null;
+          break;
+        case 'ApplicationNumber':
+          data.idNumber = null;
+          data.passportNumber = null;
+          data.refugeeNumber = null;
+          data.refugeeCamp = null;
+          break;
+        case 'RefugeeId':
+          data.idNumber = null;
+          data.passportNumber = null;
+          data.applicationNumber = null;
+          break;
+        case 'NoDocument':
+          data.idNumber = null;
+          data.passportNumber = null;
+          data.applicationNumber = null;
+          data.refugeeNumber = null;
+          data.refugeeCamp = null;
+          break;
       }
     }
 
@@ -527,7 +581,6 @@ export class PatientsService {
     for (const f of dateFields) {
       if (data[f]) data[f] = new Date(data[f]);
     }
-    if (data.dateOfDeath === '') data.dateOfDeath = null; // allow clearing string fields
     const numberFields = ['latitude', 'longitude', 'familySize', 'age', 'yearOfBirth'] as const;
     for (const f of numberFields) {
       if (data[f] !== undefined && data[f] !== null && data[f] !== '')
@@ -596,7 +649,7 @@ export class PatientsService {
       where: { id: patientId, deleted_at: null },
     });
     if (!patientExists) throw new NotFoundException('Patient not found');
-    const { enrollmentInfo, visitInfo } = createPatientEnrollmentDto;
+    const { enrollmentInfo } = createPatientEnrollmentDto;
     try {
       CreatePatientEnrollmentDto.validateFacilityId(enrollmentInfo);
     } catch (err: any) {
@@ -623,17 +676,6 @@ export class PatientsService {
       throw new ConflictException(
         'Only one of transferIn, isSelfReferred, or notReferred can be true',
       );
-
-    const visit = await this.prisma.patientVisit.create({
-      data: {
-        ...visitInfo,
-        next_follow_up_date: visitInfo.next_follow_up_date
-          ? new Date(visitInfo.next_follow_up_date)
-          : undefined,
-        patient_id: patientId,
-        attending_user_id: userId,
-      },
-    });
 
     const existingEnrollment = await this.prisma.patientEnrollment.findUnique({
       where: { patientId },
@@ -686,13 +728,14 @@ export class PatientsService {
         data: createData,
       });
     }
-    return { enrollmentInfo: enrollment, visitInfo: visit };
+    return { enrollmentInfo: enrollment, visitInfo: undefined as any };
   }
 
   async createPalliativeCare(
     id: string,
     createPalliativeCareDto: CreatePalliativeCareDto,
     user?: any,
+    userId?: string,
   ) {
     if (user) await this.assertCanEditCurrentFacility(id, user);
     const patient = await this.prisma.patient.findUnique({
@@ -701,7 +744,7 @@ export class PatientsService {
     });
     if (!patient) throw new NotFoundException('Patient not found');
 
-    const { safari_concept_scale, traditional_medicine, ...rest } =
+    const { safari_concept_scale, traditional_medicine, visitInfo, ...rest } =
       createPalliativeCareDto;
     const data: any = { ...rest };
     if (safari_concept_scale) data.safari_concept_scale = safari_concept_scale;
@@ -718,6 +761,27 @@ export class PatientsService {
         data: { ...data, patient: { connect: { id } } },
       });
     }
+    let visit: any = null;
+    if (visitInfo) {
+      const attendingUserId = userId ?? user?.sub;
+      if (!attendingUserId) {
+        throw new BadRequestException(
+          'User context is required to create a patient visit',
+        );
+      }
+
+      visit = await this.prisma.patientVisit.create({
+        data: {
+          ...visitInfo,
+          next_follow_up_date: visitInfo.next_follow_up_date
+            ? new Date(visitInfo.next_follow_up_date)
+            : undefined,
+          patient_id: id,
+          attending_user_id: attendingUserId,
+        },
+      });
+    }
+
     try {
       await (this.prisma as any).patientPalliativeCareHistory.create({
         data: {
@@ -729,7 +793,7 @@ export class PatientsService {
     } catch (e) {
       this.logger.warn('Failed to save palliative care history snapshot');
     }
-    return saved;
+    return { ...saved, visit };
   }
 
   async getPalliativeCareHistory(patientId: string, user: any) {
@@ -767,6 +831,7 @@ export class PatientsService {
         patientId,
         createFollowUpDto.palliative_care_info_update,
         user,
+        userId,
       );
     return {
       message: 'Follow-up created successfully',
