@@ -303,13 +303,4 @@ export class CreatePatientDto {
   @IsString()
   @IsOptional()
   nextOfKinPhoneNumber?: string;
-
-  @ApiProperty({
-    description: 'HIV status',
-    enum: HIVStatus,
-    example: HIVStatus.Positive,
-  })
-  @IsEnum(HIVStatus)
-  @IsOptional()
-  hivStatus?: HIVStatus;
 }

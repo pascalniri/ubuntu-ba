@@ -9,6 +9,14 @@ import {
 } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
+import { VisitType } from '@prisma/client';
+
+export interface VisitInfo {
+  visit_type: VisitType;
+  next_follow_up_date: Date;
+  notes: string;
+  visit_sequence_id: number;
+}
 
 export class CreatePalliativeCareDto {
   @ApiProperty({
@@ -113,4 +121,7 @@ export class CreatePalliativeCareDto {
     description?: string;
     types?: Array<{ type: 'Herbs' | 'Rituals' | 'Other'; name: string }>;
   };
+
+  @ApiProperty({ type: Object })
+  visitInfo: VisitInfo;
 }

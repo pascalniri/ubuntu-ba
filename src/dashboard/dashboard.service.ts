@@ -7,50 +7,72 @@ import { LostToFollowUpPatientDto } from './dto/lost-to-follow-up.dto';
 
 @Injectable()
 export class DashboardService {
+  private static readonly DAY_IN_MS = 1000 * 60 * 60 * 24;
+
   constructor(private prisma: PrismaService) {}
+
+  // Counts unique patients whose latest non-deleted visit at/before asOf
+  // has a follow-up date in the past.
+  private async countLateFollowUpPatients(asOf: Date): Promise<number> {
+    const latestVisitsPerPatient = await this.prisma.patientVisit.findMany({
+      where: {
+        deleted_at: null,
+        visit_date: { lte: asOf },
+        patient: { deleted_at: null },
+      },
+      distinct: ['patient_id'],
+      orderBy: [
+        { patient_id: 'asc' },
+        { visit_date: 'desc' },
+        { created_at: 'desc' },
+      ],
+      select: {
+        patient_id: true,
+        next_follow_up_date: true,
+      },
+    });
+
+    return latestVisitsPerPatient.filter(
+      (visit) =>
+        !!visit.next_follow_up_date && visit.next_follow_up_date < asOf,
+    ).length;
+  }
 
   async getAdminDashboard() {
     const now = new Date();
     const startOfThisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
     const startOfLastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
 
-    // 1. Palliative Care Patients (patients with a palliative_care record)
-    const palliativeThisMonth = await this.prisma.patient.count({
+    // 1. Palliative Care Patients (current snapshot + month-over-month new additions delta)
+    const palliativeCount = await this.prisma.patientPalliativeCare.count({
       where: {
-        palliative_care: {
-          NOT: { deleted_at: { not: null } },
+        deleted_at: null,
+        patient: { deleted_at: null },
+      },
+    });
+    const palliativeNewThisMonth =
+      await this.prisma.patientPalliativeCare.count({
+        where: {
+          deleted_at: null,
+          patient: { deleted_at: null },
+          created_at: { gte: startOfThisMonth, lt: now },
         },
-        created_at: { gte: startOfThisMonth },
-        deleted_at: null,
-      },
-    });
-    const palliativeLastMonth = await this.prisma.patient.count({
-      where: {
-        palliative_care: {
-          NOT: { deleted_at: { not: null } },
+      });
+    const palliativeNewLastMonth =
+      await this.prisma.patientPalliativeCare.count({
+        where: {
+          deleted_at: null,
+          patient: { deleted_at: null },
+          created_at: { gte: startOfLastMonth, lt: startOfThisMonth },
         },
-        created_at: { gte: startOfLastMonth, lt: startOfThisMonth },
-        deleted_at: null,
-      },
-    });
+      });
 
-    // 2. Late Follow-ups (patients whose next_follow_up_date is before now and not null)
-    const lateFollowUpsThisMonth = await this.prisma.patientVisit.count({
-      where: {
-        next_follow_up_date: { lt: now, not: null },
-        created_at: { gte: startOfThisMonth },
-        deleted_at: null,
-      },
-    });
-    const lateFollowUpsLastMonth = await this.prisma.patientVisit.count({
-      where: {
-        next_follow_up_date: { lt: startOfThisMonth, not: null },
-        created_at: { gte: startOfLastMonth, lt: startOfThisMonth },
-        deleted_at: null,
-      },
-    });
+    // 2. Late Follow-ups (unique patients currently overdue by latest visit)
+    const lateFollowUpsNow = await this.countLateFollowUpPatients(now);
+    const lateFollowUpsAtMonthStart =
+      await this.countLateFollowUpPatients(startOfThisMonth);
 
-    // 3. Facility Staff (FocalPointStaff, Doctor, Nurse, DataManager, MEOfficer)
+    // 3. Facility Staff (current snapshot + month-over-month new additions delta)
     const staffRoles: UserRole[] = [
       UserRole.FocalPointStaff,
       UserRole.Doctor,
@@ -59,58 +81,72 @@ export class DashboardService {
       UserRole.MEOfficer,
       UserRole.DataAnalyst,
     ];
-    const staffThisMonth = await this.prisma.user.count({
+    const staffCount = await this.prisma.user.count({
       where: {
         role: { in: staffRoles },
         is_active: true,
-        created_at: { lte: now },
         deleted_at: null,
       },
     });
-    const staffLastMonth = await this.prisma.user.count({
+    const staffNewThisMonth = await this.prisma.user.count({
       where: {
         role: { in: staffRoles },
         is_active: true,
-        created_at: { lte: startOfLastMonth },
+        created_at: { gte: startOfThisMonth },
+        deleted_at: null,
+      },
+    });
+    const staffNewLastMonth = await this.prisma.user.count({
+      where: {
+        role: { in: staffRoles },
+        is_active: true,
+        created_at: { gte: startOfLastMonth, lt: startOfThisMonth },
         deleted_at: null,
       },
     });
 
-    // 4. Community Health Reps (CHO, CHOSupervisor)
+    // 4. Community Health Reps (current snapshot + month-over-month new additions delta)
     const repRoles: UserRole[] = [UserRole.CHO, UserRole.CHOSupervisor];
-    const repsThisMonth = await this.prisma.user.count({
+    const repsCount = await this.prisma.user.count({
       where: {
         role: { in: repRoles },
         is_active: true,
-        created_at: { lte: now },
         deleted_at: null,
       },
     });
-    const repsLastMonth = await this.prisma.user.count({
+    const repsNewThisMonth = await this.prisma.user.count({
       where: {
         role: { in: repRoles },
         is_active: true,
-        created_at: { lte: startOfLastMonth },
+        created_at: { gte: startOfThisMonth },
+        deleted_at: null,
+      },
+    });
+    const repsNewLastMonth = await this.prisma.user.count({
+      where: {
+        role: { in: repRoles },
+        is_active: true,
+        created_at: { gte: startOfLastMonth, lt: startOfThisMonth },
         deleted_at: null,
       },
     });
 
     return {
       palliativeCarePatients: {
-        count: palliativeThisMonth,
-        change: palliativeThisMonth - palliativeLastMonth,
+        count: palliativeCount,
+        change: palliativeNewThisMonth - palliativeNewLastMonth,
       },
       lateFollowUps: {
-        count: lateFollowUpsThisMonth,
-        change: lateFollowUpsThisMonth - lateFollowUpsLastMonth,
+        count: lateFollowUpsNow,
+        change: lateFollowUpsNow - lateFollowUpsAtMonthStart,
       },
       facilityStaff: {
-        count: staffThisMonth,
-        change: staffThisMonth - staffLastMonth,
+        count: staffCount,
+        change: staffNewThisMonth - staffNewLastMonth,
       },
       communityHealthReps: {
-        count: repsThisMonth,
-        change: repsThisMonth - repsLastMonth,
+        count: repsCount,
+        change: repsNewThisMonth - repsNewLastMonth,
       },
     };
   }
@@ -124,53 +160,111 @@ export class DashboardService {
   ): Promise<LostToFollowUpPatientDto[]> {
     const now = new Date();
     const daysLateThreshold = 1;
+    const thresholdDate = new Date(
+      now.getTime() - daysLateThreshold * DashboardService.DAY_IN_MS,
+    );
 
     // Build patient filters
     const patientFilters: any = {
       deleted_at: null,
-      outcome: 'Lost to Followup',
+      visits: {
+        some: {
+          deleted_at: null,
+          next_follow_up_date: { lt: thresholdDate },
+        },
+      },
     };
+
     if (query.region) {
       patientFilters.province = query.region;
     }
+
     if (query.search) {
       patientFilters.OR = [
         { firstname: { contains: query.search, mode: 'insensitive' } },
         { lastname: { contains: query.search, mode: 'insensitive' } },
         { id: { contains: query.search, mode: 'insensitive' } },
+        { ubuntuHealthId: { contains: query.search, mode: 'insensitive' } },
+        { emrPatientId: { contains: query.search, mode: 'insensitive' } },
       ];
     }
+
     if (user?.role !== 'Admin' && user?.facility_id) {
-      patientFilters.facilityId = user.facility_id;
+      patientFilters.AND = [
+        {
+          OR: [
+            { facilityId: user.facility_id },
+            {
+              memberships: {
+                some: { facilityId: user.facility_id, isCurrent: true },
+              },
+            },
+            {
+              AND: [
+                {
+                  PatientTransfer: {
+                    some: {
+                      toFacilityId: user.facility_id,
+                      status: 'ACCEPTED',
+                    },
+                  },
+                },
+                {
+                  visits: {
+                    some: {
+                      visit_type: 'IPD',
+                      discharge_datetime: null,
+                      deleted_at: null,
+                    },
+                  },
+                },
+              ],
+            },
+          ],
+        },
+      ];
     }
 
-    // Get all patients with outcome 'Lost to Followup'
+    // Candidate patients, then keep only those whose latest visit is truly overdue.
     const patients = await this.prisma.patient.findMany({
       where: patientFilters,
       include: {
+        palliative_care: { select: { id: true } },
         visits: {
-          orderBy: { visit_date: 'desc' },
+          where: { deleted_at: null },
+          orderBy: [{ visit_date: 'desc' }, { created_at: 'desc' }],
+          take: 1,
+          select: {
+            visit_date: true,
+            created_at: true,
+            next_follow_up_date: true,
+          },
         },
       },
     });
 
-    // Map patients to DTOs, using latest visit if available
+    // Map patients to DTOs from latest visit and threshold rules.
     const result: LostToFollowUpPatientDto[] = [];
+
     for (const patient of patients) {
-      let lastVisitDate = patient.created_at;
-      let daysLate = 0;
-      let program = 'Paper-based';
-      if (patient.visits && patient.visits.length > 0) {
-        const latestVisit = patient.visits[0];
-        lastVisitDate = latestVisit.visit_date || latestVisit.created_at;
-        if (latestVisit.next_follow_up_date) {
-          daysLate = Math.floor(
-            (now.getTime() - latestVisit.next_follow_up_date.getTime()) /
-              (1000 * 60 * 60 * 24),
-          );
-        }
-        program = 'Palliative Care';
+      const latestVisit = patient.visits[0];
+      if (!latestVisit?.next_follow_up_date) {
+        continue;
       }
+
+      if (latestVisit.next_follow_up_date >= thresholdDate) {
+        continue;
+      }
+
+      const lastVisitDate = latestVisit.visit_date || latestVisit.created_at;
+      const daysLate = Math.max(
+        0,
+        Math.floor(
+          (now.getTime() - latestVisit.next_follow_up_date.getTime()) /
+            DashboardService.DAY_IN_MS,
+        ),
+      );
+
       result.push({
         id: patient.id,
         ubuntuHealthId: patient.ubuntuHealthId ?? '',
@@ -182,9 +276,10 @@ export class DashboardService {
         lastVisit: lastVisitDate.toISOString().split('T')[0],
         daysLate,
         phone: patient.primaryPhoneNumber ?? '',
-        program,
+        program: patient.palliative_care ? 'Palliative Care' : 'Paper-based',
       });
     }
-    return result;
+
+    return result.sort((a, b) => b.daysLate - a.daysLate);
   }
 }

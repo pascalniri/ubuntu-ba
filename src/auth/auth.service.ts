@@ -10,6 +10,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { ConfigService } from '@nestjs/config';
 import { LoginDto } from './dto/login.dto';
 import { CreateUserDto } from './dto/create-user.dto';
+import { UpdateUserDto } from './dto/update-user.dto';
 import {
   RequestPasswordResetDto,
   ConfirmPasswordResetDto,
@@ -280,6 +281,141 @@ export class AuthService {
     });
 
     return dbUser;
+  }
+
+  async getUserById(id: string) {
+    const user = await this.prisma.user.findFirst({
+      where: {
+        id,
+        deleted_at: null,
+      },
+      select: {
+        id: true,
+        email: true,
+        first_name: true,
+        last_name: true,
+        phone_number: true,
+        gender: true,
+        facility_id: true,
+        facility: {
+          select: {
+            id: true,
+            name: true,
+            type: true,
+          },
+        },
+        role: true,
+        is_active: true,
+        is_superuser: true,
+        created_at: true,
+        updated_at: true,
+      },
+    });
+
+    if (!user) {
+      throw new NotFoundException(`User with ID ${id} not found`);
+    }
+
+    return user;
+  }
+
+  async updateUser(id: string, updateUserDto: UpdateUserDto) {
+    const existingUser = await this.prisma.user.findFirst({
+      where: {
+        id,
+        deleted_at: null,
+      },
+    });
+
+    if (!existingUser) {
+      throw new NotFoundException(`User with ID ${id} not found`);
+    }
+
+    if (updateUserDto.email && updateUserDto.email !== existingUser.email) {
+      const duplicate = await this.prisma.user.findFirst({
+        where: {
+          email: updateUserDto.email,
+          deleted_at: null,
+          id: { not: id },
+        },
+      });
+
+      if (duplicate) {
+        throw new ConflictException(
+          `User with email ${updateUserDto.email} already exists`,
+        );
+      }
+    }
+
+    const nextRole = updateUserDto.role ?? existingUser.role;
+    const requiresFacility = nextRole !== 'Admin' && nextRole !== 'DataAnalyst';
+
+    if (requiresFacility) {
+      const nextFacilityId = updateUserDto.facility_id ?? existingUser.facility_id;
+
+      if (!nextFacilityId) {
+        throw new BadRequestException(
+          'Facility is required for non-admin and non-data analyst users',
+        );
+      }
+
+      const facility = await this.prisma.facility.findFirst({
+        where: {
+          id: nextFacilityId,
+          deleted_at: null,
+        },
+      });
+
+      if (!facility) {
+        throw new NotFoundException('Facility not found');
+      }
+    }
+
+    let hashedPassword: string | undefined;
+    if (updateUserDto.password) {
+      hashedPassword = await bcrypt.hash(updateUserDto.password, 10);
+    }
+
+    const updatedUser = await this.prisma.user.update({
+      where: { id },
+      data: {
+        email: updateUserDto.email,
+        password: hashedPassword,
+        first_name: updateUserDto.first_name,
+        last_name: updateUserDto.last_name,
+        phone_number: updateUserDto.phone_number,
+        gender: updateUserDto.gender,
+        role: updateUserDto.role,
+        facility_id: requiresFacility
+          ? (updateUserDto.facility_id ?? existingUser.facility_id)
+          : null,
+        is_active: updateUserDto.is_active,
+        is_superuser: updateUserDto.is_superuser,
+      },
+      select: {
+        id: true,
+        email: true,
+        first_name: true,
+        last_name: true,
+        phone_number: true,
+        gender: true,
+        facility_id: true,
+        facility: {
+          select: {
+            id: true,
+            name: true,
+            type: true,
+          },
+        },
+        role: true,
+        is_active: true,
+        is_superuser: true,
+        created_at: true,
+        updated_at: true,
+      },
+    });
+
+    return updatedUser;
   }
 
   async softDeleteUser(id: string) {

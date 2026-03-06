@@ -8,6 +8,8 @@ import {
   Request,
   Param,
   Delete,
+  Patch,
+  ForbiddenException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -18,6 +20,7 @@ import {
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { CreateUserDto } from './dto/create-user.dto';
+import { UpdateUserDto } from './dto/update-user.dto';
 import {
   RequestPasswordResetDto,
   ConfirmPasswordResetDto,
@@ -70,6 +73,42 @@ export class AuthController {
   }
 
   @UseGuards(JwtAuthGuard)
+  @Get('users/:id')
+  @ApiOperation({ summary: 'Get a single user by ID (Admin only)' })
+  @ApiResponse({ status: 200, description: 'User retrieved successfully' })
+  @ApiResponse({
+    status: 403,
+    description: 'Forbidden - Admin access required',
+  })
+  @ApiResponse({ status: 404, description: 'User not found' })
+  async getUserById(@Request() req, @Param('id') id: string) {
+    if (!isAdmin(req.user)) {
+      throw new ForbiddenException('Admin access required');
+    }
+    return this.authService.getUserById(id);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Patch('users/:id')
+  @ApiOperation({ summary: 'Update a single user by ID (Admin only)' })
+  @ApiResponse({ status: 200, description: 'User updated successfully' })
+  @ApiResponse({
+    status: 403,
+    description: 'Forbidden - Admin access required',
+  })
+  @ApiResponse({ status: 404, description: 'User not found' })
+  async updateUser(
+    @Request() req,
+    @Param('id') id: string,
+    @Body() updateUserDto: UpdateUserDto,
+  ) {
+    if (!isAdmin(req.user)) {
+      throw new ForbiddenException('Admin access required');
+    }
+    return this.authService.updateUser(id, updateUserDto);
+  }
+
+  @UseGuards(JwtAuthGuard)
   @Delete('users/:id')
   @ApiOperation({ summary: 'Soft delete a user (Admin only)' })
   @ApiResponse({ status: 200, description: 'User soft deleted successfully' })
@@ -80,7 +119,7 @@ export class AuthController {
   @ApiResponse({ status: 404, description: 'User not found' })
   async softDeleteUser(@Request() req, @Param('id') id: string) {
     if (!isAdmin(req.user)) {
-      throw new Error('Admin access required');
+      throw new ForbiddenException('Admin access required');
     }
     return this.authService.softDeleteUser(id);
   }
@@ -96,7 +135,7 @@ export class AuthController {
   @ApiResponse({ status: 404, description: 'User not found' })
   async restoreUser(@Request() req, @Param('id') id: string) {
     if (!isAdmin(req.user)) {
-      throw new Error('Admin access required');
+      throw new ForbiddenException('Admin access required');
     }
     return this.authService.restoreUser(id);
   }

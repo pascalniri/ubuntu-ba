@@ -1,5 +1,6 @@
-import { EnrollmentType, VisitType } from '@prisma/client';
+import { EnrollmentType, VisitType, HIVStatus } from '@prisma/client';
 import { ApiProperty } from '@nestjs/swagger';
+import { IsEnum, IsOptional } from 'class-validator';
 
 export interface EnrollmentInfo {
   enrollmentType: EnrollmentType;
@@ -29,6 +30,15 @@ export class CreatePatientEnrollmentDto {
 
   @ApiProperty({ type: Object })
   visitInfo: VisitInfo;
+
+  @ApiProperty({
+    description: 'HIV status',
+    enum: HIVStatus,
+    example: HIVStatus.Positive,
+  })
+  @IsEnum(HIVStatus)
+  @IsOptional()
+  hivStatus?: HIVStatus;
 
   static validateFacilityId(enrollmentInfo: EnrollmentInfo) {
     const { transferIn, isSelfReferred, notReferred, facilityId } =

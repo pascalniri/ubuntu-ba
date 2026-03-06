@@ -202,6 +202,7 @@ model Diagnosis {
   id         String    @id @default(uuid())
   code       String    @unique
   label      String
+  isCancer   Boolean   @default(false)
   deleted_at DateTime?
   created_at DateTime  @default(now())
   updated_at DateTime  @default(now()) @updatedAt

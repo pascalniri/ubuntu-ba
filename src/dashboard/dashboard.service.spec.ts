@@ -1,0 +1,205 @@
+import { DashboardService } from './dashboard.service';
+
+describe('DashboardService', () => {
+  let service: DashboardService;
+  let prisma: any;
+
+  beforeEach(() => {
+    prisma = {
+      patientPalliativeCare: {
+        count: jest.fn(),
+      },
+      user: {
+        count: jest.fn(),
+      },
+      patientVisit: {
+        findMany: jest.fn(),
+      },
+      patient: {
+        findMany: jest.fn(),
+      },
+    };
+
+    service = new DashboardService(prisma);
+  });
+
+  describe('getAdminDashboard', () => {
+    it('should return logically consistent snapshot counts and changes', async () => {
+      prisma.patientPalliativeCare.count
+        .mockResolvedValueOnce(20) // current count
+        .mockResolvedValueOnce(6) // new this month
+        .mockResolvedValueOnce(4); // new last month
+
+      prisma.user.count
+        .mockResolvedValueOnce(50) // staff current
+        .mockResolvedValueOnce(7) // staff new this month
+        .mockResolvedValueOnce(5) // staff new last month
+        .mockResolvedValueOnce(10) // reps current
+        .mockResolvedValueOnce(2) // reps new this month
+        .mockResolvedValueOnce(3); // reps new last month
+
+      const now = Date.now();
+      prisma.patientVisit.findMany
+        .mockResolvedValueOnce([
+          {
+            patient_id: 'p-1',
+            next_follow_up_date: new Date(now - 5 * 24 * 60 * 60 * 1000),
+          },
+          {
+            patient_id: 'p-2',
+            next_follow_up_date: new Date(now - 2 * 24 * 60 * 60 * 1000),
+          },
+          {
+            patient_id: 'p-3',
+            next_follow_up_date: new Date(now + 2 * 24 * 60 * 60 * 1000),
+          },
+        ])
+        .mockResolvedValueOnce([
+          {
+            patient_id: 'p-1',
+            next_follow_up_date: new Date(now - 40 * 24 * 60 * 60 * 1000),
+          },
+          {
+            patient_id: 'p-3',
+            next_follow_up_date: null,
+          },
+        ]);
+
+      const result = await service.getAdminDashboard();
+
+      expect(result).toEqual({
+        palliativeCarePatients: { count: 20, change: 2 },
+        lateFollowUps: { count: 2, change: 1 },
+        facilityStaff: { count: 50, change: 2 },
+        communityHealthReps: { count: 10, change: -1 },
+      });
+
+      expect(prisma.patientVisit.findMany).toHaveBeenCalledTimes(2);
+      expect(prisma.patientVisit.findMany).toHaveBeenNthCalledWith(
+        1,
+        expect.objectContaining({
+          distinct: ['patient_id'],
+          where: expect.objectContaining({
+            deleted_at: null,
+            patient: { deleted_at: null },
+          }),
+        }),
+      );
+    });
+  });
+
+  describe('getLostToFollowUpPatients', () => {
+    it('should return only patients whose latest visit is overdue beyond threshold', async () => {
+      const now = Date.now();
+      prisma.patient.findMany.mockResolvedValue([
+        {
+          id: 'a',
+          ubuntuHealthId: 'UH-A',
+          emrPatientId: 'EMR-A',
+          firstname: 'Alice',
+          lastname: 'Recent',
+          age: 45,
+          gender: 'Female',
+          province: 'Kigali',
+          created_at: new Date(now - 20 * 24 * 60 * 60 * 1000),
+          primaryPhoneNumber: '+250700000001',
+          palliative_care: null,
+          visits: [
+            {
+              visit_date: new Date(now - 1 * 24 * 60 * 60 * 1000),
+              created_at: new Date(now - 1 * 24 * 60 * 60 * 1000),
+              next_follow_up_date: new Date(now + 3 * 24 * 60 * 60 * 1000),
+            },
+          ],
+        },
+        {
+          id: 'b',
+          ubuntuHealthId: 'UH-B',
+          emrPatientId: 'EMR-B',
+          firstname: 'Bob',
+          lastname: 'Late',
+          age: 60,
+          gender: 'Male',
+          province: 'Kigali',
+          created_at: new Date(now - 30 * 24 * 60 * 60 * 1000),
+          primaryPhoneNumber: '+250700000002',
+          palliative_care: { id: 'pc-1' },
+          visits: [
+            {
+              visit_date: new Date(now - 10 * 24 * 60 * 60 * 1000),
+              created_at: new Date(now - 10 * 24 * 60 * 60 * 1000),
+              next_follow_up_date: new Date(now - 8 * 24 * 60 * 60 * 1000),
+            },
+          ],
+        },
+        {
+          id: 'c',
+          ubuntuHealthId: 'UH-C',
+          emrPatientId: 'EMR-C',
+          firstname: 'Carol',
+          lastname: 'NoDate',
+          age: 40,
+          gender: 'Female',
+          province: 'Kigali',
+          created_at: new Date(now - 50 * 24 * 60 * 60 * 1000),
+          primaryPhoneNumber: '+250700000003',
+          palliative_care: null,
+          visits: [
+            {
+              visit_date: new Date(now - 2 * 24 * 60 * 60 * 1000),
+              created_at: new Date(now - 2 * 24 * 60 * 60 * 1000),
+              next_follow_up_date: null,
+            },
+          ],
+        },
+      ]);
+
+      const result = await service.getLostToFollowUpPatients({}, { role: 'Admin' });
+
+      expect(result).toHaveLength(1);
+      expect(result[0].id).toBe('b');
+      expect(result[0].program).toBe('Palliative Care');
+      expect(result[0].daysLate).toBeGreaterThan(0);
+    });
+
+    it('should apply facility-aware filters for non-admin users', async () => {
+      prisma.patient.findMany.mockResolvedValue([]);
+
+      await service.getLostToFollowUpPatients(
+        { region: 'Kigali', search: 'UH-' },
+        { role: 'Doctor', facility_id: 'facility-1' },
+      );
+
+      expect(prisma.patient.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            deleted_at: null,
+            province: 'Kigali',
+            OR: expect.arrayContaining([
+              expect.objectContaining({
+                ubuntuHealthId: expect.objectContaining({
+                  contains: 'UH-',
+                }),
+              }),
+            ]),
+            AND: expect.arrayContaining([
+              expect.objectContaining({
+                OR: expect.arrayContaining([
+                  { facilityId: 'facility-1' },
+                  expect.objectContaining({
+                    memberships: expect.objectContaining({
+                      some: expect.objectContaining({
+                        facilityId: 'facility-1',
+                        isCurrent: true,
+                      }),
+                    }),
+                  }),
+                ]),
+              }),
+            ]),
+          }),
+        }),
+      );
+    });
+  });
+});
