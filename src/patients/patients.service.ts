@@ -21,7 +21,12 @@ export class PatientsService {
   private withPalliativeVisitInfo(patient: any) {
     if (!patient) return patient;
 
-    const latestVisit = patient.visits?.[0] ?? null;
+    const visitInfo = (patient.visits ?? []).map((visit: any) => ({
+      visit_type: visit.visit_type,
+      next_follow_up_date: visit.next_follow_up_date,
+      notes: visit.notes,
+      visit_sequence_id: visit.visit_sequence_id,
+    }));
     const { visits, ...rest } = patient;
 
     if (!rest.palliative_care) {
@@ -32,14 +37,7 @@ export class PatientsService {
       ...rest,
       palliative_care: {
         ...rest.palliative_care,
-        visitInfo: latestVisit
-          ? {
-              visit_type: latestVisit.visit_type,
-              next_follow_up_date: latestVisit.next_follow_up_date,
-              notes: latestVisit.notes,
-              visit_sequence_id: latestVisit.visit_sequence_id,
-            }
-          : null,
+        visitInfo,
       },
     };
   }
@@ -330,7 +328,6 @@ export class PatientsService {
         visits: {
           where: { deleted_at: null },
           orderBy: [{ visit_date: 'desc' }, { created_at: 'desc' }],
-          take: 1,
           select: {
             visit_type: true,
             next_follow_up_date: true,
@@ -378,7 +375,6 @@ export class PatientsService {
           visits: {
             where: { deleted_at: null },
             orderBy: [{ visit_date: 'desc' }, { created_at: 'desc' }],
-            take: 1,
             select: {
               visit_type: true,
               next_follow_up_date: true,
