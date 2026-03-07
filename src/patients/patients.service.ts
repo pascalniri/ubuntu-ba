@@ -18,6 +18,32 @@ import { CreateFollowUpDto } from './dto/create-follow-up.dto';
 
 @Injectable()
 export class PatientsService {
+  private withPalliativeVisitInfo(patient: any) {
+    if (!patient) return patient;
+
+    const latestVisit = patient.visits?.[0] ?? null;
+    const { visits, ...rest } = patient;
+
+    if (!rest.palliative_care) {
+      return rest;
+    }
+
+    return {
+      ...rest,
+      palliative_care: {
+        ...rest.palliative_care,
+        visitInfo: latestVisit
+          ? {
+              visit_type: latestVisit.visit_type,
+              next_follow_up_date: latestVisit.next_follow_up_date,
+              notes: latestVisit.notes,
+              visit_sequence_id: latestVisit.visit_sequence_id,
+            }
+          : null,
+      },
+    };
+  }
+
   async findByFacility(
     facilityId: string,
     limit: number = 100,
@@ -301,6 +327,17 @@ export class PatientsService {
       include: {
         enrollment: true,
         palliative_care: true,
+        visits: {
+          where: { deleted_at: null },
+          orderBy: [{ visit_date: 'desc' }, { created_at: 'desc' }],
+          take: 1,
+          select: {
+            visit_type: true,
+            next_follow_up_date: true,
+            notes: true,
+            visit_sequence_id: true,
+          },
+        },
         memberships: {
           include: { facility: true },
           orderBy: { start_at: 'desc' },
@@ -309,7 +346,7 @@ export class PatientsService {
     });
     if (!patient)
       throw new NotFoundException('Patient not found or access denied');
-    return patient;
+    return this.withPalliativeVisitInfo(patient);
   }
 
   async findOneReadable(id: string, user: any) {
@@ -338,9 +375,20 @@ export class PatientsService {
         include: {
           enrollment: { include: { facility: true } },
           palliative_care: true,
+          visits: {
+            where: { deleted_at: null },
+            orderBy: [{ visit_date: 'desc' }, { created_at: 'desc' }],
+            take: 1,
+            select: {
+              visit_type: true,
+              next_follow_up_date: true,
+              notes: true,
+              visit_sequence_id: true,
+            },
+          },
           memberships: { include: { facility: true }, orderBy: { start_at: 'desc' } },
         },
-      });
+      }).then((patient) => this.withPalliativeVisitInfo(patient));
     }
   }
 
