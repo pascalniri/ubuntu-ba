@@ -8,6 +8,7 @@ import {
   SettlementArea,
   ElectricityAccess,
   HIVStatus,
+  PlaceOfDeath,
 } from '@prisma/client';
 import {
   IsOptional,
@@ -23,6 +24,25 @@ import {
 } from 'class-validator';
 
 export class CreatePaperPatientDto {
+  @ApiProperty({ required: false })
+  @IsString()
+  @IsOptional()
+  painSeverityId?: string | null;
+
+  @ApiProperty({ required: false, example: 'Severe' })
+  @IsString()
+  @IsOptional()
+  painSeverity?: string | null;
+
+  @ApiProperty({ required: false })
+  @IsOptional()
+  deathInfo?: {
+    dateOfDeath?: string | Date | null;
+    placeOfDeath?: PlaceOfDeath | string | null;
+    otherLocation?: string | null;
+    causeOfDeath?: string | null;
+  } | null;
+
   @ApiProperty()
   @IsString()
   @IsNotEmpty()

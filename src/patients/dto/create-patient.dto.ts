@@ -15,11 +15,45 @@ import {
   SettlementArea,
   ElectricityAccess,
   HIVStatus,
+  PlaceOfDeath,
 } from '@prisma/client';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 
 export class CreatePatientDto {
+  @ApiPropertyOptional({
+    description: 'Pain severity reference id',
+    example: '2f2d4f56-2f2d-4f56-a111-111111111111',
+  })
+  @IsString()
+  @IsOptional()
+  painSeverityId?: string;
+
+  @ApiPropertyOptional({
+    description: 'Pain severity name',
+    example: 'Severe',
+  })
+  @IsString()
+  @IsOptional()
+  painSeverity?: string;
+
+  @ApiPropertyOptional({
+    description: 'Death information payload',
+    example: {
+      dateOfDeath: '2026-03-01',
+      placeOfDeath: PlaceOfDeath.Home,
+      otherLocation: '',
+      causeOfDeath: 'Cancer',
+    },
+  })
+  @IsOptional()
+  deathInfo?: {
+    dateOfDeath: string | Date;
+    placeOfDeath: PlaceOfDeath | string;
+    otherLocation?: string;
+    causeOfDeath?: string;
+  };
+
   @ApiProperty({
     description: 'Type of the patient ID',
     enum: IdType,

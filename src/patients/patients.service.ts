@@ -18,6 +18,48 @@ import { CreateFollowUpDto } from './dto/create-follow-up.dto';
 
 @Injectable()
 export class PatientsService {
+  private async resolvePainSeverityId(
+    painSeverityId?: string | null,
+    painSeverityName?: string | null,
+  ) {
+    if (painSeverityName !== undefined) {
+      const normalizedName = painSeverityName?.trim();
+      if (!normalizedName) return null;
+      const painSeverity = await this.prisma.painSeverity.findFirst({
+        where: {
+          name: { equals: normalizedName, mode: 'insensitive' },
+          deleted_at: null,
+        },
+        select: { id: true },
+      });
+      if (!painSeverity) {
+        throw new BadRequestException(
+          `Pain severity '${painSeverityName}' does not exist`,
+        );
+      }
+      return painSeverity.id;
+    }
+
+    return painSeverityId ?? undefined;
+  }
+
+  private normalizePlaceOfDeath(value?: string | null) {
+    if (!value) return null;
+    if (value === 'Home' || value === 'HealthFacility' || value === 'Other') {
+      return { placeOfDeath: value as 'Home' | 'HealthFacility' | 'Other' };
+    }
+    return { placeOfDeath: 'Other' as const, otherLocation: value };
+  }
+
+  private parseDeathDate(value?: string | Date | null) {
+    if (!value) return null;
+    const date = value instanceof Date ? value : new Date(value);
+    if (Number.isNaN(date.getTime())) {
+      throw new BadRequestException('Invalid dateOfDeath value');
+    }
+    return date;
+  }
+
   private withPalliativeVisitInfo(patient: any) {
     if (!patient) return patient;
 
@@ -80,6 +122,8 @@ export class PatientsService {
       orderBy: { created_at: 'desc' },
       include: {
         enrollment: { include: { facility: true } },
+        deathInfo: true,
+        painSeverity: true,
         palliative_care: true,
         memberships: {
           include: { facility: true },
@@ -128,17 +172,50 @@ export class PatientsService {
 
   async create(createPatientDto: CreatePatientDto, user: any) {
     const { sub: userId, role, facility_id } = user;
+    const { deathInfo, painSeverityId, painSeverity, ...patientPayload } =
+      createPatientDto as any;
+    const resolvedPainSeverityId = await this.resolvePainSeverityId(
+      painSeverityId,
+      painSeverity,
+    );
     const data: any = {
-      ...createPatientDto,
-      dateOfBirth: new Date(createPatientDto.dateOfBirth),
+      ...patientPayload,
+      dateOfBirth: new Date(patientPayload.dateOfBirth),
       createdByUser: { connect: { id: userId } },
     };
+    if (resolvedPainSeverityId) {
+      data.painSeverity = { connect: { id: resolvedPainSeverityId } };
+    }
+    if (deathInfo?.dateOfDeath) {
+      const parsedDate = this.parseDeathDate(deathInfo.dateOfDeath);
+      if (parsedDate) data.dateOfDeath = parsedDate.toISOString();
+    }
+    if (deathInfo?.placeOfDeath) {
+      const parsedPlace = this.normalizePlaceOfDeath(deathInfo.placeOfDeath);
+      if (parsedPlace) data.placeOfDeath = parsedPlace.placeOfDeath;
+    }
     if (role && role !== 'Admin' && facility_id) {
       data.facility = { connect: { id: facility_id } };
     }
 
     try {
       const created = await this.prisma.patient.create({ data });
+      if (deathInfo?.dateOfDeath && deathInfo?.placeOfDeath) {
+        const parsedDate = this.parseDeathDate(deathInfo.dateOfDeath);
+        const parsedPlace = this.normalizePlaceOfDeath(deathInfo.placeOfDeath);
+        if (parsedDate && parsedPlace) {
+          await (this.prisma as any).patientDeath.create({
+            data: {
+              patientId: created.id,
+              dateOfDeath: parsedDate,
+              placeOfDeath: parsedPlace.placeOfDeath,
+              otherLocation: deathInfo.otherLocation ?? parsedPlace.otherLocation ?? null,
+              causeOfDeath: deathInfo.causeOfDeath ?? null,
+              recordedById: userId ?? null,
+            },
+          });
+        }
+      }
       if (created.facilityId) {
         await (this.prisma as any).patientFacilityMembership.create({
           data: {
@@ -266,6 +343,8 @@ export class PatientsService {
       orderBy: { created_at: 'desc' },
       include: {
         enrollment: { include: { facility: true } },
+        deathInfo: true,
+        painSeverity: true,
         palliative_care: true,
         memberships: { include: { facility: true } },
       },
@@ -324,6 +403,8 @@ export class PatientsService {
       where,
       include: {
         enrollment: true,
+        deathInfo: true,
+        painSeverity: true,
         palliative_care: true,
         visits: {
           where: { deleted_at: null },
@@ -371,6 +452,8 @@ export class PatientsService {
         where: { id, deleted_at: null },
         include: {
           enrollment: { include: { facility: true } },
+          deathInfo: true,
+          painSeverity: true,
           palliative_care: true,
           visits: {
             where: { deleted_at: null },
@@ -534,6 +617,7 @@ export class PatientsService {
 
     const existing = await this.prisma.patient.findFirst({
       where: { id, deleted_at: null },
+      include: { deathInfo: true },
     });
     if (!existing) throw new NotFoundException('Patient not found');
 
@@ -591,12 +675,17 @@ export class PatientsService {
       'otherPainMedicine',
       'painMedicine',
       'painScore',
+      'painSeverityId',
       'placeOfDeath',
       'selectedFacilityType',
     ];
 
     const data: any = {};
-    const keepEmptyAsNull = new Set<string>(['dateOfDeath']);
+    const keepEmptyAsNull = new Set<string>([
+      'dateOfDeath',
+      'placeOfDeath',
+      'painSeverityId',
+    ]);
     for (const key of allowedKeys) {
       if (Object.prototype.hasOwnProperty.call(updatePatientDto, key)) {
         const value = (updatePatientDto as any)[key];
@@ -617,6 +706,39 @@ export class PatientsService {
 
         (data as any)[key] = value;
       }
+    }
+
+    // Keep legacy fields synchronized when new deathInfo payload is used.
+    if (
+      Object.prototype.hasOwnProperty.call(rawPayload, 'deathInfo') &&
+      rawPayload.deathInfo
+    ) {
+      if (Object.prototype.hasOwnProperty.call(rawPayload.deathInfo, 'dateOfDeath')) {
+        const parsedDate = this.parseDeathDate(rawPayload.deathInfo.dateOfDeath);
+        data.dateOfDeath = parsedDate ? parsedDate.toISOString() : null;
+      }
+      if (
+        Object.prototype.hasOwnProperty.call(rawPayload.deathInfo, 'placeOfDeath')
+      ) {
+        const parsedPlace = this.normalizePlaceOfDeath(
+          rawPayload.deathInfo.placeOfDeath,
+        );
+        data.placeOfDeath = parsedPlace?.placeOfDeath ?? null;
+      }
+    }
+    if (
+      Object.prototype.hasOwnProperty.call(rawPayload, 'deathInfo') &&
+      !rawPayload.deathInfo
+    ) {
+      data.dateOfDeath = null;
+      data.placeOfDeath = null;
+    }
+
+    if (Object.prototype.hasOwnProperty.call(rawPayload, 'painSeverity')) {
+      data.painSeverityId = await this.resolvePainSeverityId(
+        undefined,
+        rawPayload.painSeverity,
+      );
     }
 
     // Keep identification fields coherent when ID type changes.
@@ -680,6 +802,21 @@ export class PatientsService {
     const providedFacility = Object.prototype.hasOwnProperty.call(data, 'facilityId');
     const newFacilityId: string | null = providedFacility ? data.facilityId ?? null : (existing as any).facilityId;
     const facilityChanged = providedFacility && newFacilityId !== (existing as any).facilityId;
+    const hasDeathInfoInput = Object.prototype.hasOwnProperty.call(
+      rawPayload,
+      'deathInfo',
+    );
+    const deathInfoInput = hasDeathInfoInput ? rawPayload.deathInfo : undefined;
+    const hasLegacyDeathDateInput = Object.prototype.hasOwnProperty.call(
+      updatePatientDto,
+      'dateOfDeath',
+    );
+    const hasLegacyDeathPlaceInput = Object.prototype.hasOwnProperty.call(
+      updatePatientDto,
+      'placeOfDeath',
+    );
+    const shouldSyncDeathInfo =
+      hasDeathInfoInput || hasLegacyDeathDateInput || hasLegacyDeathPlaceInput;
 
     await this.prisma.$transaction(async (tx) => {
       if (facilityChanged && newFacilityId) {
@@ -718,6 +855,95 @@ export class PatientsService {
         }
   // Re-read updated patient to reflect any triggers (non-null)
   updated = await (tx as any).patient.findUniqueOrThrow({ where: { id } });
+      }
+
+      if (shouldSyncDeathInfo) {
+        const currentDeath = await (tx as any).patientDeath.findUnique({
+          where: { patientId: id },
+        });
+
+        if (hasDeathInfoInput && !deathInfoInput) {
+          if (currentDeath) {
+            await (tx as any).patientDeath.delete({ where: { patientId: id } });
+          }
+          return updated;
+        }
+
+        let nextDate: Date | null = currentDeath?.dateOfDeath ?? null;
+        let nextPlace:
+          | { placeOfDeath: 'Home' | 'HealthFacility' | 'Other'; otherLocation?: string }
+          | null = currentDeath
+          ? {
+              placeOfDeath: currentDeath.placeOfDeath,
+              otherLocation: currentDeath.otherLocation ?? undefined,
+            }
+          : null;
+        let nextCause: string | null = currentDeath?.causeOfDeath ?? null;
+
+        if (
+          hasDeathInfoInput &&
+          deathInfoInput &&
+          Object.prototype.hasOwnProperty.call(deathInfoInput, 'dateOfDeath')
+        ) {
+          nextDate = this.parseDeathDate(deathInfoInput.dateOfDeath);
+        } else if (hasLegacyDeathDateInput) {
+          nextDate = this.parseDeathDate((data as any).dateOfDeath ?? null);
+        }
+
+        if (
+          hasDeathInfoInput &&
+          deathInfoInput &&
+          Object.prototype.hasOwnProperty.call(deathInfoInput, 'placeOfDeath')
+        ) {
+          nextPlace = this.normalizePlaceOfDeath(deathInfoInput.placeOfDeath);
+        } else if (hasLegacyDeathPlaceInput) {
+          nextPlace = this.normalizePlaceOfDeath((data as any).placeOfDeath ?? null);
+        }
+
+        if (
+          hasDeathInfoInput &&
+          deathInfoInput &&
+          Object.prototype.hasOwnProperty.call(deathInfoInput, 'otherLocation') &&
+          nextPlace
+        ) {
+          nextPlace.otherLocation = deathInfoInput.otherLocation ?? undefined;
+        }
+
+        if (
+          hasDeathInfoInput &&
+          deathInfoInput &&
+          Object.prototype.hasOwnProperty.call(deathInfoInput, 'causeOfDeath')
+        ) {
+          nextCause = deathInfoInput.causeOfDeath ?? null;
+        }
+
+        if (!nextDate || !nextPlace) {
+          if (currentDeath) {
+            await (tx as any).patientDeath.delete({ where: { patientId: id } });
+          }
+        } else if (currentDeath) {
+          await (tx as any).patientDeath.update({
+            where: { patientId: id },
+            data: {
+              dateOfDeath: nextDate,
+              placeOfDeath: nextPlace.placeOfDeath,
+              otherLocation: nextPlace.otherLocation ?? null,
+              causeOfDeath: nextCause,
+              recordedById: userId ?? currentDeath.recordedById ?? null,
+            },
+          });
+        } else {
+          await (tx as any).patientDeath.create({
+            data: {
+              patientId: id,
+              dateOfDeath: nextDate,
+              placeOfDeath: nextPlace.placeOfDeath,
+              otherLocation: nextPlace.otherLocation ?? null,
+              causeOfDeath: nextCause,
+              recordedById: userId ?? null,
+            },
+          });
+        }
       }
 
       return updated;
@@ -789,6 +1015,7 @@ export class PatientsService {
     });
     if (!patientExists) throw new NotFoundException('Patient not found');
     const { enrollmentInfo } = createPatientEnrollmentDto;
+    const visitInfo = (createPatientEnrollmentDto as any)?.visitInfo;
     try {
       CreatePatientEnrollmentDto.validateFacilityId(enrollmentInfo);
     } catch (err: any) {
@@ -867,7 +1094,11 @@ export class PatientsService {
         data: createData,
       });
     }
-    return { enrollmentInfo: enrollment, visitInfo: undefined as any };
+    let createdVisit: any = null;
+    if (visitInfo) {
+      createdVisit = await this.createVisit(patientId, visitInfo, userId, user);
+    }
+    return { enrollmentInfo: enrollment, visitInfo: createdVisit };
   }
 
   async createPalliativeCare(

@@ -14,6 +14,45 @@ import {
 export class PatientPaperService {
   constructor(private readonly prisma: PrismaService) {}
 
+  private async resolvePainSeverityId(
+    painSeverityId?: string | null,
+    painSeverityName?: string | null,
+  ) {
+    if (painSeverityName !== undefined) {
+      const normalizedName = painSeverityName?.trim();
+      if (!normalizedName) return null;
+      const painSeverity = await this.prisma.painSeverity.findFirst({
+        where: {
+          name: { equals: normalizedName, mode: 'insensitive' },
+          deleted_at: null,
+        },
+        select: { id: true },
+      });
+      if (!painSeverity) {
+        throw new BadRequestException(
+          `Pain severity '${painSeverityName}' does not exist`,
+        );
+      }
+      return painSeverity.id;
+    }
+
+    return painSeverityId ?? undefined;
+  }
+
+  private normalizePlaceOfDeath(value?: string | null) {
+    if (!value) return null;
+    if (value === 'Home' || value === 'HealthFacility' || value === 'Other') {
+      return { placeOfDeath: value as 'Home' | 'HealthFacility' | 'Other' };
+    }
+    return { placeOfDeath: 'Other' as const, otherLocation: value };
+  }
+
+  private parseDeathDate(value?: string | Date | null) {
+    if (!value) return null;
+    const date = value instanceof Date ? value : new Date(value);
+    return Number.isNaN(date.getTime()) ? null : date;
+  }
+
   // src/patient-paper/patient-paper.service.ts
 
   async create(dto: CreatePaperPatientDto, user: any) {
@@ -61,73 +100,107 @@ export class PatientPaperService {
         throw new BadRequestException('Invalid hivStatus');
       }
 
-      return await this.prisma.patient.create({
+      const { deathInfo, painSeverityId, painSeverity, ...payload } = dto as any;
+      const resolvedPainSeverityId = await this.resolvePainSeverityId(
+        painSeverityId,
+        painSeverity,
+      );
+
+      const created = await this.prisma.patient.create({
         data: {
-          ...dto,
-          firstname: dto.firstname ?? null,
-          lastname: dto.lastname ?? null,
-          idType: dto.idType ?? null,
-          idNumber: dto.idNumber ?? null,
-          passportNumber: dto.passportNumber ?? null,
-          applicationNumber: dto.applicationNumber ?? null,
-          refugeeNumber: dto.refugeeNumber ?? null,
-          refugeeCamp: dto.refugeeCamp ?? null,
-          ubuntuHealthId: dto.ubuntuHealthId ?? null,
-          yearOfBirth: dto.yearOfBirth ?? null,
-          age: dto.age ?? null,
-          gender: dto.gender ?? null,
-          maritalStatus: dto.maritalStatus ?? null,
-          primaryPhoneNumber: dto.primaryPhoneNumber ?? null,
-          secondaryPhoneNumber: dto.secondaryPhoneNumber ?? null,
-          emailAddress: dto.emailAddress ?? null,
-          nationality: dto.nationality ?? null,
-          province: dto.province ?? null,
-          district: dto.district ?? null,
-          sector: dto.sector ?? null,
-          cell: dto.cell ?? null,
-          village: dto.village ?? null,
-          livingAddress: dto.livingAddress ?? null,
-          settlementArea: dto.settlementArea ?? null,
-          accessToElectricity: dto.accessToElectricity ?? null,
-          latitude: dto.latitude ?? null,
-          longitude: dto.longitude ?? null,
-          modeOfTransport: dto.modeOfTransport ?? null,
-          occupation: dto.occupation ?? null,
-          occupationOther: dto.occupationOther ?? null,
-          income: dto.income ?? null,
-          familySize: dto.familySize ?? null,
-          nextOfKinNames: dto.nextOfKinNames ?? null,
-          nextOfKinRelation: dto.nextOfKinRelation ?? null,
-          nextOfKinPhoneNumber: dto.nextOfKinPhoneNumber ?? null,
-          hivStatus: dto.hivStatus ?? null,
-          createdBy: dto.createdBy,
-          dobType: dto.dobType ?? null,
-          dateOfBirth: dto.dateOfBirth ? new Date(dto.dateOfBirth) : null,
-          admissionDate: dto.admissionDate ? new Date(dto.admissionDate) : null,
-          enrollmentDate: dto.enrollmentDate
-            ? new Date(dto.enrollmentDate)
+          ...payload,
+          firstname: payload.firstname ?? null,
+          lastname: payload.lastname ?? null,
+          idType: payload.idType ?? null,
+          idNumber: payload.idNumber ?? null,
+          passportNumber: payload.passportNumber ?? null,
+          applicationNumber: payload.applicationNumber ?? null,
+          refugeeNumber: payload.refugeeNumber ?? null,
+          refugeeCamp: payload.refugeeCamp ?? null,
+          ubuntuHealthId: payload.ubuntuHealthId ?? null,
+          yearOfBirth: payload.yearOfBirth ?? null,
+          age: payload.age ?? null,
+          gender: payload.gender ?? null,
+          maritalStatus: payload.maritalStatus ?? null,
+          primaryPhoneNumber: payload.primaryPhoneNumber ?? null,
+          secondaryPhoneNumber: payload.secondaryPhoneNumber ?? null,
+          emailAddress: payload.emailAddress ?? null,
+          nationality: payload.nationality ?? null,
+          province: payload.province ?? null,
+          district: payload.district ?? null,
+          sector: payload.sector ?? null,
+          cell: payload.cell ?? null,
+          village: payload.village ?? null,
+          livingAddress: payload.livingAddress ?? null,
+          settlementArea: payload.settlementArea ?? null,
+          accessToElectricity: payload.accessToElectricity ?? null,
+          latitude: payload.latitude ?? null,
+          longitude: payload.longitude ?? null,
+          modeOfTransport: payload.modeOfTransport ?? null,
+          occupation: payload.occupation ?? null,
+          occupationOther: payload.occupationOther ?? null,
+          income: payload.income ?? null,
+          familySize: payload.familySize ?? null,
+          nextOfKinNames: payload.nextOfKinNames ?? null,
+          nextOfKinRelation: payload.nextOfKinRelation ?? null,
+          nextOfKinPhoneNumber: payload.nextOfKinPhoneNumber ?? null,
+          hivStatus: payload.hivStatus ?? null,
+          createdBy: payload.createdBy,
+          dobType: payload.dobType ?? null,
+          dateOfBirth: payload.dateOfBirth ? new Date(payload.dateOfBirth) : null,
+          admissionDate: payload.admissionDate ? new Date(payload.admissionDate) : null,
+          enrollmentDate: payload.enrollmentDate
+            ? new Date(payload.enrollmentDate)
             : null,
-          outcome: dto.outcome ?? null,
-          status: dto.status ?? null,
-          cancerDiagnosisId: dto.cancerDiagnosisId
-            ? String(dto.cancerDiagnosisId)
+          outcome: payload.outcome ?? null,
+          status: payload.status ?? null,
+          cancerDiagnosisId: payload.cancerDiagnosisId
+            ? String(payload.cancerDiagnosisId)
             : null,
-          referredFromFacilityId: dto.referredFromFacilityId
-            ? String(dto.referredFromFacilityId)
+          referredFromFacilityId: payload.referredFromFacilityId
+            ? String(payload.referredFromFacilityId)
             : null,
           registrationSource: 1,
-          emrPatientId: dto.emrPatientId ?? null,
-          hospitalisedId: dto.hospitalisedId ?? null,
-          freeTextDiagnosis: dto.freeTextDiagnosis ?? null,
-          painScore: dto.painScore ?? null,
-          painMedicine: dto.painMedicine ?? null,
-          otherPainMedicine: dto.otherPainMedicine ?? null,
-          placeOfDeath: dto.placeOfDeath ?? null,
-          dateOfDeath: dto.dateOfDeath ?? null,
-          selectedFacilityType: dto.selectedFacilityType ?? null,
+          emrPatientId: payload.emrPatientId ?? null,
+          hospitalisedId: payload.hospitalisedId ?? null,
+          freeTextDiagnosis: payload.freeTextDiagnosis ?? null,
+          painScore: payload.painScore ?? null,
+          painMedicine: payload.painMedicine ?? null,
+          otherPainMedicine: payload.otherPainMedicine ?? null,
+          placeOfDeath: payload.placeOfDeath ?? null,
+          dateOfDeath: payload.dateOfDeath ?? null,
+          selectedFacilityType: payload.selectedFacilityType ?? null,
+          painSeverityId: resolvedPainSeverityId ?? null,
           facilityId: user.facility_id, // Always override with user context
         },
       });
+
+      if (deathInfo?.dateOfDeath && deathInfo?.placeOfDeath) {
+        const parsedDate = this.parseDeathDate(deathInfo.dateOfDeath);
+        const parsedPlace = this.normalizePlaceOfDeath(deathInfo.placeOfDeath);
+        if (parsedDate && parsedPlace) {
+          await (this.prisma as any).patientDeath.upsert({
+            where: { patientId: created.id },
+            update: {
+              dateOfDeath: parsedDate,
+              placeOfDeath: parsedPlace.placeOfDeath,
+              otherLocation: deathInfo.otherLocation ?? parsedPlace.otherLocation ?? null,
+              causeOfDeath: deathInfo.causeOfDeath ?? null,
+              recordedById: user?.id ?? user?.sub ?? null,
+            },
+            create: {
+              patientId: created.id,
+              dateOfDeath: parsedDate,
+              placeOfDeath: parsedPlace.placeOfDeath,
+              otherLocation: deathInfo.otherLocation ?? parsedPlace.otherLocation ?? null,
+              causeOfDeath: deathInfo.causeOfDeath ?? null,
+              recordedById: user?.id ?? user?.sub ?? null,
+            },
+          });
+        }
+      }
+
+      return created;
     } catch (error) {
       console.error('Patient create error:', error);
       throw error;
@@ -263,10 +336,55 @@ export class PatientPaperService {
         `[AUDIT] User ${user.id} (${user.role}) updated patient ${id}`,
       );
       console.log('[DEBUG] Update DTO:', updatePatientDto);
-      return await this.prisma.patient.update({
+      const { deathInfo, painSeverityId, painSeverity, ...payload } =
+        updatePatientDto as any;
+      const resolvedPainSeverityId = await this.resolvePainSeverityId(
+        painSeverityId,
+        painSeverity,
+      );
+
+      const updated = await this.prisma.patient.update({
         where: { id },
-        data: updatePatientDto,
+        data: {
+          ...payload,
+          ...(painSeverity !== undefined || painSeverityId !== undefined
+            ? { painSeverityId: resolvedPainSeverityId ?? null }
+            : {}),
+        },
       });
+
+      if (deathInfo !== undefined) {
+        const parsedDate = this.parseDeathDate(deathInfo?.dateOfDeath ?? null);
+        const parsedPlace = this.normalizePlaceOfDeath(
+          deathInfo?.placeOfDeath ?? null,
+        );
+        if (!parsedDate || !parsedPlace) {
+          await (this.prisma as any).patientDeath.deleteMany({
+            where: { patientId: id },
+          });
+        } else {
+          await (this.prisma as any).patientDeath.upsert({
+            where: { patientId: id },
+            update: {
+              dateOfDeath: parsedDate,
+              placeOfDeath: parsedPlace.placeOfDeath,
+              otherLocation: deathInfo.otherLocation ?? parsedPlace.otherLocation ?? null,
+              causeOfDeath: deathInfo.causeOfDeath ?? null,
+              recordedById: user?.id ?? user?.sub ?? null,
+            },
+            create: {
+              patientId: id,
+              dateOfDeath: parsedDate,
+              placeOfDeath: parsedPlace.placeOfDeath,
+              otherLocation: deathInfo.otherLocation ?? parsedPlace.otherLocation ?? null,
+              causeOfDeath: deathInfo.causeOfDeath ?? null,
+              recordedById: user?.id ?? user?.sub ?? null,
+            },
+          });
+        }
+      }
+
+      return updated;
     } catch (error) {
       console.error('[ERROR] Update patient failed:', error);
       throw error;

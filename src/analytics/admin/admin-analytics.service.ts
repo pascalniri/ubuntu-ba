@@ -35,7 +35,7 @@ export class AdminAnalyticsService {
       const withPainMed = await this.prisma.patient.count({
         where: {
           palliative_care: { isNot: null },
-          painMedicine: { not: null },
+          OR: [{ painMedicine: { not: null } }, { painSeverityId: { not: null } }],
           deleted_at: null,
         },
       });
@@ -59,7 +59,7 @@ export class AdminAnalyticsService {
         prevWithPainMed = await this.prisma.patient.count({
           where: {
             palliative_care: { isNot: null },
-            painMedicine: { not: null },
+            OR: [{ painMedicine: { not: null } }, { painSeverityId: { not: null } }],
             deleted_at: null,
             created_at: { gte: prevMonthStart, lt: prevMonthEnd },
           },
@@ -110,31 +110,52 @@ export class AdminAnalyticsService {
     // Average pain score across all patients
     const painScores = await this.prisma.patient.findMany({
       where: {
-        painScore: { not: null },
+        OR: [{ painScore: { not: null } }, { painSeverityId: { not: null } }],
         deleted_at: null,
       },
-      select: { painScore: true, created_at: true },
+      select: {
+        painScore: true,
+        created_at: true,
+        painSeverity: { select: { min_value: true, max_value: true } },
+      },
     });
     let avgPainScore = 0;
     let avgPainScoreChange = 0;
     if (painScores.length > 0) {
-      const sum = painScores.reduce(
-        (acc, p) => acc + parseFloat(p.painScore || '0'),
-        0,
-      );
-      avgPainScore = Math.round((sum / painScores.length) * 10) / 10;
+      const toScore = (p: {
+        painScore: string | null;
+        painSeverity: { min_value: number; max_value: number } | null;
+      }) => {
+        const parsed = Number.parseFloat(p.painScore || '');
+        if (!Number.isNaN(parsed)) return parsed;
+        if (p.painSeverity) {
+          return (p.painSeverity.min_value + p.painSeverity.max_value) / 2;
+        }
+        return null;
+      };
+
+      const currentValues = painScores
+        .map(toScore)
+        .filter((v): v is number => v !== null);
+      const sum = currentValues.reduce((acc, v) => acc + v, 0);
+      avgPainScore =
+        currentValues.length > 0
+          ? Math.round((sum / currentValues.length) * 10) / 10
+          : 0;
 
       // Previous month pain scores
       const prevMonthScores = painScores.filter(
         (p) => p.created_at >= prevMonthStart && p.created_at < prevMonthEnd,
       );
       if (prevMonthScores.length > 0) {
-        const prevSum = prevMonthScores.reduce(
-          (acc, p) => acc + parseFloat(p.painScore || '0'),
-          0,
-        );
+        const prevValues = prevMonthScores
+          .map(toScore)
+          .filter((v): v is number => v !== null);
+        const prevSum = prevValues.reduce((acc, v) => acc + v, 0);
         const prevAvg =
-          Math.round((prevSum / prevMonthScores.length) * 10) / 10;
+          prevValues.length > 0
+            ? Math.round((prevSum / prevValues.length) * 10) / 10
+            : 0;
         avgPainScoreChange = Math.round((avgPainScore - prevAvg) * 10) / 10;
       }
     }
