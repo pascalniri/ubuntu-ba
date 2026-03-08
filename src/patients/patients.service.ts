@@ -497,9 +497,40 @@ export class PatientsService {
     await this.assertCanEditCurrentFacility(id, user);
     const userId = user?.sub ?? user?.id;
 
-    const enrollmentInfoUpdate = updatePatientDto.enrollment_info_update;
-    const palliativeCareInfoUpdate = updatePatientDto.palliative_care_info_update;
-    const visitInfoUpdate = updatePatientDto.visit_info_update;
+    const rawPayload = updatePatientDto as any;
+
+    const enrollmentInfoUpdate =
+      rawPayload.enrollment_info_update ||
+      (rawPayload.enrollment
+        ? {
+            enrollmentInfo: rawPayload.enrollment,
+          }
+        : undefined);
+
+    let palliativeCareInfoUpdate =
+      rawPayload.palliative_care_info_update || rawPayload.palliative_care;
+    if (palliativeCareInfoUpdate?.visitInfo) {
+      if (Array.isArray(palliativeCareInfoUpdate.visitInfo)) {
+        palliativeCareInfoUpdate = {
+          ...palliativeCareInfoUpdate,
+          visitInfo: palliativeCareInfoUpdate.visitInfo[0],
+        };
+      }
+    }
+
+    let visitInfoUpdate = rawPayload.visit_info_update;
+    if (!visitInfoUpdate && Array.isArray(rawPayload.visits)) {
+      visitInfoUpdate = rawPayload.visits[0];
+    }
+
+    const membershipsPayload = Array.isArray(rawPayload.memberships)
+      ? rawPayload.memberships
+      : [];
+    const currentMembership = membershipsPayload.find(
+      (m: any) => m?.isCurrent && (m?.facilityId || m?.facility_id),
+    );
+    const membershipFacilityId =
+      currentMembership?.facilityId || currentMembership?.facility_id;
 
     const existing = await this.prisma.patient.findFirst({
       where: { id, deleted_at: null },
@@ -638,6 +669,12 @@ export class PatientsService {
 
     const now = new Date();
     data.updated_at = now;
+    if (
+      membershipFacilityId &&
+      !Object.prototype.hasOwnProperty.call(data, 'facilityId')
+    ) {
+      data.facilityId = membershipFacilityId;
+    }
 
     // Handle facility change with membership rollover in a transaction
     const providedFacility = Object.prototype.hasOwnProperty.call(data, 'facilityId');
