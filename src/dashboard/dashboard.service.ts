@@ -1,6 +1,6 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { UserRole } from '@prisma/client';
+import { TransferStatus, UserRole, VisitType } from '@prisma/client';
 
 import { LostToFollowUpQueryDto } from './dto/lost-to-follow-up-query.dto';
 import { LostToFollowUpPatientDto } from './dto/lost-to-follow-up.dto';
@@ -11,14 +11,53 @@ export class DashboardService {
 
   constructor(private prisma: PrismaService) {}
 
+  private buildFacilityPatientScope(facilityId: string) {
+    return {
+      OR: [
+        { facilityId },
+        {
+          memberships: {
+            some: { facilityId, isCurrent: true },
+          },
+        },
+        {
+          AND: [
+            {
+              PatientTransfer: {
+                some: {
+                  toFacilityId: facilityId,
+                  status: TransferStatus.ACCEPTED,
+                },
+              },
+            },
+            {
+              visits: {
+                some: {
+                  visit_type: VisitType.IPD,
+                  discharge_datetime: null,
+                },
+              },
+            },
+          ],
+        },
+      ],
+    };
+  }
+
   // Counts unique patients whose latest non-deleted visit at/before asOf
   // has a follow-up date in the past.
-  private async countLateFollowUpPatients(asOf: Date): Promise<number> {
+  private async countLateFollowUpPatients(
+    asOf: Date,
+    patientScope?: any,
+  ): Promise<number> {
     const latestVisitsPerPatient = await this.prisma.patientVisit.findMany({
       where: {
         deleted_at: null,
         visit_date: { lte: asOf },
-        patient: { deleted_at: null },
+        patient: {
+          deleted_at: null,
+          ...(patientScope ?? {}),
+        },
       },
       distinct: ['patient_id'],
       orderBy: [
@@ -125,6 +164,143 @@ export class DashboardService {
     const repsNewLastMonth = await this.prisma.user.count({
       where: {
         role: { in: repRoles },
+        is_active: true,
+        created_at: { gte: startOfLastMonth, lt: startOfThisMonth },
+        deleted_at: null,
+      },
+    });
+
+    return {
+      palliativeCarePatients: {
+        count: palliativeCount,
+        change: palliativeNewThisMonth - palliativeNewLastMonth,
+      },
+      lateFollowUps: {
+        count: lateFollowUpsNow,
+        change: lateFollowUpsNow - lateFollowUpsAtMonthStart,
+      },
+      facilityStaff: {
+        count: staffCount,
+        change: staffNewThisMonth - staffNewLastMonth,
+      },
+      communityHealthReps: {
+        count: repsCount,
+        change: repsNewThisMonth - repsNewLastMonth,
+      },
+    };
+  }
+
+  async getDataManagerDashboard(user: any) {
+    const facilityId = user?.facility_id;
+    if (!facilityId) {
+      throw new BadRequestException(
+        'Facility context is required for data manager dashboard',
+      );
+    }
+
+    const now = new Date();
+    const startOfThisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    const startOfLastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const facilityPatientScope = this.buildFacilityPatientScope(facilityId);
+
+    const palliativeCount = await this.prisma.patientPalliativeCare.count({
+      where: {
+        deleted_at: null,
+        patient: {
+          deleted_at: null,
+          ...facilityPatientScope,
+        },
+      },
+    });
+    const palliativeNewThisMonth =
+      await this.prisma.patientPalliativeCare.count({
+        where: {
+          deleted_at: null,
+          created_at: { gte: startOfThisMonth, lt: now },
+          patient: {
+            deleted_at: null,
+            ...facilityPatientScope,
+          },
+        },
+      });
+    const palliativeNewLastMonth =
+      await this.prisma.patientPalliativeCare.count({
+        where: {
+          deleted_at: null,
+          created_at: { gte: startOfLastMonth, lt: startOfThisMonth },
+          patient: {
+            deleted_at: null,
+            ...facilityPatientScope,
+          },
+        },
+      });
+
+    const lateFollowUpsNow = await this.countLateFollowUpPatients(
+      now,
+      facilityPatientScope,
+    );
+    const lateFollowUpsAtMonthStart = await this.countLateFollowUpPatients(
+      startOfThisMonth,
+      facilityPatientScope,
+    );
+
+    const staffRoles: UserRole[] = [
+      UserRole.FocalPointStaff,
+      UserRole.Doctor,
+      UserRole.Nurse,
+      UserRole.DataManager,
+      UserRole.MEOfficer,
+      UserRole.DataAnalyst,
+    ];
+    const staffCount = await this.prisma.user.count({
+      where: {
+        role: { in: staffRoles },
+        facility_id: facilityId,
+        is_active: true,
+        deleted_at: null,
+      },
+    });
+    const staffNewThisMonth = await this.prisma.user.count({
+      where: {
+        role: { in: staffRoles },
+        facility_id: facilityId,
+        is_active: true,
+        created_at: { gte: startOfThisMonth },
+        deleted_at: null,
+      },
+    });
+    const staffNewLastMonth = await this.prisma.user.count({
+      where: {
+        role: { in: staffRoles },
+        facility_id: facilityId,
+        is_active: true,
+        created_at: { gte: startOfLastMonth, lt: startOfThisMonth },
+        deleted_at: null,
+      },
+    });
+
+    const repRoles: UserRole[] = [UserRole.CHO, UserRole.CHOSupervisor];
+    const repsCount = await this.prisma.user.count({
+      where: {
+        role: { in: repRoles },
+        facility_id: facilityId,
+        is_active: true,
+        deleted_at: null,
+      },
+    });
+    const repsNewThisMonth = await this.prisma.user.count({
+      where: {
+        role: { in: repRoles },
+        facility_id: facilityId,
+        is_active: true,
+        created_at: { gte: startOfThisMonth },
+        deleted_at: null,
+      },
+    });
+    const repsNewLastMonth = await this.prisma.user.count({
+      where: {
+        role: { in: repRoles },
+        facility_id: facilityId,
         is_active: true,
         created_at: { gte: startOfLastMonth, lt: startOfThisMonth },
         deleted_at: null,

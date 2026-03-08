@@ -138,7 +138,7 @@ model Patient {
   referredFromFacility   Facility?                      @relation("FacilityToReferredPatients", fields: [referredFromFacilityId], references: [id])
   enrollment             PatientEnrollment?
   deathInfo              PatientDeath?
-  painSeverityId         String?
+  painSeverityId         String?                        @db.Uuid
   painSeverity           PainSeverity?                  @relation(fields: [painSeverityId], references: [id])
   memberships            PatientFacilityMembership[]
   goalsOfCare            PatientGoalOfCare[]

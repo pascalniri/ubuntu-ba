@@ -88,6 +88,59 @@ describe('DashboardService', () => {
     });
   });
 
+  describe('getDataManagerDashboard', () => {
+    it('should return facility-scoped stats for the user facility', async () => {
+      prisma.patientPalliativeCare.count
+        .mockResolvedValueOnce(8)
+        .mockResolvedValueOnce(3)
+        .mockResolvedValueOnce(1);
+
+      prisma.user.count
+        .mockResolvedValueOnce(12)
+        .mockResolvedValueOnce(2)
+        .mockResolvedValueOnce(1)
+        .mockResolvedValueOnce(5)
+        .mockResolvedValueOnce(1)
+        .mockResolvedValueOnce(0);
+
+      const now = Date.now();
+      prisma.patientVisit.findMany
+        .mockResolvedValueOnce([
+          {
+            patient_id: 'p-1',
+            next_follow_up_date: new Date(now - 6 * 24 * 60 * 60 * 1000),
+          },
+          {
+            patient_id: 'p-2',
+            next_follow_up_date: new Date(now + 2 * 24 * 60 * 60 * 1000),
+          },
+        ])
+        .mockResolvedValueOnce([
+          {
+            patient_id: 'p-3',
+            next_follow_up_date: new Date(now - 40 * 24 * 60 * 60 * 1000),
+          },
+        ]);
+
+      const result = await service.getDataManagerDashboard({
+        facility_id: 'facility-1',
+      });
+
+      expect(result).toEqual({
+        palliativeCarePatients: { count: 8, change: 2 },
+        lateFollowUps: { count: 1, change: 0 },
+        facilityStaff: { count: 12, change: 1 },
+        communityHealthReps: { count: 5, change: 1 },
+      });
+
+      expect(prisma.user.count).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ facility_id: 'facility-1' }),
+        }),
+      );
+    });
+  });
+
   describe('getLostToFollowUpPatients', () => {
     it('should return only patients whose latest visit is overdue beyond threshold', async () => {
       const now = Date.now();

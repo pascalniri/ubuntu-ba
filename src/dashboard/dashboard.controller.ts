@@ -28,6 +28,15 @@ export class DashboardController {
     return this.dashboardService.getAdminDashboard();
   }
 
+  @Get('data-manager')
+  @ApiOkResponse({
+    type: DashboardStatsDto,
+    description: 'Facility-scoped dashboard statistics for data managers',
+  })
+  getDataManagerDashboard(@Request() req): Promise<DashboardStatsDto> {
+    return this.dashboardService.getDataManagerDashboard(req.user);
+  }
+
   @Get('lost-to-follow-up')
   @ApiOperation({
     summary: 'Get lost to follow up patients',
