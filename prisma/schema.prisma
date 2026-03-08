@@ -8,14 +8,14 @@ datasource db {
 }
 
 model Facility {
-  id                      String   @id @default(uuid())
-  name                    String
-  code                    String   @unique
-  type                    String
-  supervisedByFacilityId  String?
-  supervisedBy            Facility? @relation("FacilitySupervisor", fields: [supervisedByFacilityId], references: [id])
-  supervises              Facility[] @relation("FacilitySupervisor")
-  province                String?
+  id                                                       String                      @id @default(uuid())
+  name                                                     String
+  code                                                     String                      @unique
+  type                                                     String
+  supervisedByFacilityId                                   String?
+  supervisedBy                                             Facility?                   @relation("FacilitySupervisor", fields: [supervisedByFacilityId], references: [id])
+  supervises                                               Facility[]                  @relation("FacilitySupervisor")
+  province                                                 String?
   created_at                                               DateTime                    @default(now())
   updated_at                                               DateTime                    @default(now()) @updatedAt
   deleted_at                                               DateTime?
@@ -47,8 +47,8 @@ model User {
   is_active           Boolean             @default(true)
   is_superuser        Boolean             @default(false)
   two_factor_enabled  Boolean             @default(false)
-  two_factor_secret   String?             // For TOTP (authenticator apps)
-  backup_codes        String[]            // Array of backup codes
+  two_factor_secret   String? // For TOTP (authenticator apps)
+  backup_codes        String[] // Array of backup codes
   created_at          DateTime            @default(now())
   updated_at          DateTime            @default(now()) @updatedAt
   deleted_at          DateTime?
@@ -58,6 +58,7 @@ model User {
   patientVisits       PatientVisit[]
   facility            Facility?           @relation(fields: [facility_id], references: [id])
   twoFactorTokens     TwoFactorToken[]
+  PatientDeath        PatientDeath[]
 }
 
 model PasswordReset {
@@ -136,6 +137,9 @@ model Patient {
   facility               Facility?                      @relation("FacilityToPatients", fields: [facilityId], references: [id])
   referredFromFacility   Facility?                      @relation("FacilityToReferredPatients", fields: [referredFromFacilityId], references: [id])
   enrollment             PatientEnrollment?
+  deathInfo              PatientDeath?
+  painSeverityId         String?
+  painSeverity           PainSeverity?                  @relation(fields: [painSeverityId], references: [id])
   memberships            PatientFacilityMembership[]
   goalsOfCare            PatientGoalOfCare[]
   palliative_care        PatientPalliativeCare?
@@ -227,6 +231,7 @@ model PainSeverity {
   deleted_at  DateTime?
   created_at  DateTime  @default(now())
   updated_at  DateTime  @default(now()) @updatedAt
+  Patient     Patient[]
 }
 
 model Frequencies {
@@ -458,26 +463,41 @@ model SafariScaleOption {
   createdAt      DateTime @default(now()) @map("created_at")
   updatedAt      DateTime @updatedAt @map("updated_at")
 
-  @@map("safari_scale_options")
   @@index([animalId], name: "idx_safari_scale_animal_id")
   @@index([isActive], name: "idx_safari_scale_is_active")
   @@index([sortOrder], name: "idx_safari_scale_sort_order")
+  @@map("safari_scale_options")
 }
 
 // Model for 2FA tokens
 model TwoFactorToken {
-  id          String   @id @default(uuid())
-  user_id     String
-  token       String   @unique
-  type        TwoFactorType
-  expires_at  DateTime
-  used_at     DateTime?
-  created_at  DateTime @default(now())
-  
-  user        User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
-  
+  id         String        @id @default(uuid())
+  user_id    String
+  token      String        @unique
+  type       TwoFactorType
+  expires_at DateTime
+  used_at    DateTime?
+  created_at DateTime      @default(now())
+
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
   @@index([user_id])
   @@index([token])
+}
+
+model PatientDeath {
+  id            String       @id @default(uuid())
+  patientId     String       @unique
+  dateOfDeath   DateTime
+  placeOfDeath  PlaceOfDeath
+  otherLocation String?
+  causeOfDeath  String?
+
+  recordedById String?
+  recordedAt   DateTime @default(now())
+
+  patient    Patient @relation(fields: [patientId], references: [id])
+  recordedBy User?   @relation(fields: [recordedById], references: [id])
 }
 
 enum IdType {

@@ -45,4 +45,16 @@ export class DashboardController {
     const user = req.user;
     return this.dashboardService.getLostToFollowUpPatients(query, user);
   }
+
+  @Get('facility-patient-overview')
+  @ApiOperation({ summary: 'Facility patient overview analytics' })
+  async getFacilityPatientOverview(
+    @Query('year') year: number,
+    @Request() req,
+  ) {
+    return this.dashboardService.getFacilityPatientOverview(
+      req.user,
+      Number(year),
+    );
+  }
 }

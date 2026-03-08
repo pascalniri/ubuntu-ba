@@ -282,4 +282,123 @@ export class DashboardService {
 
     return result.sort((a, b) => b.daysLate - a.daysLate);
   }
+
+  async getFacilityPatientOverview(user: any, year: number) {
+    const facilityId = user.facility_id;
+
+    const startDate = new Date(year, 0, 1);
+    const endDate = new Date(year, 11, 31, 23, 59, 59);
+
+    const monthNames = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+
+    const monthlyData = Array.from({ length: 12 }, (_, index) => ({
+      name: monthNames[index],
+      totalPatients: 0,
+      newCases: 0,
+      severePain: 0,
+      deaths: 0,
+    }));
+
+    // NEW PATIENTS
+    const newPatients = await this.prisma.patient.findMany({
+      where: {
+        deleted_at: null,
+        facilityId,
+        created_at: {
+          gte: startDate,
+          lte: endDate,
+        },
+      },
+      select: {
+        created_at: true,
+      },
+    });
+
+    newPatients.forEach((patient) => {
+      const month = new Date(patient.created_at).getMonth();
+      monthlyData[month].newCases += 1;
+    });
+
+    // SEVERE PAIN (using PainSeverity relation)
+    const severePainPatients = await this.prisma.patient.findMany({
+      where: {
+        deleted_at: null,
+        facilityId,
+        painSeverity: {
+          name: 'Severe',
+        },
+        created_at: {
+          gte: startDate,
+          lte: endDate,
+        },
+      },
+      select: {
+        created_at: true,
+      },
+    });
+
+    severePainPatients.forEach((patient) => {
+      const month = new Date(patient.created_at).getMonth();
+      monthlyData[month].severePain += 1;
+    });
+
+    // DEATHS
+    const deaths = await this.prisma.patientDeath.findMany({
+      where: {
+        patient: {
+          facilityId,
+          deleted_at: null,
+        },
+        dateOfDeath: {
+          gte: startDate,
+          lte: endDate,
+        },
+      },
+      select: {
+        dateOfDeath: true,
+      },
+    });
+
+    deaths.forEach((death) => {
+      const month = new Date(death.dateOfDeath).getMonth();
+      monthlyData[month].deaths += 1;
+    });
+
+    // TOTAL PATIENTS (cumulative)
+    const allPatients = await this.prisma.patient.findMany({
+      where: {
+        deleted_at: null,
+        facilityId,
+        created_at: {
+          lte: endDate,
+        },
+      },
+      select: {
+        created_at: true,
+      },
+    });
+
+    allPatients.forEach((patient) => {
+      const month = new Date(patient.created_at).getMonth();
+
+      for (let i = month; i < 12; i++) {
+        monthlyData[i].totalPatients += 1;
+      }
+    });
+
+    return monthlyData;
+  }
 }
