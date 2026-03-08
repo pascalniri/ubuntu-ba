@@ -25,7 +25,7 @@
     "prisma:seed": "prisma db seed"
   },
   "prisma": {
-    "seed": "ts-node --transpile-only /src/safari-scale/safari-scale.seeder.ts"
+    "seed": "ts-node --transpile-only prisma/seed-default.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",
