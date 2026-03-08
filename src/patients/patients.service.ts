@@ -495,6 +495,11 @@ export class PatientsService {
   // Update patient with flat payload and handle facility membership rollover
   async update(id: string, updatePatientDto: UpdatePatientDto, user: any) {
     await this.assertCanEditCurrentFacility(id, user);
+    const userId = user?.sub ?? user?.id;
+
+    const enrollmentInfoUpdate = updatePatientDto.enrollment_info_update;
+    const palliativeCareInfoUpdate = updatePatientDto.palliative_care_info_update;
+    const visitInfoUpdate = updatePatientDto.visit_info_update;
 
     const existing = await this.prisma.patient.findFirst({
       where: { id, deleted_at: null },
@@ -639,7 +644,7 @@ export class PatientsService {
     const newFacilityId: string | null = providedFacility ? data.facilityId ?? null : (existing as any).facilityId;
     const facilityChanged = providedFacility && newFacilityId !== (existing as any).facilityId;
 
-    return this.prisma.$transaction(async (tx) => {
+    await this.prisma.$transaction(async (tx) => {
       if (facilityChanged && newFacilityId) {
         // Validate destination facility
         const dest = await tx.facility.findUnique({ where: { id: newFacilityId } });
@@ -680,6 +685,59 @@ export class PatientsService {
 
       return updated;
     });
+
+    // NOTE: Keep this call flow outside the transaction to reuse existing service methods
+    // that include their own validation and authorization checks.
+    if (enrollmentInfoUpdate) {
+      if (!userId) {
+        throw new BadRequestException('User context is required to update enrollment');
+      }
+      await this.createEnrollment(id, enrollmentInfoUpdate, userId, user);
+    }
+
+    if (palliativeCareInfoUpdate) {
+      await this.createPalliativeCare(id, palliativeCareInfoUpdate, user, userId);
+    }
+
+    if (visitInfoUpdate) {
+      const { visitId, ...visitUpdatePayload } = visitInfoUpdate as any;
+      const hasVisitFields = Object.keys(visitUpdatePayload).some(
+        (key) => visitUpdatePayload[key] !== undefined,
+      );
+
+      if (hasVisitFields) {
+        if (visitId) {
+          await this.updateVisit(visitId, visitUpdatePayload, user);
+        } else {
+          const latestVisit = await this.prisma.patientVisit.findFirst({
+            where: { patient_id: id, deleted_at: null },
+            orderBy: [{ visit_date: 'desc' }, { created_at: 'desc' }],
+          });
+
+          if (latestVisit) {
+            await this.updateVisit(latestVisit.id, visitUpdatePayload, user);
+          } else {
+            if (!userId) {
+              throw new BadRequestException(
+                'User context is required to create a first visit',
+              );
+            }
+            if (
+              !visitUpdatePayload.visit_type ||
+              visitUpdatePayload.visit_sequence_id === undefined
+            ) {
+              throw new BadRequestException(
+                'visit_type and visit_sequence_id are required when no visit exists',
+              );
+            }
+
+            await this.createVisit(id, visitUpdatePayload, userId, user);
+          }
+        }
+      }
+    }
+
+    return this.findOne(id, user);
   }
 
   async createEnrollment(
