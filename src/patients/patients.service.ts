@@ -172,20 +172,12 @@ export class PatientsService {
 
   async create(createPatientDto: CreatePatientDto, user: any) {
     const { sub: userId, role, facility_id } = user;
-    const { deathInfo, painSeverityId, painSeverity, ...patientPayload } =
-      createPatientDto as any;
-    const resolvedPainSeverityId = await this.resolvePainSeverityId(
-      painSeverityId,
-      painSeverity,
-    );
+    const { deathInfo, ...patientPayload } = createPatientDto as any;
     const data: any = {
       ...patientPayload,
       dateOfBirth: new Date(patientPayload.dateOfBirth),
       createdByUser: { connect: { id: userId } },
     };
-    if (resolvedPainSeverityId) {
-      data.painSeverity = { connect: { id: resolvedPainSeverityId } };
-    }
     if (deathInfo?.dateOfDeath) {
       const parsedDate = this.parseDeathDate(deathInfo.dateOfDeath);
       if (parsedDate) data.dateOfDeath = parsedDate.toISOString();
@@ -675,7 +667,6 @@ export class PatientsService {
       'otherPainMedicine',
       'painMedicine',
       'painScore',
-      'painSeverityId',
       'placeOfDeath',
       'selectedFacilityType',
     ];
@@ -684,7 +675,6 @@ export class PatientsService {
     const keepEmptyAsNull = new Set<string>([
       'dateOfDeath',
       'placeOfDeath',
-      'painSeverityId',
     ]);
     for (const key of allowedKeys) {
       if (Object.prototype.hasOwnProperty.call(updatePatientDto, key)) {
@@ -732,13 +722,6 @@ export class PatientsService {
     ) {
       data.dateOfDeath = null;
       data.placeOfDeath = null;
-    }
-
-    if (Object.prototype.hasOwnProperty.call(rawPayload, 'painSeverity')) {
-      data.painSeverityId = await this.resolvePainSeverityId(
-        undefined,
-        rawPayload.painSeverity,
-      );
     }
 
     // Keep identification fields coherent when ID type changes.
@@ -1016,6 +999,10 @@ export class PatientsService {
     if (!patientExists) throw new NotFoundException('Patient not found');
     const { enrollmentInfo } = createPatientEnrollmentDto;
     const visitInfo = (createPatientEnrollmentDto as any)?.visitInfo;
+    const resolvedPainSeverityId = await this.resolvePainSeverityId(
+      enrollmentInfo?.painSeverityId,
+      enrollmentInfo?.painSeverity,
+    );
     try {
       CreatePatientEnrollmentDto.validateFacilityId(enrollmentInfo);
     } catch (err: any) {
@@ -1092,6 +1079,12 @@ export class PatientsService {
         createData.facility = { connect: { id: enrollmentInfo.facilityId } };
       enrollment = await this.prisma.patientEnrollment.create({
         data: createData,
+      });
+    }
+    if (resolvedPainSeverityId !== undefined) {
+      await this.prisma.patient.update({
+        where: { id: patientId },
+        data: { painSeverityId: resolvedPainSeverityId ?? null },
       });
     }
     let createdVisit: any = null;

@@ -10,6 +10,7 @@ import { DashboardService } from './dashboard.service';
 import { Query } from '@nestjs/common';
 import { LostToFollowUpPatientDto } from './dto/lost-to-follow-up.dto';
 import { LostToFollowUpQueryDto } from './dto/lost-to-follow-up-query.dto';
+import { DeceasedPatientDto } from './dto/deceased-patient.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 
 @ApiTags('Dashboard')
@@ -65,5 +66,16 @@ export class DashboardController {
       req.user,
       Number(year),
     );
+  }
+
+  @Get('deceased-patients')
+  @ApiOperation({
+    summary: 'Get deceased patients',
+  })
+  @ApiOkResponse({
+    type: [DeceasedPatientDto],
+  })
+  async getDeceasedPatients(@Request() req): Promise<DeceasedPatientDto[]> {
+    return this.dashboardService.getDeceasedPatients(req.user);
   }
 }

@@ -24,15 +24,16 @@ import {
 } from 'class-validator';
 
 export class CreatePaperPatientDto {
-  @ApiProperty({ required: false })
-  @IsString()
+  @ApiProperty({
+    required: false,
+    description: 'Enrollment-level diagnosis data',
+    example: { painSeverity: 'Severe' },
+  })
   @IsOptional()
-  painSeverityId?: string | null;
-
-  @ApiProperty({ required: false, example: 'Severe' })
-  @IsString()
-  @IsOptional()
-  painSeverity?: string | null;
+  enrollmentInfo?: {
+    painSeverityId?: string | null;
+    painSeverity?: string | null;
+  };
 
   @ApiProperty({ required: false })
   @IsOptional()

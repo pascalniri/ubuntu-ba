@@ -20,6 +20,7 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiBody,
 } from '@nestjs/swagger';
 import { FindAllPatientsDto } from './dto/find-all-patients.dto';
 import { CreateVisitDto } from './dto/create-visit.dto';
@@ -161,6 +162,31 @@ export class PatientsController {
 
   @Post(':id/enrollment')
   @ApiOperation({ summary: 'Create a new patient enrollment' })
+  @ApiBody({
+    type: CreatePatientEnrollmentDto,
+    description:
+      'Enrollment payload. Pain severity should be provided under enrollmentInfo.painSeverity.',
+    examples: {
+      withPainSeverityName: {
+        summary: 'Preferred payload using painSeverity name',
+        value: {
+          enrollmentInfo: {
+            enrollmentType: 'New',
+            transferIn: false,
+            isSelfReferred: true,
+            registrationYear: '2026',
+            primaryDiagnosis: 'Breast Cancer',
+            diagnosisDate: '2026-03-08T00:00:00.000Z',
+            diagnosisStage: 'Stage II',
+            secondaryDiagnoses: ['Hypertension'],
+            ecogScale: 2,
+            ppsScale: 50,
+            painSeverity: 'Severe',
+          },
+        },
+      },
+    },
+  })
   @ApiResponse({
     status: 201,
     description: 'Patient enrollment successfully created.',

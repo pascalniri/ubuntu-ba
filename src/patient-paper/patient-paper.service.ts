@@ -100,10 +100,10 @@ export class PatientPaperService {
         throw new BadRequestException('Invalid hivStatus');
       }
 
-      const { deathInfo, painSeverityId, painSeverity, ...payload } = dto as any;
+      const { deathInfo, enrollmentInfo, ...payload } = dto as any;
       const resolvedPainSeverityId = await this.resolvePainSeverityId(
-        painSeverityId,
-        painSeverity,
+        enrollmentInfo?.painSeverityId,
+        enrollmentInfo?.painSeverity,
       );
 
       const created = await this.prisma.patient.create({
@@ -170,7 +170,8 @@ export class PatientPaperService {
           placeOfDeath: payload.placeOfDeath ?? null,
           dateOfDeath: payload.dateOfDeath ?? null,
           selectedFacilityType: payload.selectedFacilityType ?? null,
-          painSeverityId: resolvedPainSeverityId ?? null,
+          painSeverityId:
+            enrollmentInfo !== undefined ? resolvedPainSeverityId ?? null : null,
           facilityId: user.facility_id, // Always override with user context
         },
       });
@@ -336,18 +337,17 @@ export class PatientPaperService {
         `[AUDIT] User ${user.id} (${user.role}) updated patient ${id}`,
       );
       console.log('[DEBUG] Update DTO:', updatePatientDto);
-      const { deathInfo, painSeverityId, painSeverity, ...payload } =
-        updatePatientDto as any;
+      const { deathInfo, enrollmentInfo, ...payload } = updatePatientDto as any;
       const resolvedPainSeverityId = await this.resolvePainSeverityId(
-        painSeverityId,
-        painSeverity,
+        enrollmentInfo?.painSeverityId,
+        enrollmentInfo?.painSeverity,
       );
 
       const updated = await this.prisma.patient.update({
         where: { id },
         data: {
           ...payload,
-          ...(painSeverity !== undefined || painSeverityId !== undefined
+          ...(enrollmentInfo !== undefined
             ? { painSeverityId: resolvedPainSeverityId ?? null }
             : {}),
         },

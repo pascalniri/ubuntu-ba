@@ -366,39 +366,44 @@ export class DashboardService {
     }
 
     if (user?.role !== 'Admin' && user?.facility_id) {
-      patientFilters.AND = [
-        {
-          OR: [
-            { facilityId: user.facility_id },
-            {
-              memberships: {
-                some: { facilityId: user.facility_id, isCurrent: true },
+      if (user?.role !== 'Admin') {
+        if (!user?.facility_id) {
+          throw new BadRequestException('User has no facility context');
+        }
+        patientFilters.AND = [
+          {
+            OR: [
+              { facilityId: user.facility_id },
+              {
+                memberships: {
+                  some: { facilityId: user.facility_id, isCurrent: true },
+                },
               },
-            },
-            {
-              AND: [
-                {
-                  PatientTransfer: {
-                    some: {
-                      toFacilityId: user.facility_id,
-                      status: 'ACCEPTED',
+              {
+                AND: [
+                  {
+                    PatientTransfer: {
+                      some: {
+                        toFacilityId: user.facility_id,
+                        status: 'ACCEPTED',
+                      },
                     },
                   },
-                },
-                {
-                  visits: {
-                    some: {
-                      visit_type: 'IPD',
-                      discharge_datetime: null,
-                      deleted_at: null,
+                  {
+                    visits: {
+                      some: {
+                        visit_type: 'IPD',
+                        discharge_datetime: null,
+                        deleted_at: null,
+                      },
                     },
                   },
-                },
-              ],
-            },
-          ],
-        },
-      ];
+                ],
+              },
+            ],
+          },
+        ];
+      }
     }
 
     // Candidate patients, then keep only those whose latest visit is truly overdue.
@@ -576,5 +581,53 @@ export class DashboardService {
     });
 
     return monthlyData;
+  }
+
+  async getDeceasedPatients(user: any) {
+    const facilityId = user?.facility_id;
+
+    const patientScope =
+      user?.role === 'Admin' ? {} : this.buildFacilityPatientScope(facilityId);
+
+    const deaths = await this.prisma.patientDeath.findMany({
+      where: {
+        patient: {
+          deleted_at: null,
+          ...(patientScope ?? {}),
+        },
+      },
+      include: {
+        patient: {
+          select: {
+            id: true,
+            ubuntuHealthId: true,
+            emrPatientId: true,
+            firstname: true,
+            lastname: true,
+            age: true,
+            gender: true,
+            province: true,
+          },
+        },
+      },
+      orderBy: {
+        dateOfDeath: 'desc',
+      },
+    });
+
+    return deaths.map((death) => ({
+      id: death.patient.id,
+      ubuntuHealthId: death.patient.ubuntuHealthId ?? '',
+      emrPatientId: death.patient.emrPatientId ?? '',
+      name: [death.patient.firstname, death.patient.lastname]
+        .filter(Boolean)
+        .join(' '),
+      age: death.patient.age ?? 0,
+      gender: death.patient.gender ?? '',
+      region: death.patient.province ?? '',
+      dateOfDeath: death.dateOfDeath.toISOString().split('T')[0],
+      placeOfDeath: death.placeOfDeath,
+      causeOfDeath: death.causeOfDeath ?? '',
+    }));
   }
 }

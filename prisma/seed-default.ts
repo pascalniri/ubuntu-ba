@@ -141,10 +141,6 @@ async function main() {
     is_active: true,
     is_superuser: true,
   };
-  if (firstFacility) {
-    adminUser.facility = { connect: { id: firstFacility.id } };
-  }
-
   try {
     const existingAdmin = await prisma.user.findUnique({
       where: { email: adminUser.email },
