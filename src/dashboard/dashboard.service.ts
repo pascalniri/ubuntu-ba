@@ -735,4 +735,84 @@ export class DashboardService {
         : null,
     }));
   }
+
+  async getAdminOverviewAnalytics() {
+    const patients = await this.prisma.patient.findMany({
+      where: { deleted_at: null },
+      include: {
+        painSeverity: true,
+      },
+    });
+
+    const total = patients.length;
+
+    const severePainPatients = patients.filter(
+      (p) => p.painSeverity && p.painSeverity.max_value >= 7,
+    );
+
+    const morphineUsers = severePainPatients.filter(
+      (p) => p.painMedicine?.toLowerCase() === 'morphine',
+    );
+
+    const active = patients.filter((p) => p.status === 'active').length;
+
+    const lostToFollowup = patients.filter(
+      (p) => p.outcome === 'Lost to Followup',
+    ).length;
+
+    const deaths = patients.filter((p) => p.outcome === 'Died').length;
+
+    const transferred = patients.filter(
+      (p) => p.outcome === 'Transferred',
+    ).length;
+
+    const eolCare = patients.filter(
+      (p) =>
+        p.outcome === 'Died' && p.painMedicine?.toLowerCase() === 'morphine',
+    ).length;
+
+    const outcomes: Record<string, number> = {};
+
+    patients.forEach((p) => {
+      const outcome = p.outcome || 'Unknown';
+      outcomes[outcome] = (outcomes[outcome] || 0) + 1;
+    });
+
+    const outcomeDistribution = Object.entries(outcomes)
+      .map(([name, value]) => ({ name, value }))
+      .sort((a, b) => b.value - a.value);
+
+    return {
+      total,
+
+      active,
+
+      retentionRate:
+        total > 0 ? Math.round(((total - lostToFollowup) / total) * 100) : 0,
+
+      painManagement: {
+        percentage:
+          severePainPatients.length > 0
+            ? Math.round(
+                (morphineUsers.length / severePainPatients.length) * 100,
+              )
+            : 0,
+        morphineUsers: morphineUsers.length,
+        severePainPatients: severePainPatients.length,
+      },
+
+      endOfLifeCare: {
+        percentage: deaths > 0 ? Math.round((eolCare / deaths) * 100) : 0,
+        morphineDeaths: eolCare,
+        totalDeaths: deaths,
+      },
+
+      communityIntegration: {
+        percentage: total > 0 ? Math.round((transferred / total) * 100) : 0,
+        transferred,
+      },
+
+      outcomes: outcomeDistribution,
+    };
+  }
 }

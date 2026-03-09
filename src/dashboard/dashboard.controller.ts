@@ -78,4 +78,12 @@ export class DashboardController {
   async getDeceasedPatients(@Request() req): Promise<DeceasedPatientDto[]> {
     return this.dashboardService.getDeceasedPatients(req.user);
   }
+
+  @Get('admin-overview-analytics')
+  @ApiOperation({
+    summary: 'Admin overview analytics',
+  })
+  getAdminOverviewAnalytics(@Request() req) {
+    return this.dashboardService.getAdminOverviewAnalytics();
+  }
 }
