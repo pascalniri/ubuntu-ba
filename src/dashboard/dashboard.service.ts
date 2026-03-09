@@ -736,85 +736,189 @@ export class DashboardService {
     }));
   }
 
+  // async getAdminOverviewAnalytics() {
+  //   const patients = await this.prisma.patient.findMany({
+  //     where: { deleted_at: null },
+  //     include: {
+  //       painSeverity: true,
+  //     },
+  //   });
+
+  //   const total = patients.length;
+
+  //   const severePainPatients = patients.filter(
+  //     (p) => p.painSeverity && p.painSeverity.max_value >= 7,
+  //   );
+
+  //   const morphineUsers = severePainPatients.filter(
+  //     (p) => p.painMedicine?.toLowerCase() === 'morphine',
+  //   );
+
+  //   const active = patients.filter((p) => p.status === 'active').length;
+
+  //   const lostToFollowup = patients.filter(
+  //     (p) => p.outcome === 'Lost to Followup',
+  //   ).length;
+
+  //   const deaths = patients.filter((p) => p.outcome === 'Died').length;
+
+  //   const transferred = patients.filter(
+  //     (p) => p.outcome === 'Transferred',
+  //   ).length;
+
+  //   const eolCare = patients.filter(
+  //     (p) =>
+  //       p.outcome === 'Died' && p.painMedicine?.toLowerCase() === 'morphine',
+  //   ).length;
+
+  //   const outcomes: Record<string, number> = {};
+
+  //   patients.forEach((p) => {
+  //     const outcome = p.outcome || 'Unknown';
+  //     outcomes[outcome] = (outcomes[outcome] || 0) + 1;
+  //   });
+
+  //   const outcomeDistribution = Object.entries(outcomes)
+  //     .map(([name, value]) => ({ name, value }))
+  //     .sort((a, b) => b.value - a.value);
+
+  //   return {
+  //     total,
+
+  //     active,
+
+  //     retentionRate:
+  //       total > 0 ? Math.round(((total - lostToFollowup) / total) * 100) : 0,
+
+  //     painManagement: {
+  //       percentage:
+  //         severePainPatients.length > 0
+  //           ? Math.round(
+  //               (morphineUsers.length / severePainPatients.length) * 100,
+  //             )
+  //           : 0,
+  //       morphineUsers: morphineUsers.length,
+  //       severePainPatients: severePainPatients.length,
+  //     },
+
+  //     endOfLifeCare: {
+  //       percentage: deaths > 0 ? Math.round((eolCare / deaths) * 100) : 0,
+  //       morphineDeaths: eolCare,
+  //       totalDeaths: deaths,
+  //     },
+
+  //     communityIntegration: {
+  //       percentage: total > 0 ? Math.round((transferred / total) * 100) : 0,
+  //       transferred,
+  //     },
+
+  //     outcomes: outcomeDistribution,
+  //   };
+  // }
+
   async getAdminOverviewAnalytics() {
-    const patients = await this.prisma.patient.findMany({
-      where: { deleted_at: null },
-      include: {
-        painSeverity: true,
+  const patients = await this.prisma.patient.findMany({
+    where: { deleted_at: null },
+    include: {
+      painSeverity: true,
+      deathInfo: true,
+      visits: {
+        where: { deleted_at: null },
+        orderBy: [{ visit_date: 'desc' }, { created_at: 'desc' }],
+        take: 1,
       },
-    });
+    },
+  });
 
-    const total = patients.length;
+  const total = patients.length;
 
-    const severePainPatients = patients.filter(
-      (p) => p.painSeverity && p.painSeverity.max_value >= 7,
-    );
+  const severePainPatients = patients.filter(
+    (p) => p.painSeverity && p.painSeverity.max_value >= 7,
+  );
 
-    const morphineUsers = severePainPatients.filter(
-      (p) => p.painMedicine?.toLowerCase() === 'morphine',
-    );
+  const morphineUsers = severePainPatients.filter(
+    (p) => p.painMedicine?.toLowerCase() === 'morphine',
+  );
 
-    const active = patients.filter((p) => p.status === 'active').length;
+  const active = patients.filter((p) => p.status === 'active').length;
 
-    const lostToFollowup = patients.filter(
-      (p) => p.outcome === 'Lost to Followup',
-    ).length;
+  const deaths = patients.filter((p) => p.deathInfo !== null).length;
 
-    const deaths = patients.filter((p) => p.outcome === 'Died').length;
+  const lostToFollowup = patients.filter(
+    (p) => p.outcome === 'Lost to Followup',
+  ).length;
 
-    const transferred = patients.filter(
-      (p) => p.outcome === 'Transferred',
-    ).length;
+  const transferred = patients.filter(
+    (p) => p.outcome === 'Transferred',
+  ).length;
 
-    const eolCare = patients.filter(
-      (p) =>
-        p.outcome === 'Died' && p.painMedicine?.toLowerCase() === 'morphine',
-    ).length;
+  const eolCare = patients.filter(
+    (p) =>
+      p.deathInfo !== null &&
+      p.painMedicine?.toLowerCase() === 'morphine',
+  ).length;
 
-    const outcomes: Record<string, number> = {};
+  const outcomes: Record<string, number> = {};
 
-    patients.forEach((p) => {
-      const outcome = p.outcome || 'Unknown';
-      outcomes[outcome] = (outcomes[outcome] || 0) + 1;
-    });
+  patients.forEach((p) => {
+    let outcome = 'Unknown';
 
-    const outcomeDistribution = Object.entries(outcomes)
-      .map(([name, value]) => ({ name, value }))
-      .sort((a, b) => b.value - a.value);
+    if (p.deathInfo) {
+      outcome = 'Died';
+    } else if (p.outcome === 'Lost to Followup') {
+      outcome = 'Lost to Followup';
+    } else if (p.outcome === 'Transferred') {
+      outcome = 'Transferred';
+    } else if (p.visits?.length) {
+      const visit = p.visits[0];
 
-    return {
-      total,
+      if (visit.visit_type === 'OPD') {
+        outcome = 'OPD';
+      } else if (visit.visit_type === 'IPD') {
+        outcome = 'Hospitalized';
+      }
+    }
 
-      active,
+    outcomes[outcome] = (outcomes[outcome] || 0) + 1;
+  });
 
-      retentionRate:
-        total > 0 ? Math.round(((total - lostToFollowup) / total) * 100) : 0,
+  const outcomeDistribution = Object.entries(outcomes)
+    .map(([name, value]) => ({ name, value }))
+    .sort((a, b) => b.value - a.value);
 
-      painManagement: {
-        percentage:
-          severePainPatients.length > 0
-            ? Math.round(
-                (morphineUsers.length / severePainPatients.length) * 100,
-              )
-            : 0,
-        morphineUsers: morphineUsers.length,
-        severePainPatients: severePainPatients.length,
-      },
+  return {
+    total,
 
-      endOfLifeCare: {
-        percentage: deaths > 0 ? Math.round((eolCare / deaths) * 100) : 0,
-        morphineDeaths: eolCare,
-        totalDeaths: deaths,
-      },
+    active,
 
-      communityIntegration: {
-        percentage: total > 0 ? Math.round((transferred / total) * 100) : 0,
-        transferred,
-      },
+    retentionRate:
+      total > 0 ? Math.round(((total - lostToFollowup) / total) * 100) : 0,
 
-      outcomes: outcomeDistribution,
-    };
-  }
+    painManagement: {
+      percentage:
+        severePainPatients.length > 0
+          ? Math.round(
+              (morphineUsers.length / severePainPatients.length) * 100,
+            )
+          : 0,
+      morphineUsers: morphineUsers.length,
+      severePainPatients: severePainPatients.length,
+    },
+
+    endOfLifeCare: {
+      percentage: deaths > 0 ? Math.round((eolCare / deaths) * 100) : 0,
+      morphineDeaths: eolCare,
+      totalDeaths: deaths,
+    },
+
+    communityIntegration: {
+      percentage: total > 0 ? Math.round((transferred / total) * 100) : 0,
+      transferred,
+    },
+
+    outcomes: outcomeDistribution,
+  };
+}
 
   async getFollowUpStatusPatients(query: LostToFollowUpQueryDto, user: any) {
     const now = new Date();
