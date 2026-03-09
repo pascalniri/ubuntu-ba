@@ -815,4 +815,110 @@ export class DashboardService {
       outcomes: outcomeDistribution,
     };
   }
+
+  async getFollowUpStatusPatients(query: LostToFollowUpQueryDto, user: any) {
+    const now = new Date();
+
+    const lateThreshold = new Date(now.getTime() - DashboardService.DAY_IN_MS);
+
+    const lostThreshold = new Date(now);
+    lostThreshold.setMonth(lostThreshold.getMonth() - 6);
+
+    const patientFilters: any = {
+      deleted_at: null,
+    };
+
+    if (query.region) {
+      patientFilters.province = query.region;
+    }
+
+    if (query.search) {
+      patientFilters.OR = [
+        { firstname: { contains: query.search, mode: 'insensitive' } },
+        { lastname: { contains: query.search, mode: 'insensitive' } },
+        { id: { contains: query.search, mode: 'insensitive' } },
+        { ubuntuHealthId: { contains: query.search, mode: 'insensitive' } },
+        { emrPatientId: { contains: query.search, mode: 'insensitive' } },
+      ];
+    }
+
+    if (user?.role !== 'Admin') {
+      if (!user?.facility_id) {
+        throw new BadRequestException('User has no facility context');
+      }
+
+      patientFilters.AND = [
+        {
+          OR: [
+            { facilityId: user.facility_id },
+            {
+              memberships: {
+                some: { facilityId: user.facility_id, isCurrent: true },
+              },
+            },
+          ],
+        },
+      ];
+    }
+
+    const patients = await this.prisma.patient.findMany({
+      where: patientFilters,
+      include: {
+        palliative_care: { select: { id: true } },
+        visits: {
+          where: { deleted_at: null },
+          orderBy: [{ visit_date: 'desc' }, { created_at: 'desc' }],
+          take: 1,
+          select: {
+            visit_date: true,
+            created_at: true,
+            next_follow_up_date: true,
+          },
+        },
+      },
+    });
+
+    const latePatients: LostToFollowUpPatientDto[] = [];
+    const lostPatients: LostToFollowUpPatientDto[] = [];
+
+    for (const patient of patients) {
+      const visit = patient.visits[0];
+      if (!visit?.next_follow_up_date) continue;
+
+      const followUpDate = visit.next_follow_up_date;
+
+      if (followUpDate >= lateThreshold) continue;
+
+      const lastVisitDate = visit.visit_date || visit.created_at;
+
+      const daysLate = Math.floor(
+        (now.getTime() - followUpDate.getTime()) / DashboardService.DAY_IN_MS,
+      );
+
+      const dto: LostToFollowUpPatientDto = {
+        id: patient.id,
+        ubuntuHealthId: patient.ubuntuHealthId ?? '',
+        emrPatientId: patient.emrPatientId ?? '',
+        name: [patient.firstname, patient.lastname].filter(Boolean).join(' '),
+        age: patient.age ?? 0,
+        gender: patient.gender ?? '',
+        region: patient.province ?? '',
+        lastVisit: lastVisitDate.toISOString().split('T')[0],
+        daysLate,
+        phone: patient.primaryPhoneNumber ?? '',
+        program: patient.palliative_care ? 'Palliative Care' : 'Paper-based',
+      };
+
+      if (followUpDate < lostThreshold) {
+        lostPatients.push(dto);
+      } else {
+        latePatients.push(dto);
+      }
+    }
+
+    return {
+      lateToFollowUp: latePatients.sort((a, b) => b.daysLate - a.daysLate),
+      lostToFollowUp: lostPatients.sort((a, b) => b.daysLate - a.daysLate),
+    };
+  }
 }

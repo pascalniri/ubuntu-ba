@@ -86,4 +86,20 @@ export class DashboardController {
   getAdminOverviewAnalytics(@Request() req) {
     return this.dashboardService.getAdminOverviewAnalytics();
   }
+
+  @Get('follow-up-status')
+  @ApiOperation({
+    summary: 'Get late and lost to follow-up patients',
+    description:
+      'Returns patients who are late to follow-up (1 day–6 months) and lost to follow-up (>6 months). Scope depends on user role.',
+  })
+  @ApiOkResponse({
+    description: 'Late and lost-to-follow-up patients grouped',
+  })
+  async getFollowUpStatusPatients(
+    @Query() query: LostToFollowUpQueryDto,
+    @Request() req,
+  ) {
+    return this.dashboardService.getFollowUpStatusPatients(query, req.user);
+  }
 }
