@@ -583,6 +583,54 @@ export class DashboardService {
     return monthlyData;
   }
 
+  // async getDeceasedPatients(user: any) {
+  //   const facilityId = user?.facility_id;
+
+  //   const patientScope =
+  //     user?.role === 'Admin' ? {} : this.buildFacilityPatientScope(facilityId);
+
+  //   const deaths = await this.prisma.patientDeath.findMany({
+  //     where: {
+  //       patient: {
+  //         deleted_at: null,
+  //         ...(patientScope ?? {}),
+  //       },
+  //     },
+  //     include: {
+  //       patient: {
+  //         select: {
+  //           id: true,
+  //           ubuntuHealthId: true,
+  //           emrPatientId: true,
+  //           firstname: true,
+  //           lastname: true,
+  //           age: true,
+  //           gender: true,
+  //           province: true,
+  //         },
+  //       },
+  //     },
+  //     orderBy: {
+  //       dateOfDeath: 'desc',
+  //     },
+  //   });
+
+  //   return deaths.map((death) => ({
+  //     id: death.patient.id,
+  //     ubuntuHealthId: death.patient.ubuntuHealthId ?? '',
+  //     emrPatientId: death.patient.emrPatientId ?? '',
+  //     name: [death.patient.firstname, death.patient.lastname]
+  //       .filter(Boolean)
+  //       .join(' '),
+  //     age: death.patient.age ?? 0,
+  //     gender: death.patient.gender ?? '',
+  //     region: death.patient.province ?? '',
+  //     dateOfDeath: death.dateOfDeath.toISOString().split('T')[0],
+  //     placeOfDeath: death.placeOfDeath,
+  //     causeOfDeath: death.causeOfDeath ?? '',
+  //   }));
+  // }
+
   async getDeceasedPatients(user: any) {
     const facilityId = user?.facility_id;
 
@@ -606,10 +654,40 @@ export class DashboardService {
             lastname: true,
             age: true,
             gender: true,
+
+            // demographics
             province: true,
+            district: true,
+            sector: true,
+            cell: true,
+            village: true,
+
+            occupation: true,
+            nationality: true,
+
+            primaryPhoneNumber: true,
+            secondaryPhoneNumber: true,
+
+            created_at: true,
+
+            facility: {
+              select: {
+                id: true,
+                name: true,
+              },
+            },
+          },
+        },
+
+        recordedBy: {
+          select: {
+            id: true,
+            first_name: true,
+            last_name: true,
           },
         },
       },
+
       orderBy: {
         dateOfDeath: 'desc',
       },
@@ -617,17 +695,44 @@ export class DashboardService {
 
     return deaths.map((death) => ({
       id: death.patient.id,
+
       ubuntuHealthId: death.patient.ubuntuHealthId ?? '',
       emrPatientId: death.patient.emrPatientId ?? '',
+
       name: [death.patient.firstname, death.patient.lastname]
         .filter(Boolean)
         .join(' '),
-      age: death.patient.age ?? 0,
-      gender: death.patient.gender ?? '',
-      region: death.patient.province ?? '',
-      dateOfDeath: death.dateOfDeath.toISOString().split('T')[0],
-      placeOfDeath: death.placeOfDeath,
-      causeOfDeath: death.causeOfDeath ?? '',
+
+      age: death.patient.age ?? null,
+      gender: death.patient.gender ?? null,
+
+      occupation: death.patient.occupation ?? null,
+
+      phone: death.patient.primaryPhoneNumber ?? null,
+
+      location: {
+        province: death.patient.province ?? null,
+        district: death.patient.district ?? null,
+        sector: death.patient.sector ?? null,
+        cell: death.patient.cell ?? null,
+        village: death.patient.village ?? null,
+      },
+
+      facility: death.patient.facility ?? null,
+
+      dateOfDeath: death.dateOfDeath
+        ? death.dateOfDeath.toISOString().split('T')[0]
+        : null,
+
+      placeOfDeath: death.placeOfDeath ?? null,
+
+      causeOfDeath: death.causeOfDeath ?? null,
+
+      recordedAt: death.recordedAt ? death.recordedAt.toISOString() : null,
+
+      recordedBy: death.recordedBy
+        ? `${death.recordedBy.first_name} ${death.recordedBy.last_name}`
+        : null,
     }));
   }
 }
