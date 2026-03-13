@@ -1107,15 +1107,28 @@ export class DashboardService {
   // }
 
   async getAdminOverviewAnalytics() {
+    const now = new Date();
+    const lostThreshold = new Date(now);
+    lostThreshold.setMonth(lostThreshold.getMonth() - 6);
+
     const patients = await this.prisma.patient.findMany({
       where: { deleted_at: null },
       include: {
         painSeverity: true,
         deathInfo: true,
+        PatientTransfer: {
+          where: { status: TransferStatus.ACCEPTED },
+          select: { id: true },
+          take: 1,
+        },
         visits: {
           where: { deleted_at: null },
           orderBy: [{ visit_date: 'desc' }, { created_at: 'desc' }],
           take: 1,
+          select: {
+            visit_type: true,
+            next_follow_up_date: true,
+          },
         },
       },
     });
@@ -1134,40 +1147,45 @@ export class DashboardService {
 
     const deaths = patients.filter((p) => p.deathInfo !== null).length;
 
-    const lostToFollowup = patients.filter(
-      (p) => p.outcome === 'Lost to Followup',
-    ).length;
-
-    const transferred = patients.filter(
-      (p) => p.outcome === 'Transferred',
-    ).length;
-
     const eolCare = patients.filter(
       (p) =>
         p.deathInfo !== null && p.painMedicine?.toLowerCase() === 'morphine',
     ).length;
 
-    const outcomes: Record<string, number> = {};
+    const classifyOutcome = (p: (typeof patients)[number]) => {
+      const latestVisit = p.visits?.[0];
+      const explicitOutcome = p.outcome?.trim();
 
-    patients.forEach((p) => {
-      let outcome = 'Unknown';
+      if (p.deathInfo) return 'Died';
 
-      if (p.deathInfo) {
-        outcome = 'Died';
-      } else if (p.outcome === 'Lost to Followup') {
-        outcome = 'Lost to Followup';
-      } else if (p.outcome === 'Transferred') {
-        outcome = 'Transferred';
-      } else if (p.visits?.length) {
-        const visit = p.visits[0];
+      const isLostByExplicit = explicitOutcome === 'Lost to Followup';
+      const isLostByFollowUpDate =
+        !!latestVisit?.next_follow_up_date &&
+        latestVisit.next_follow_up_date < lostThreshold;
+      if (isLostByExplicit || isLostByFollowUpDate) return 'Lost to Followup';
 
-        if (visit.visit_type === 'OPD') {
-          outcome = 'OPD';
-        } else if (visit.visit_type === 'IPD') {
-          outcome = 'Hospitalized';
-        }
+      const hasAcceptedTransfer = (p.PatientTransfer?.length ?? 0) > 0;
+      if (explicitOutcome === 'Transferred' || hasAcceptedTransfer) {
+        return 'Transferred';
       }
 
+      if (latestVisit?.visit_type === 'OPD') return 'OPD';
+      if (latestVisit?.visit_type === 'IPD') return 'Hospitalized';
+
+      return 'Unknown';
+    };
+
+    const classifiedOutcomes = patients.map((p) => classifyOutcome(p));
+    const lostToFollowup = classifiedOutcomes.filter(
+      (o) => o === 'Lost to Followup',
+    ).length;
+    const transferred = classifiedOutcomes.filter(
+      (o) => o === 'Transferred',
+    ).length;
+
+    const outcomes: Record<string, number> = {};
+
+    classifiedOutcomes.forEach((outcome) => {
       outcomes[outcome] = (outcomes[outcome] || 0) + 1;
     });
 
