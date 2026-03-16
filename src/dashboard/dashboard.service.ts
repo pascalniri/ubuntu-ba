@@ -1248,7 +1248,6 @@ export class DashboardService {
     ];
 
     const now = new Date();
-    const selectedYear = query.year ?? now.getFullYear();
     const selectedMonth = query.month?.trim();
     const monthIndexFilter = selectedMonth
       ? months.findIndex((m) => m.toLowerCase() === selectedMonth.toLowerCase())
@@ -1301,6 +1300,17 @@ export class DashboardService {
         },
       },
     });
+
+    const availableYears = Array.from(
+      new Set(
+        patients.map((p) =>
+          (p.enrollmentDate ?? p.admissionDate ?? p.created_at).getFullYear(),
+        ),
+      ),
+    ).sort((a, b) => b - a);
+
+    const selectedYear =
+      query.year ?? availableYears[0] ?? now.getFullYear();
 
     const parsePainScore = (p: (typeof patients)[number]) => {
       const raw = Number(p.painScore);
