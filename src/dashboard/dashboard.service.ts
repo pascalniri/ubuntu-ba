@@ -4,6 +4,8 @@ import { TransferStatus, UserRole, VisitType } from '@prisma/client';
 
 import { LostToFollowUpQueryDto } from './dto/lost-to-follow-up-query.dto';
 import { LostToFollowUpPatientDto } from './dto/lost-to-follow-up.dto';
+import { DetailedAnalyticsQueryDto } from './dto/detailed-analytics-query.dto';
+import { DetailedAnalyticsResponseDto } from './dto/detailed-analytics.dto';
 
 @Injectable()
 export class DashboardService {
@@ -1224,6 +1226,545 @@ export class DashboardService {
       },
 
       outcomes: outcomeDistribution,
+    };
+  }
+
+  async getDetailedAnalytics(
+    query: DetailedAnalyticsQueryDto,
+  ): Promise<DetailedAnalyticsResponseDto> {
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+
+    const now = new Date();
+    const selectedYear = query.year ?? now.getFullYear();
+    const selectedMonth = query.month?.trim();
+    const monthIndexFilter = selectedMonth
+      ? months.findIndex((m) => m.toLowerCase() === selectedMonth.toLowerCase())
+      : -1;
+
+    const lostThreshold = new Date(now);
+    lostThreshold.setMonth(lostThreshold.getMonth() - 6);
+
+    const patients = await this.prisma.patient.findMany({
+      where: { deleted_at: null },
+      include: {
+        painSeverity: true,
+        deathInfo: true,
+        PatientTransfer: {
+          where: { status: TransferStatus.ACCEPTED },
+          select: { id: true },
+          take: 1,
+        },
+        visits: {
+          where: { deleted_at: null },
+          orderBy: [{ visit_date: 'desc' }, { created_at: 'desc' }],
+          select: {
+            visit_type: true,
+            next_follow_up_date: true,
+            visit_date: true,
+            created_at: true,
+          },
+        },
+        facility: {
+          select: {
+            name: true,
+            latitude: true,
+            longitude: true,
+            province: true,
+          },
+        },
+        memberships: {
+          where: { isCurrent: true },
+          take: 1,
+          select: {
+            facility: {
+              select: {
+                name: true,
+                latitude: true,
+                longitude: true,
+                province: true,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    const parsePainScore = (p: (typeof patients)[number]) => {
+      const raw = Number(p.painScore);
+      if (Number.isFinite(raw)) return raw;
+      if (p.painSeverity?.max_value) return p.painSeverity.max_value;
+      return 0;
+    };
+
+    const getEventDate = (p: (typeof patients)[number]) =>
+      p.enrollmentDate ?? p.admissionDate ?? p.created_at;
+
+    const classifyOutcome = (p: (typeof patients)[number]) => {
+      const latestVisit = p.visits[0];
+      const explicitOutcome = p.outcome?.trim();
+
+      if (p.deathInfo) return 'Died';
+
+      const isLostByExplicit = explicitOutcome === 'Lost to Followup';
+      const isLostByFollowUpDate =
+        !!latestVisit?.next_follow_up_date &&
+        latestVisit.next_follow_up_date < lostThreshold;
+      if (isLostByExplicit || isLostByFollowUpDate) return 'Lost to Followup';
+
+      const hasAcceptedTransfer = (p.PatientTransfer?.length ?? 0) > 0;
+      if (explicitOutcome === 'Transferred' || hasAcceptedTransfer) {
+        return 'Transferred';
+      }
+
+      if (latestVisit?.visit_type === 'OPD') return 'OPD';
+      if (latestVisit?.visit_type === 'IPD') return 'Hospitalized';
+
+      return 'Unknown';
+    };
+
+    const scopedPatients = patients.filter((p) => {
+      const d = getEventDate(p);
+      const y = d.getFullYear();
+      const m = d.getMonth();
+      if (y !== selectedYear) return false;
+      if (monthIndexFilter >= 0 && m !== monthIndexFilter) return false;
+      return true;
+    });
+
+    const outcomesMap: Record<string, number> = {};
+    const lostCount = scopedPatients.filter(
+      (p) => classifyOutcome(p) === 'Lost to Followup',
+    ).length;
+    const transferredCount = scopedPatients.filter(
+      (p) => classifyOutcome(p) === 'Transferred',
+    ).length;
+
+    const severePainPatients = scopedPatients.filter((p) => parsePainScore(p) >= 7);
+    const morphineUsers = severePainPatients.filter((p) =>
+      (p.painMedicine ?? '').toLowerCase().includes('morphine'),
+    );
+    const deaths = scopedPatients.filter((p) => p.deathInfo !== null).length;
+    const eolCare = scopedPatients.filter(
+      (p) =>
+        p.deathInfo !== null &&
+        (p.painMedicine ?? '').toLowerCase().includes('morphine'),
+    ).length;
+    const active = scopedPatients.filter((p) => p.status === 'active').length;
+
+    scopedPatients.forEach((p) => {
+      const outcome = classifyOutcome(p);
+      outcomesMap[outcome] = (outcomesMap[outcome] || 0) + 1;
+    });
+
+    const overview = {
+      total: scopedPatients.length,
+      active,
+      retentionRate:
+        scopedPatients.length > 0
+          ? Math.round(((scopedPatients.length - lostCount) / scopedPatients.length) * 100)
+          : 0,
+      painManagement: {
+        percentage:
+          severePainPatients.length > 0
+            ? Math.round((morphineUsers.length / severePainPatients.length) * 100)
+            : 0,
+        morphineUsers: morphineUsers.length,
+        severePainPatients: severePainPatients.length,
+      },
+      endOfLifeCare: {
+        percentage: deaths > 0 ? Math.round((eolCare / deaths) * 100) : 0,
+        morphineDeaths: eolCare,
+        totalDeaths: deaths,
+      },
+      communityIntegration: {
+        percentage:
+          scopedPatients.length > 0
+            ? Math.round((transferredCount / scopedPatients.length) * 100)
+            : 0,
+        transferred: transferredCount,
+      },
+      outcomes: Object.entries(outcomesMap)
+        .map(([name, value]) => ({ name, value }))
+        .sort((a, b) => b.value - a.value),
+    };
+
+    const ncdCategories = {
+      cardiovascular: {
+        name: 'Cardiovascular',
+        keywords: ['cardiopathie', 'heart', 'cardiac', 'stroke', 'cerebrovascular'],
+      },
+      cancer: {
+        name: 'Cancer',
+        keywords: ['cancer', 'carcinoma', 'tumor', 'neoplasm', 'malignant', 'oncology'],
+      },
+      diabetes: {
+        name: 'Diabetes',
+        keywords: ['diabetes', 'diabete', 'diabetic', 'endocrine'],
+      },
+      neurological: {
+        name: 'Neurological',
+        keywords: [
+          'demence',
+          'dementia',
+          'neurological',
+          'neuro',
+          'paralysis',
+          'paraplegia',
+          'hydrocephalie',
+        ],
+      },
+      respiratory: {
+        name: 'Respiratory',
+        keywords: ['lung', 'respiratory', 'pulmonary', 'breathing', 'copd'],
+      },
+    };
+
+    const classifyNcd = (diagnosis?: string | null) => {
+      if (!diagnosis) return null;
+      const lower = diagnosis.toLowerCase();
+      for (const [key, cat] of Object.entries(ncdCategories)) {
+        if (cat.keywords.some((k) => lower.includes(k))) return key;
+      }
+      return null;
+    };
+
+    const getCancerType = (diagnosis?: string | null) => {
+      const lower = (diagnosis ?? '').toLowerCase();
+      if (lower.includes('breast')) return 'Breast';
+      if (lower.includes('gastric')) return 'Gastric';
+      if (lower.includes('bladder')) return 'Bladder';
+      if (lower.includes('prostate') || lower.includes('penis')) return 'Prostate';
+      if (lower.includes('throat')) return 'Throat';
+      if (lower.includes('tubal')) return 'Tubal';
+      return 'Other';
+    };
+
+    const ncdStats = {
+      total: 0,
+      byCategory: Object.fromEntries(
+        Object.keys(ncdCategories).map((k) => [
+          k,
+          { count: 0, deaths: 0, severePain: 0, morphine: 0 },
+        ]),
+      ) as Record<string, { count: number; deaths: number; severePain: number; morphine: number }>,
+      cancerTypes: {} as Record<string, number>,
+      ageGroups: { under20: 0, twentyTo60: 0, over60: 0 },
+      outcomes: { died: 0, active: 0, other: 0 },
+      painStats: { total: 0, severe: 0, morphine: 0 },
+    };
+
+    scopedPatients.forEach((p) => {
+      const ncdType = classifyNcd(p.freeTextDiagnosis);
+      if (!ncdType) return;
+
+      ncdStats.total += 1;
+      ncdStats.byCategory[ncdType].count += 1;
+
+      const outcome = classifyOutcome(p);
+      if (outcome === 'Died') {
+        ncdStats.byCategory[ncdType].deaths += 1;
+        ncdStats.outcomes.died += 1;
+      } else if (p.status === 'active') {
+        ncdStats.outcomes.active += 1;
+      } else {
+        ncdStats.outcomes.other += 1;
+      }
+
+      const painScore = parsePainScore(p);
+      if (painScore >= 7) {
+        ncdStats.byCategory[ncdType].severePain += 1;
+        ncdStats.painStats.severe += 1;
+        if ((p.painMedicine ?? '').toLowerCase().includes('morphine')) {
+          ncdStats.byCategory[ncdType].morphine += 1;
+          ncdStats.painStats.morphine += 1;
+        }
+      }
+      if (painScore > 0) ncdStats.painStats.total += 1;
+
+      if (ncdType === 'cancer') {
+        const ct = getCancerType(p.freeTextDiagnosis);
+        ncdStats.cancerTypes[ct] = (ncdStats.cancerTypes[ct] || 0) + 1;
+      }
+
+      const age = p.age ?? 0;
+      if (age < 20) ncdStats.ageGroups.under20 += 1;
+      else if (age <= 60) ncdStats.ageGroups.twentyTo60 += 1;
+      else ncdStats.ageGroups.over60 += 1;
+    });
+
+    const ncd = {
+      total: ncdStats.total,
+      categories: Object.entries(ncdCategories)
+        .map(([key, meta]) => ({
+          key,
+          name: meta.name,
+          ...ncdStats.byCategory[key],
+        }))
+        .sort((a, b) => b.count - a.count),
+      cancerTypes: Object.entries(ncdStats.cancerTypes)
+        .sort(([, a], [, b]) => b - a)
+        .map(([name, value]) => ({ name, value })),
+      ageGroups: ncdStats.ageGroups,
+      outcomes: ncdStats.outcomes,
+      painStats: ncdStats.painStats,
+    };
+
+    const monthlyProgramData = months.map((month, idx) => ({
+      month,
+      year: selectedYear,
+      totalPatientsBeginning: {
+        under20F: 0,
+        under20M: 0,
+        over20F: 0,
+        over20M: 0,
+      },
+      newCasesFromCatchmentArea: 0,
+      newCasesOutsideCatchmentArea: 0,
+      patientsSeenFourTimes: 0,
+      lostToFollowUp: 0,
+      severePainPatients: 0,
+      severePainWithMorphine: 0,
+      totalDeaths: 0,
+      diedWithEndOfLifeCare: 0,
+      referredToOtherLevels: 0,
+      referredToCommunity: 0,
+      counterReferralsReceived: 0,
+      _index: idx,
+    }));
+
+    const yearPatients = patients.filter(
+      (p) => getEventDate(p).getFullYear() === selectedYear,
+    );
+
+    for (const p of yearPatients) {
+      const idx = getEventDate(p).getMonth();
+      const row = monthlyProgramData[idx];
+      if (!row) continue;
+
+      const outcome = classifyOutcome(p);
+      const painScore = parsePainScore(p);
+      const morphine = (p.painMedicine ?? '').toLowerCase().includes('morphine');
+      const outside = !!p.referredFromFacilityId || outcome === 'Transferred';
+
+      if (outside) row.newCasesOutsideCatchmentArea += 1;
+      else row.newCasesFromCatchmentArea += 1;
+
+      if ((p.visits?.length ?? 0) >= 4) row.patientsSeenFourTimes += 1;
+      if (outcome === 'Lost to Followup') row.lostToFollowUp += 1;
+      if (painScore >= 7) {
+        row.severePainPatients += 1;
+        if (morphine) row.severePainWithMorphine += 1;
+      }
+      if (outcome === 'Died') {
+        row.totalDeaths += 1;
+        if (morphine) row.diedWithEndOfLifeCare += 1;
+      }
+      if (outcome === 'Transferred') row.referredToOtherLevels += 1;
+      if (p.visits[0]?.visit_type === 'OPD') row.referredToCommunity += 1;
+      if (p.referredFromFacilityId) row.counterReferralsReceived += 1;
+
+      const age = p.age ?? 0;
+      const sex = p.gender?.toString().toLowerCase().startsWith('f')
+        ? 'F'
+        : p.gender?.toString().toLowerCase().startsWith('m')
+          ? 'M'
+          : 'U';
+      for (let i = idx; i < 12; i++) {
+        if (age < 20) {
+          if (sex === 'F') monthlyProgramData[i].totalPatientsBeginning.under20F += 1;
+          if (sex === 'M') monthlyProgramData[i].totalPatientsBeginning.under20M += 1;
+        } else {
+          if (sex === 'F') monthlyProgramData[i].totalPatientsBeginning.over20F += 1;
+          if (sex === 'M') monthlyProgramData[i].totalPatientsBeginning.over20M += 1;
+        }
+      }
+    }
+
+    const monthlyFiltered =
+      monthIndexFilter >= 0
+        ? monthlyProgramData.filter((d) => d._index === monthIndexFilter)
+        : monthlyProgramData;
+
+    const programSummary = monthlyFiltered.reduce(
+      (acc, d) => {
+        acc.severePain += d.severePainPatients;
+        acc.morphineUsers += d.severePainWithMorphine;
+        acc.deaths += d.totalDeaths;
+        acc.endOfLifeCare += d.diedWithEndOfLifeCare;
+        acc.lostToFollowUp += d.lostToFollowUp;
+        acc.patientsSeenFourTimes += d.patientsSeenFourTimes;
+        acc.referredToOtherLevels += d.referredToOtherLevels;
+        acc.referredToCommunity += d.referredToCommunity;
+        acc.counterReferralsReceived += d.counterReferralsReceived;
+        return acc;
+      },
+      {
+        severePain: 0,
+        morphineUsers: 0,
+        deaths: 0,
+        endOfLifeCare: 0,
+        lostToFollowUp: 0,
+        patientsSeenFourTimes: 0,
+        referredToOtherLevels: 0,
+        referredToCommunity: 0,
+        counterReferralsReceived: 0,
+      },
+    );
+
+    const getCoords = (value: any): number | null => {
+      if (value === null || value === undefined) return null;
+      const n = Number(value);
+      return Number.isFinite(n) ? n : null;
+    };
+
+    const haversineKm = (
+      lat1: number,
+      lon1: number,
+      lat2: number,
+      lon2: number,
+    ) => {
+      const toRad = (x: number) => (x * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(toRad(lat1)) *
+          Math.cos(toRad(lat2)) *
+          Math.sin(dLon / 2) *
+          Math.sin(dLon / 2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      return 6371 * c;
+    };
+
+    const geospatialPatients = scopedPatients.map((p) => {
+      const patientLat = getCoords(p.latitude);
+      const patientLng = getCoords(p.longitude);
+      const membershipFacility = p.memberships[0]?.facility;
+      const facility = p.facility ?? membershipFacility;
+      const facilityLat = getCoords(facility?.latitude);
+      const facilityLng = getCoords(facility?.longitude);
+
+      const travelTimeMinutes =
+        patientLat !== null &&
+        patientLng !== null &&
+        facilityLat !== null &&
+        facilityLng !== null
+          ? Math.max(8, Math.round((haversineKm(patientLat, patientLng, facilityLat, facilityLng) / 35) * 60 + 8))
+          : null;
+
+      return {
+        id: p.id,
+        name: p.ubuntuHealthId || p.emrPatientId || p.id,
+        latitude: patientLat,
+        longitude: patientLng,
+        province: p.province ?? 'Unknown',
+        district: p.district ?? 'Unknown',
+        facility: facility?.name ?? 'Unknown Facility',
+        facilityLatitude: facilityLat,
+        facilityLongitude: facilityLng,
+        travelTimeMinutes,
+        outcome: classifyOutcome(p),
+        diagnosis: p.freeTextDiagnosis ?? null,
+        age: p.age ?? null,
+        hasExactCoordinates: patientLat !== null && patientLng !== null,
+      };
+    });
+
+    const facilityMap = new Map<
+      string,
+      { patientCount: number; latitude: number | null; longitude: number | null; province: string }
+    >();
+    geospatialPatients.forEach((p) => {
+      const current = facilityMap.get(p.facility) ?? {
+        patientCount: 0,
+        latitude: p.facilityLatitude,
+        longitude: p.facilityLongitude,
+        province: p.province,
+      };
+      current.patientCount += 1;
+      if (current.latitude === null) current.latitude = p.facilityLatitude;
+      if (current.longitude === null) current.longitude = p.facilityLongitude;
+      if (current.province === 'Unknown' && p.province !== 'Unknown') {
+        current.province = p.province;
+      }
+      facilityMap.set(p.facility, current);
+    });
+
+    const travelWithTime = geospatialPatients.filter(
+      (p) => p.travelTimeMinutes !== null,
+    ) as Array<{ travelTimeMinutes: number }>;
+    const withTravelTime = travelWithTime.length;
+    const travelBins = [
+      {
+        name: '0-30 min',
+        value: travelWithTime.filter((p) => p.travelTimeMinutes <= 30).length,
+      },
+      {
+        name: '31-60 min',
+        value: travelWithTime.filter(
+          (p) => p.travelTimeMinutes > 30 && p.travelTimeMinutes <= 60,
+        ).length,
+      },
+      {
+        name: '61-120 min',
+        value: travelWithTime.filter(
+          (p) => p.travelTimeMinutes > 60 && p.travelTimeMinutes <= 120,
+        ).length,
+      },
+      {
+        name: '120+ min',
+        value: travelWithTime.filter((p) => p.travelTimeMinutes > 120).length,
+      },
+    ];
+
+    const geospatial = {
+      patients: geospatialPatients,
+      facilities: Array.from(facilityMap.entries()).map(([name, v]) => ({
+        name,
+        ...v,
+      })),
+      travelTimeDistribution: travelBins,
+      summary: {
+        totalPatients: geospatialPatients.length,
+        withCoordinates: geospatialPatients.filter((p) => p.hasExactCoordinates).length,
+        withTravelTime,
+        averageTravelTimeMinutes:
+          withTravelTime > 0
+            ? Math.round(
+                travelWithTime.reduce((s, p) => s + p.travelTimeMinutes, 0) /
+                  withTravelTime,
+              )
+            : 0,
+        goodAccessPercentage:
+          withTravelTime > 0
+            ? Math.round(
+                (travelWithTime.filter((p) => p.travelTimeMinutes <= 60).length /
+                  withTravelTime) *
+                  100,
+              )
+            : 0,
+      },
+    };
+
+    return {
+      overview,
+      ncd,
+      monthlyProgramData: monthlyFiltered.map(({ _index, ...rest }) => rest),
+      programSummary,
+      geospatial,
     };
   }
 

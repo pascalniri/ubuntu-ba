@@ -12,6 +12,8 @@ import { LostToFollowUpPatientDto } from './dto/lost-to-follow-up.dto';
 import { LostToFollowUpQueryDto } from './dto/lost-to-follow-up-query.dto';
 import { DeceasedPatientDto } from './dto/deceased-patient.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { DetailedAnalyticsQueryDto } from './dto/detailed-analytics-query.dto';
+import { DetailedAnalyticsResponseDto } from './dto/detailed-analytics.dto';
 
 @ApiTags('Dashboard')
 @ApiBearerAuth()
@@ -85,6 +87,21 @@ export class DashboardController {
   })
   getAdminOverviewAnalytics(@Request() req) {
     return this.dashboardService.getAdminOverviewAnalytics();
+  }
+
+  @Get('detailed-analytics')
+  @ApiOperation({
+    summary:
+      'Detailed analytics dataset for overview, NCD, strategic, clinical, and geospatial charts',
+  })
+  @ApiOkResponse({
+    type: DetailedAnalyticsResponseDto,
+    description: 'Aggregated and chart-ready analytics payload',
+  })
+  getDetailedAnalytics(
+    @Query() query: DetailedAnalyticsQueryDto,
+  ): Promise<DetailedAnalyticsResponseDto> {
+    return this.dashboardService.getDetailedAnalytics(query);
   }
 
   @Get('follow-up-status')
