@@ -58,7 +58,11 @@ export class PatientsController {
   constructor(private readonly patientsService: PatientsService) {}
 
   @Post('register/basic')
-  @ApiOperation({ summary: 'Create a new patient' })
+  @ApiOperation({
+    summary: 'Create a new patient',
+    description:
+      'Creates only the patient basic record. Enrollment-specific fields such as enrollmentDate must be sent through the enrollment endpoint.',
+  })
   @ApiResponse({ status: 201, description: 'Patient successfully created.' })
   create(@Body() createPatientDto: CreatePatientDto, @Request() req) {
     return this.patientsService.create(createPatientDto, req.user);
@@ -83,6 +87,34 @@ export class PatientsController {
 
   @Patch(':id')
   @ApiOperation({ summary: 'Update a patient' })
+  @ApiBody({
+    type: UpdatePatientDto,
+    description:
+      'Patient basic update payload. To update enrollment-specific fields such as enrollmentDate, use enrollment_info_update.enrollmentInfo.',
+    examples: {
+      updateBasicAndEnrollment: {
+        summary: 'Update basic info with enrollment nested payload',
+        value: {
+          primaryPhoneNumber: '+250788123456',
+          enrollment_info_update: {
+            enrollmentInfo: {
+              enrollmentType: 'Returning',
+              transferIn: false,
+              isSelfReferred: true,
+              registrationYear: '2026',
+              primaryDiagnosis: 'Breast Cancer',
+              diagnosisDate: '2026-03-08T00:00:00.000Z',
+              diagnosisStage: 'Stage II',
+              secondaryDiagnoses: ['Hypertension'],
+              ecogScale: 2,
+              ppsScale: 50,
+              enrollmentDate: '2026-03-21T00:00:00.000Z',
+            },
+          },
+        },
+      },
+    },
+  })
   @ApiResponse({ status: 200, description: 'Patient successfully updated.' })
   @ApiResponse({ status: 404, description: 'Patient not found.' })
   update(
@@ -161,14 +193,18 @@ export class PatientsController {
   }
 
   @Post(':id/enrollment')
-  @ApiOperation({ summary: 'Create a new patient enrollment' })
+  @ApiOperation({
+    summary: 'Create a new patient enrollment',
+    description:
+      'Creates or updates patient enrollment details. enrollmentInfo.enrollmentDate is the supported field for persisting the patient enrollment date.',
+  })
   @ApiBody({
     type: CreatePatientEnrollmentDto,
     description:
-      'Enrollment payload. Pain severity should be provided under enrollmentInfo.painSeverity.',
+      'Enrollment payload. Pain severity should be provided under enrollmentInfo.painSeverity. enrollmentDate should be provided under enrollmentInfo.enrollmentDate.',
     examples: {
       withPainSeverityName: {
-        summary: 'Preferred payload using painSeverity name',
+        summary: 'Preferred payload using painSeverity name and enrollmentDate',
         value: {
           enrollmentInfo: {
             enrollmentType: 'New',
@@ -181,6 +217,7 @@ export class PatientsController {
             secondaryDiagnoses: ['Hypertension'],
             ecogScale: 2,
             ppsScale: 50,
+            enrollmentDate: '2026-03-21T00:00:00.000Z',
             painSeverity: 'Severe',
           },
         },
@@ -237,6 +274,39 @@ export class PatientsController {
   @ApiOperation({
     summary:
       'Create a follow-up visit and optionally update patient information',
+  })
+  @ApiBody({
+    type: CreateFollowUpDto,
+    description:
+      'Follow-up payload. If enrollment changes are included, enrollmentDate belongs under enrollment_info_update.enrollmentInfo.enrollmentDate.',
+    examples: {
+      followUpWithEnrollmentUpdate: {
+        summary: 'Follow-up with enrollment date update',
+        value: {
+          visit_details: {
+            visit_type: 'FollowUp',
+            next_follow_up_date: '2026-03-28T00:00:00.000Z',
+            notes: 'Routine review',
+            visit_sequence_id: 4,
+          },
+          enrollment_info_update: {
+            enrollmentInfo: {
+              enrollmentType: 'Returning',
+              transferIn: false,
+              isSelfReferred: true,
+              registrationYear: '2026',
+              primaryDiagnosis: 'Breast Cancer',
+              diagnosisDate: '2026-03-08T00:00:00.000Z',
+              diagnosisStage: 'Stage II',
+              secondaryDiagnoses: ['Hypertension'],
+              ecogScale: 2,
+              ppsScale: 50,
+              enrollmentDate: '2026-03-21T00:00:00.000Z',
+            },
+          },
+        },
+      },
+    },
   })
   @ApiResponse({
     status: 201,

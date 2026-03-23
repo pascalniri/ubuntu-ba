@@ -761,6 +761,10 @@ export class DashboardService {
 
     const startDate = new Date(year, 0, 1);
     const endDate = new Date(year, 11, 31, 23, 59, 59);
+    const getOverviewDate = (patient: {
+      enrollmentDate?: Date | null;
+      created_at: Date;
+    }) => patient.enrollmentDate ?? patient.created_at;
 
     const monthNames = [
       'Jan',
@@ -790,18 +794,30 @@ export class DashboardService {
       where: {
         deleted_at: null,
         facilityId,
-        created_at: {
-          gte: startDate,
-          lte: endDate,
-        },
+        OR: [
+          {
+            enrollmentDate: {
+              gte: startDate,
+              lte: endDate,
+            },
+          },
+          {
+            enrollmentDate: null,
+            created_at: {
+              gte: startDate,
+              lte: endDate,
+            },
+          },
+        ],
       },
       select: {
         created_at: true,
+        enrollmentDate: true,
       },
     });
 
     newPatients.forEach((patient) => {
-      const month = new Date(patient.created_at).getMonth();
+      const month = getOverviewDate(patient).getMonth();
       monthlyData[month].newCases += 1;
     });
 
@@ -813,18 +829,30 @@ export class DashboardService {
         painSeverity: {
           name: 'Severe',
         },
-        created_at: {
-          gte: startDate,
-          lte: endDate,
-        },
+        OR: [
+          {
+            enrollmentDate: {
+              gte: startDate,
+              lte: endDate,
+            },
+          },
+          {
+            enrollmentDate: null,
+            created_at: {
+              gte: startDate,
+              lte: endDate,
+            },
+          },
+        ],
       },
       select: {
         created_at: true,
+        enrollmentDate: true,
       },
     });
 
     severePainPatients.forEach((patient) => {
-      const month = new Date(patient.created_at).getMonth();
+      const month = getOverviewDate(patient).getMonth();
       monthlyData[month].severePain += 1;
     });
 
@@ -850,26 +878,36 @@ export class DashboardService {
       monthlyData[month].deaths += 1;
     });
 
-    // TOTAL PATIENTS (cumulative)
+    // TOTAL PATIENTS use the patient's own as-of month and do not carry forward.
     const allPatients = await this.prisma.patient.findMany({
       where: {
         deleted_at: null,
         facilityId,
-        created_at: {
-          lte: endDate,
-        },
+        OR: [
+          {
+            enrollmentDate: {
+              gte: startDate,
+              lte: endDate,
+            },
+          },
+          {
+            enrollmentDate: null,
+            created_at: {
+              gte: startDate,
+              lte: endDate,
+            },
+          },
+        ],
       },
       select: {
         created_at: true,
+        enrollmentDate: true,
       },
     });
 
     allPatients.forEach((patient) => {
-      const month = new Date(patient.created_at).getMonth();
-
-      for (let i = month; i < 12; i++) {
-        monthlyData[i].totalPatients += 1;
-      }
+      const month = getOverviewDate(patient).getMonth();
+      monthlyData[month].totalPatients += 1;
     });
 
     return monthlyData;
@@ -1248,10 +1286,26 @@ export class DashboardService {
     ];
 
     const now = new Date();
-    const selectedMonth = query.month?.trim();
-    const monthIndexFilter = selectedMonth
-      ? months.findIndex((m) => m.toLowerCase() === selectedMonth.toLowerCase())
-      : -1;
+    const parseMonthIndex = (value?: string): number => {
+      if (!value) return -1;
+      const trimmed = value.trim();
+      if (!trimmed || trimmed.toLowerCase() === 'all') return -1;
+
+      const byShortName = months.findIndex(
+        (m) => m.toLowerCase() === trimmed.toLowerCase(),
+      );
+      if (byShortName >= 0) return byShortName;
+
+      const byNumber = Number(trimmed);
+      if (Number.isFinite(byNumber) && byNumber >= 1 && byNumber <= 12) {
+        return byNumber - 1;
+      }
+
+      const dateLike = new Date(trimmed);
+      if (!Number.isNaN(dateLike.getTime())) return dateLike.getMonth();
+
+      return -1;
+    };
 
     const lostThreshold = new Date(now);
     lostThreshold.setMonth(lostThreshold.getMonth() - 6);
@@ -1284,6 +1338,12 @@ export class DashboardService {
             province: true,
           },
         },
+        cancerDiagnosis: {
+          select: {
+            label: true,
+            isCancer: true,
+          },
+        },
         memberships: {
           where: { isCurrent: true },
           take: 1,
@@ -1309,8 +1369,27 @@ export class DashboardService {
       ),
     ).sort((a, b) => b - a);
 
+    const parseRequestedYear = (raw: unknown): number | null => {
+      if (typeof raw === 'number' && Number.isFinite(raw)) return raw;
+      if (typeof raw !== 'string') return null;
+      const trimmed = raw.trim();
+      if (!trimmed) return null;
+
+      const direct = Number(trimmed);
+      if (Number.isFinite(direct)) return direct;
+
+      const dateLike = new Date(trimmed);
+      if (!Number.isNaN(dateLike.getTime())) return dateLike.getFullYear();
+
+      return null;
+    };
+
+    const requestedYear = parseRequestedYear(query.year as unknown);
     const selectedYear =
-      query.year ?? availableYears[0] ?? now.getFullYear();
+      requestedYear !== null && availableYears.includes(requestedYear)
+        ? requestedYear
+        : (availableYears[0] ?? now.getFullYear());
+    const monthIndexFilter = parseMonthIndex(query.month);
 
     const parsePainScore = (p: (typeof patients)[number]) => {
       const raw = Number(p.painScore);
@@ -1442,7 +1521,10 @@ export class DashboardService {
       },
     };
 
-    const classifyNcd = (diagnosis?: string | null) => {
+    const classifyNcd = (p: (typeof patients)[number]) => {
+      if (p.cancerDiagnosis?.isCancer) return 'cancer';
+
+      const diagnosis = p.freeTextDiagnosis ?? p.cancerDiagnosis?.label ?? null;
       if (!diagnosis) return null;
       const lower = diagnosis.toLowerCase();
       for (const [key, cat] of Object.entries(ncdCategories)) {
@@ -1451,8 +1533,8 @@ export class DashboardService {
       return null;
     };
 
-    const getCancerType = (diagnosis?: string | null) => {
-      const lower = (diagnosis ?? '').toLowerCase();
+    const getCancerType = (p: (typeof patients)[number]) => {
+      const lower = (p.freeTextDiagnosis ?? p.cancerDiagnosis?.label ?? '').toLowerCase();
       if (lower.includes('breast')) return 'Breast';
       if (lower.includes('gastric')) return 'Gastric';
       if (lower.includes('bladder')) return 'Bladder';
@@ -1477,7 +1559,7 @@ export class DashboardService {
     };
 
     scopedPatients.forEach((p) => {
-      const ncdType = classifyNcd(p.freeTextDiagnosis);
+      const ncdType = classifyNcd(p);
       if (!ncdType) return;
 
       ncdStats.total += 1;
@@ -1505,7 +1587,7 @@ export class DashboardService {
       if (painScore > 0) ncdStats.painStats.total += 1;
 
       if (ncdType === 'cancer') {
-        const ct = getCancerType(p.freeTextDiagnosis);
+        const ct = getCancerType(p);
         ncdStats.cancerTypes[ct] = (ncdStats.cancerTypes[ct] || 0) + 1;
       }
 

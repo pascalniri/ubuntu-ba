@@ -59,6 +59,13 @@ export class EnrollmentInfoDto {
     example: '2f2d4f56-2f2d-4f56-a111-111111111111',
   })
   painSeverityId?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Patient enrollment date. This is stored on the patient record when enrollment is created or updated.',
+    example: '2026-03-08T00:00:00.000Z',
+  })
+  enrollmentDate?: Date | string;
 }
 
 export class CreatePatientEnrollmentDto {

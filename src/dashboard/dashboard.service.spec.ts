@@ -255,4 +255,68 @@ describe('DashboardService', () => {
       );
     });
   });
+
+  describe('getFacilityPatientOverview', () => {
+    it('uses enrollmentDate when present and does not cumulatively carry totalPatients to year end', async () => {
+      prisma.patientDeath = {
+        findMany: jest.fn(),
+      };
+
+      prisma.patient.findMany
+        .mockResolvedValueOnce([
+          {
+            created_at: new Date('2026-01-15T00:00:00.000Z'),
+            enrollmentDate: new Date('2026-03-05T00:00:00.000Z'),
+          },
+        ])
+        .mockResolvedValueOnce([
+          {
+            created_at: new Date('2026-01-15T00:00:00.000Z'),
+            enrollmentDate: new Date('2026-03-05T00:00:00.000Z'),
+          },
+        ])
+        .mockResolvedValueOnce([
+          {
+            created_at: new Date('2026-01-15T00:00:00.000Z'),
+            enrollmentDate: new Date('2026-03-05T00:00:00.000Z'),
+          },
+        ]);
+
+      prisma.patientDeath.findMany.mockResolvedValue([]);
+
+      const result = await service.getFacilityPatientOverview(
+        { facility_id: 'facility-1' },
+        2026,
+      );
+
+      expect(result[2]).toEqual({
+        name: 'Mar',
+        totalPatients: 1,
+        newCases: 1,
+        severePain: 1,
+        deaths: 0,
+      });
+      expect(result[3].totalPatients).toBe(0);
+      expect(prisma.patient.findMany).toHaveBeenNthCalledWith(
+        1,
+        expect.objectContaining({
+          where: expect.objectContaining({
+            facilityId: 'facility-1',
+            OR: expect.arrayContaining([
+              expect.objectContaining({
+                enrollmentDate: expect.objectContaining({
+                  gte: expect.any(Date),
+                  lte: expect.any(Date),
+                }),
+              }),
+            ]),
+          }),
+          select: expect.objectContaining({
+            created_at: true,
+            enrollmentDate: true,
+          }),
+        }),
+      );
+    });
+  });
 });

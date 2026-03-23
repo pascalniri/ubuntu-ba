@@ -172,7 +172,8 @@ export class PatientsService {
 
   async create(createPatientDto: CreatePatientDto, user: any) {
     const { sub: userId, role, facility_id } = user;
-    const { deathInfo, ...patientPayload } = createPatientDto as any;
+    const { deathInfo, enrollmentDate, ...patientPayload } =
+      createPatientDto as any;
     const data: any = {
       ...patientPayload,
       dateOfBirth: new Date(patientPayload.dateOfBirth),
@@ -1081,10 +1082,19 @@ export class PatientsService {
         data: createData,
       });
     }
+    const patientUpdateData: any = {};
     if (resolvedPainSeverityId !== undefined) {
+      patientUpdateData.painSeverityId = resolvedPainSeverityId ?? null;
+    }
+    if (enrollmentInfo?.enrollmentDate) {
+      patientUpdateData.enrollmentDate = new Date(
+        enrollmentInfo.enrollmentDate,
+      );
+    }
+    if (Object.keys(patientUpdateData).length > 0) {
       await this.prisma.patient.update({
         where: { id: patientId },
-        data: { painSeverityId: resolvedPainSeverityId ?? null },
+        data: patientUpdateData,
       });
     }
     let createdVisit: any = null;

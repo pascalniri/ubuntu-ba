@@ -1,18 +1,15 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
-import { Type } from 'class-transformer';
+import { IsOptional, IsString } from 'class-validator';
 
 export class DetailedAnalyticsQueryDto {
   @ApiPropertyOptional({
-    description: 'Year to aggregate monthly analytics for',
-    example: 2026,
+    description:
+      'Year filter. Supports numeric year (2026) or date-like values (2026-03-01).',
+    example: '2026',
   })
   @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(2000)
-  @Max(2100)
-  year?: number;
+  @IsString()
+  year?: string;
 
   @ApiPropertyOptional({
     description: 'Optional month filter for single-month view (Jan..Dec)',
@@ -22,4 +19,3 @@ export class DetailedAnalyticsQueryDto {
   @IsString()
   month?: string;
 }
-
