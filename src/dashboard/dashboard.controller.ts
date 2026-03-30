@@ -14,6 +14,8 @@ import { DeceasedPatientDto } from './dto/deceased-patient.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { DetailedAnalyticsQueryDto } from './dto/detailed-analytics-query.dto';
 import { DetailedAnalyticsResponseDto } from './dto/detailed-analytics.dto';
+import { HmisReportQueryDto } from './dto/hmis-report-query.dto';
+import { HmisReportResponseDto } from './dto/hmis-report.dto';
 
 @ApiTags('Dashboard')
 @ApiBearerAuth()
@@ -118,5 +120,22 @@ export class DashboardController {
     @Request() req,
   ) {
     return this.dashboardService.getFollowUpStatusPatients(query, req.user);
+  }
+
+  @Get('hmis-report')
+  @ApiOperation({
+    summary: 'Facility HMIS palliative care report',
+    description:
+      'Returns the HMIS report rows needed by the frontend report table for the authenticated facility user.',
+  })
+  @ApiOkResponse({
+    type: HmisReportResponseDto,
+    description: 'HMIS report payload with metadata and table rows.',
+  })
+  getHmisReport(
+    @Query() query: HmisReportQueryDto,
+    @Request() req,
+  ): Promise<HmisReportResponseDto> {
+    return this.dashboardService.getHmisReport(query, req.user);
   }
 }

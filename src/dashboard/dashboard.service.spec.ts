@@ -12,6 +12,12 @@ describe('DashboardService', () => {
       user: {
         count: jest.fn(),
       },
+      facility: {
+        findUnique: jest.fn(),
+      },
+      patientDeath: {
+        findMany: jest.fn(),
+      },
       patientVisit: {
         findMany: jest.fn(),
       },
@@ -258,10 +264,6 @@ describe('DashboardService', () => {
 
   describe('getFacilityPatientOverview', () => {
     it('uses enrollmentDate when present and does not cumulatively carry totalPatients to year end', async () => {
-      prisma.patientDeath = {
-        findMany: jest.fn(),
-      };
-
       prisma.patient.findMany
         .mockResolvedValueOnce([
           {
@@ -316,6 +318,94 @@ describe('DashboardService', () => {
             enrollmentDate: true,
           }),
         }),
+      );
+    });
+  });
+
+  describe('getHmisReport', () => {
+    it('returns HMIS rows keyed for the frontend report table', async () => {
+      prisma.facility.findUnique.mockResolvedValue({
+        id: 'facility-1',
+        name: 'Test Hospital',
+        type: 'Hospital',
+        province: 'Kigali',
+        district: 'Gasabo',
+      });
+      prisma.patient.findMany.mockResolvedValue([
+        {
+          id: 'patient-1',
+          created_at: new Date('2026-03-10T00:00:00.000Z'),
+          enrollmentDate: new Date('2026-03-10T00:00:00.000Z'),
+          admissionDate: null,
+          age: 18,
+          dateOfBirth: null,
+          gender: 'Female',
+          painScore: '8',
+          painMedicine: 'Morphine',
+          referredFromFacilityId: null,
+          outcome: null,
+          enrollment: { transferIn: false },
+          deathInfo: null,
+          PatientTransfer: [],
+          visits: [
+            {
+              visit_type: 'OPD',
+              visit_date: new Date('2026-03-11T00:00:00.000Z'),
+              created_at: new Date('2026-03-11T00:00:00.000Z'),
+              next_follow_up_date: new Date('2026-03-20T00:00:00.000Z'),
+            },
+            {
+              visit_type: 'OPD',
+              visit_date: new Date('2026-03-12T00:00:00.000Z'),
+              created_at: new Date('2026-03-12T00:00:00.000Z'),
+              next_follow_up_date: new Date('2026-03-20T00:00:00.000Z'),
+            },
+            {
+              visit_type: 'OPD',
+              visit_date: new Date('2026-03-13T00:00:00.000Z'),
+              created_at: new Date('2026-03-13T00:00:00.000Z'),
+              next_follow_up_date: new Date('2026-03-20T00:00:00.000Z'),
+            },
+            {
+              visit_type: 'OPD',
+              visit_date: new Date('2026-03-14T00:00:00.000Z'),
+              created_at: new Date('2026-03-14T00:00:00.000Z'),
+              next_follow_up_date: new Date('2026-03-20T00:00:00.000Z'),
+            },
+          ],
+        },
+      ]);
+
+      const result = await service.getHmisReport(
+        { year: '2026', month: 'March' },
+        { facility_id: 'facility-1' },
+      );
+
+      expect(result.facility.name).toBe('Test Hospital');
+      expect(result.reportingPeriod.month).toBe('March');
+      expect(result.rows).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            key: 'newCasesCatchment',
+            under20: expect.objectContaining({ female: 1 }),
+          }),
+          expect.objectContaining({
+            key: 'seenFourTimes',
+            under20: expect.objectContaining({ female: 1 }),
+          }),
+          expect.objectContaining({
+            key: 'severePain',
+            under20: expect.objectContaining({ female: 1 }),
+          }),
+          expect.objectContaining({
+            key: 'severePainMorphine',
+            under20: expect.objectContaining({ female: 1 }),
+          }),
+          expect.objectContaining({
+            key: 'referredCommunity',
+            under20: expect.objectContaining({ female: 1 }),
+          }),
+        ]),
       );
     });
   });

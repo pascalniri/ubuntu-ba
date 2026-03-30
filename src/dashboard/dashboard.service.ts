@@ -6,6 +6,8 @@ import { LostToFollowUpQueryDto } from './dto/lost-to-follow-up-query.dto';
 import { LostToFollowUpPatientDto } from './dto/lost-to-follow-up.dto';
 import { DetailedAnalyticsQueryDto } from './dto/detailed-analytics-query.dto';
 import { DetailedAnalyticsResponseDto } from './dto/detailed-analytics.dto';
+import { HmisReportQueryDto } from './dto/hmis-report-query.dto';
+import { HmisReportResponseDto } from './dto/hmis-report.dto';
 
 @Injectable()
 export class DashboardService {
@@ -1857,6 +1859,354 @@ export class DashboardService {
       monthlyProgramData: monthlyFiltered.map(({ _index, ...rest }) => rest),
       programSummary,
       geospatial,
+    };
+  }
+
+  async getHmisReport(
+    query: HmisReportQueryDto,
+    user: any,
+  ): Promise<HmisReportResponseDto> {
+    const facilityId = user?.facility_id;
+    if (!facilityId) {
+      throw new BadRequestException(
+        'Facility context is required for HMIS report generation',
+      );
+    }
+
+    const monthNamesShort = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    const monthNamesLong = [
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
+    ];
+    const now = new Date();
+
+    const parseYear = (raw?: string): number => {
+      if (!raw?.trim()) return now.getFullYear();
+      const direct = Number(raw.trim());
+      if (Number.isFinite(direct)) return direct;
+      const dateLike = new Date(raw);
+      return Number.isNaN(dateLike.getTime())
+        ? now.getFullYear()
+        : dateLike.getFullYear();
+    };
+
+    const parseMonthIndex = (raw?: string): number => {
+      if (!raw?.trim()) return now.getMonth();
+      const trimmed = raw.trim();
+      const shortIdx = monthNamesShort.findIndex(
+        (month) => month.toLowerCase() === trimmed.toLowerCase(),
+      );
+      if (shortIdx >= 0) return shortIdx;
+      const longIdx = monthNamesLong.findIndex(
+        (month) => month.toLowerCase() === trimmed.toLowerCase(),
+      );
+      if (longIdx >= 0) return longIdx;
+      const byNumber = Number(trimmed);
+      if (Number.isFinite(byNumber) && byNumber >= 1 && byNumber <= 12) {
+        return byNumber - 1;
+      }
+      const dateLike = new Date(trimmed);
+      return Number.isNaN(dateLike.getTime()) ? now.getMonth() : dateLike.getMonth();
+    };
+
+    const selectedYear = parseYear(query.year);
+    const selectedMonthIndex = parseMonthIndex(query.month);
+    const startOfMonth = new Date(selectedYear, selectedMonthIndex, 1);
+    const endOfMonth = new Date(
+      selectedYear,
+      selectedMonthIndex + 1,
+      0,
+      23,
+      59,
+      59,
+      999,
+    );
+    const lostThreshold = new Date(endOfMonth);
+    lostThreshold.setMonth(lostThreshold.getMonth() - 6);
+
+    const facility = await this.prisma.facility.findUnique({
+      where: { id: facilityId },
+      select: {
+        id: true,
+        name: true,
+        type: true,
+        province: true,
+        district: true,
+      },
+    });
+    if (!facility) {
+      throw new BadRequestException('Facility not found for current user');
+    }
+
+    const patients = await this.prisma.patient.findMany({
+      where: {
+        deleted_at: null,
+        ...this.buildFacilityPatientScope(facilityId),
+      },
+      include: {
+        enrollment: {
+          select: {
+            transferIn: true,
+          },
+        },
+        deathInfo: {
+          select: {
+            dateOfDeath: true,
+          },
+        },
+        PatientTransfer: {
+          where: { status: TransferStatus.ACCEPTED },
+          select: {
+            requestedAt: true,
+            acceptedAt: true,
+          },
+        },
+        visits: {
+          where: { deleted_at: null },
+          orderBy: [{ visit_date: 'desc' }, { created_at: 'desc' }],
+          select: {
+            visit_type: true,
+            visit_date: true,
+            created_at: true,
+            next_follow_up_date: true,
+          },
+        },
+      },
+    });
+
+    const rows = [
+      {
+        indicator:
+          'Total Patients in palliative care at the beginning of the month (old cases)',
+        key: 'totalPatientsBeginning',
+      },
+      {
+        indicator:
+          'Patients in palliative care new cases this month from the catchment area (zone)',
+        key: 'newCasesCatchment',
+      },
+      {
+        indicator: 'Patients in palliative care new cases this month (hors zone)',
+        key: 'newCasesOutside',
+      },
+      {
+        indicator:
+          'Patients seen by the palliative care team at least four time this month',
+        key: 'seenFourTimes',
+      },
+      {
+        indicator: 'Severe pain (7-10) patients this month',
+        key: 'severePain',
+      },
+      {
+        indicator: 'Severe pain patients that receive morphine',
+        key: 'severePainMorphine',
+      },
+      {
+        indicator:
+          'Total Patients in palliative care Lost to follow up ( missed RDV at least 6 months)',
+        key: 'lostToFollowUp',
+      },
+      {
+        indicator: 'Patients in palliative care Referred to other levels',
+        key: 'referredOtherLevels',
+      },
+      {
+        indicator: 'Patients in palliative care Referred to the community levels',
+        key: 'referredCommunity',
+      },
+      {
+        indicator: 'Patients in palliative care Counter referrals received',
+        key: 'counterReferrals',
+      },
+      {
+        indicator: 'Died received end of life care and bereavement support',
+        key: 'diedWithCare',
+      },
+      {
+        indicator: 'Total death in palliative care',
+        key: 'totalDeath',
+      },
+    ].map((row) => ({
+      ...row,
+      under20: { female: 0, male: 0 },
+      over20: { female: 0, male: 0 },
+    }));
+
+    const rowMap = new Map(rows.map((row) => [row.key, row]));
+
+    const getEventDate = (patient: (typeof patients)[number]) =>
+      patient.enrollmentDate ?? patient.admissionDate ?? patient.created_at;
+
+    const getAge = (patient: (typeof patients)[number]) => {
+      if (typeof patient.age === 'number' && Number.isFinite(patient.age)) {
+        return patient.age;
+      }
+      if (patient.dateOfBirth) {
+        const birth = new Date(patient.dateOfBirth);
+        let age = endOfMonth.getFullYear() - birth.getFullYear();
+        const monthDiff = endOfMonth.getMonth() - birth.getMonth();
+        if (
+          monthDiff < 0 ||
+          (monthDiff === 0 && endOfMonth.getDate() < birth.getDate())
+        ) {
+          age -= 1;
+        }
+        return Math.max(age, 0);
+      }
+      return null;
+    };
+
+    const incrementRow = (rowKey: string, patient: (typeof patients)[number]) => {
+      const row = rowMap.get(rowKey);
+      if (!row) return;
+      const age = getAge(patient);
+      const isUnder20 = age !== null && age < 20;
+      const gender = (patient.gender ?? '').toString().toLowerCase();
+      const sexKey = gender.startsWith('f')
+        ? 'female'
+        : gender.startsWith('m')
+          ? 'male'
+          : null;
+      if (!sexKey) return;
+      if (isUnder20) {
+        row.under20[sexKey] += 1;
+      } else {
+        row.over20[sexKey] += 1;
+      }
+    };
+
+    patients.forEach((patient) => {
+      const eventDate = getEventDate(patient);
+      const inReportingMonth =
+        eventDate >= startOfMonth && eventDate <= endOfMonth;
+      const beforeReportingMonth = eventDate < startOfMonth;
+      const monthlyVisits = patient.visits.filter((visit) => {
+        const visitDate = visit.visit_date ?? visit.created_at;
+        return visitDate >= startOfMonth && visitDate <= endOfMonth;
+      });
+      const latestVisit = patient.visits[0];
+      const hasSeverePain = Number(patient.painScore) >= 7;
+      const usesMorphine = (patient.painMedicine ?? '')
+        .toLowerCase()
+        .includes('morphine');
+      const isOutsideCatchment =
+        !!patient.referredFromFacilityId || !!patient.enrollment?.transferIn;
+      const acceptedTransferInMonth = patient.PatientTransfer.some((transfer) => {
+        const transferDate = transfer.acceptedAt ?? transfer.requestedAt;
+        return !!transferDate && transferDate >= startOfMonth && transferDate <= endOfMonth;
+      });
+      const deathDate = patient.deathInfo?.dateOfDeath ?? null;
+
+      if (beforeReportingMonth) {
+        incrementRow('totalPatientsBeginning', patient);
+      }
+
+      if (inReportingMonth) {
+        incrementRow(
+          isOutsideCatchment ? 'newCasesOutside' : 'newCasesCatchment',
+          patient,
+        );
+      }
+
+      if (monthlyVisits.length >= 4) {
+        incrementRow('seenFourTimes', patient);
+      }
+
+      if (monthlyVisits.length > 0 && hasSeverePain) {
+        incrementRow('severePain', patient);
+        if (usesMorphine) {
+          incrementRow('severePainMorphine', patient);
+        }
+      }
+
+      if (
+        latestVisit?.next_follow_up_date &&
+        latestVisit.next_follow_up_date < lostThreshold
+      ) {
+        incrementRow('lostToFollowUp', patient);
+      }
+
+      if (acceptedTransferInMonth || patient.outcome === 'Transferred') {
+        incrementRow('referredOtherLevels', patient);
+      }
+
+      if (
+        monthlyVisits.some((visit) => visit.visit_type === VisitType.OPD)
+      ) {
+        incrementRow('referredCommunity', patient);
+      }
+
+      if (inReportingMonth && !!patient.referredFromFacilityId) {
+        incrementRow('counterReferrals', patient);
+      }
+
+      if (deathDate && deathDate >= startOfMonth && deathDate <= endOfMonth) {
+        incrementRow('totalDeath', patient);
+        if (usesMorphine) {
+          incrementRow('diedWithCare', patient);
+        }
+      }
+    });
+
+    const totals = rows.reduce(
+      (acc, row) => {
+        acc.under20Female += row.under20.female;
+        acc.under20Male += row.under20.male;
+        acc.over20Female += row.over20.female;
+        acc.over20Male += row.over20.male;
+        return acc;
+      },
+      {
+        under20Female: 0,
+        under20Male: 0,
+        over20Female: 0,
+        over20Male: 0,
+      },
+    );
+
+    return {
+      facility,
+      reportingPeriod: {
+        year: selectedYear,
+        month: monthNamesLong[selectedMonthIndex],
+        monthIndex: selectedMonthIndex,
+        startDate: startOfMonth.toISOString(),
+        endDate: endOfMonth.toISOString(),
+      },
+      generatedAt: new Date().toISOString(),
+      rows,
+      totals: {
+        ...totals,
+        grandTotal:
+          totals.under20Female +
+          totals.under20Male +
+          totals.over20Female +
+          totals.over20Male,
+      },
     };
   }
 
