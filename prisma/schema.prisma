@@ -207,6 +207,7 @@ model Diagnosis {
   code       String    @unique
   label      String
   isCancer   Boolean   @default(false)
+  ncdCategory NcdCategory?
   deleted_at DateTime?
   created_at DateTime  @default(now())
   updated_at DateTime  @default(now()) @updatedAt
@@ -583,6 +584,15 @@ enum PlaceOfDeath {
   Home
   HealthFacility
   Other
+}
+
+enum NcdCategory {
+  CARDIOVASCULAR
+  CANCER
+  DIABETES
+  NEUROLOGICAL
+  RESPIRATORY
+  NOT_APPLICABLE
 }
 
 enum TwoFactorType {

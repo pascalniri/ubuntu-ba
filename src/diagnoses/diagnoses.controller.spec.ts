@@ -4,7 +4,7 @@ import { DiagnosesService } from './diagnoses.service';
 import { PrismaModule } from '../prisma/prisma.module';
 import { PrismaService } from '../prisma/prisma.service';
 import { faker } from '@faker-js/faker';
-import { UserRole } from '@prisma/client';
+import { NcdCategory, UserRole } from '@prisma/client';
 import {
   BadRequestException,
   ConflictException,
@@ -78,6 +78,7 @@ describe('DiagnosesController', () => {
       const createDiagnosisDto: CreateDiagnosisDto = {
         code: faker.string.alphanumeric(6).toUpperCase(),
         label: faker.commerce.productName(),
+        ncdCategory: NcdCategory.CARDIOVASCULAR,
       };
 
       const result = await controller.create(
@@ -88,6 +89,24 @@ describe('DiagnosesController', () => {
       expect(result).toBeDefined();
       expect(result.code).toBe(createDiagnosisDto.code);
       expect(result.label).toBe(createDiagnosisDto.label);
+      expect(result.ncdCategory).toBe(NcdCategory.CARDIOVASCULAR);
+      expect(result.isCancer).toBe(false);
+    });
+
+    it('should derive isCancer when ncdCategory is CANCER', async () => {
+      const createDiagnosisDto: CreateDiagnosisDto = {
+        code: faker.string.alphanumeric(6).toUpperCase(),
+        label: faker.commerce.productName(),
+        ncdCategory: NcdCategory.CANCER,
+      };
+
+      const result = await controller.create(
+        { user: { sub: testUser.id } },
+        createDiagnosisDto,
+      );
+
+      expect(result.ncdCategory).toBe(NcdCategory.CANCER);
+      expect(result.isCancer).toBe(true);
     });
 
     it('should throw BadRequestException when code is too short', async () => {

@@ -1,5 +1,6 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsNotEmpty, IsString, MinLength } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { NcdCategory } from '@prisma/client';
+import { IsBoolean, IsEnum, IsNotEmpty, IsOptional, IsString, MinLength } from 'class-validator';
 
 export class CreateDiagnosisDto {
   @ApiProperty({
@@ -19,4 +20,23 @@ export class CreateDiagnosisDto {
   @IsString()
   @MinLength(3)
   label: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Structured NCD category used by analytics. Use NOT_APPLICABLE for non-NCD or contagious diagnoses.',
+    enum: NcdCategory,
+    example: NcdCategory.CARDIOVASCULAR,
+  })
+  @IsOptional()
+  @IsEnum(NcdCategory)
+  ncdCategory?: NcdCategory;
+
+  @ApiPropertyOptional({
+    description:
+      'Legacy compatibility flag for oncology workflows. If ncdCategory is CANCER this is forced true.',
+    example: false,
+  })
+  @IsOptional()
+  @IsBoolean()
+  isCancer?: boolean;
 }

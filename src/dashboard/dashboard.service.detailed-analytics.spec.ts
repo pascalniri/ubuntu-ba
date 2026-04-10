@@ -6,6 +6,9 @@ describe('DashboardService.getDetailedAnalytics', () => {
 
   beforeEach(() => {
     prisma = {
+      diagnosis: {
+        findMany: jest.fn(),
+      },
       patient: {
         findMany: jest.fn(),
       },
@@ -21,6 +24,7 @@ describe('DashboardService.getDetailedAnalytics', () => {
         created_at: new Date('2026-03-10T00:00:00.000Z'),
         enrollmentDate: new Date('2026-03-11T00:00:00.000Z'),
         admissionDate: null,
+        enrollment: null,
         painSeverity: null,
         deathInfo: null,
         PatientTransfer: [],
@@ -30,6 +34,7 @@ describe('DashboardService.getDetailedAnalytics', () => {
         cancerDiagnosis: {
           label: 'Breast Cancer',
           isCancer: true,
+          ncdCategory: null,
         },
         freeTextDiagnosis: null,
         painScore: '8',
@@ -43,6 +48,7 @@ describe('DashboardService.getDetailedAnalytics', () => {
         longitude: null,
       },
     ]);
+    prisma.diagnosis.findMany.mockResolvedValue([]);
 
     const result = await service.getDetailedAnalytics({ year: '2026' } as any);
 

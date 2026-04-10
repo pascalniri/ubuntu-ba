@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { TransferStatus, UserRole, VisitType } from '@prisma/client';
+import { NcdCategory, TransferStatus, UserRole, VisitType } from '@prisma/client';
 
 import { LostToFollowUpQueryDto } from './dto/lost-to-follow-up-query.dto';
 import { LostToFollowUpPatientDto } from './dto/lost-to-follow-up.dto';
@@ -1156,6 +1156,11 @@ export class DashboardService {
     const patients = await this.prisma.patient.findMany({
       where: { deleted_at: null },
       include: {
+        enrollment: {
+          select: {
+            primaryDiagnosis: true,
+          },
+        },
         painSeverity: true,
         deathInfo: true,
         PatientTransfer: {
@@ -1315,6 +1320,11 @@ export class DashboardService {
     const patients = await this.prisma.patient.findMany({
       where: { deleted_at: null },
       include: {
+        enrollment: {
+          select: {
+            primaryDiagnosis: true,
+          },
+        },
         painSeverity: true,
         deathInfo: true,
         PatientTransfer: {
@@ -1344,6 +1354,7 @@ export class DashboardService {
           select: {
             label: true,
             isCancer: true,
+            ncdCategory: true,
           },
         },
         memberships: {
@@ -1392,6 +1403,28 @@ export class DashboardService {
         ? requestedYear
         : (availableYears[0] ?? now.getFullYear());
     const monthIndexFilter = parseMonthIndex(query.month);
+    const diagnosisIds = Array.from(
+      new Set(
+        patients
+          .map((p) => p.enrollment?.primaryDiagnosis?.trim())
+          .filter((value): value is string => !!value),
+      ),
+    );
+    const diagnoses = diagnosisIds.length
+      ? await this.prisma.diagnosis.findMany({
+          where: {
+            id: { in: diagnosisIds },
+            deleted_at: null,
+          },
+          select: {
+            id: true,
+            label: true,
+            isCancer: true,
+            ncdCategory: true,
+          },
+        })
+      : [];
+    const diagnosisMap = new Map(diagnoses.map((d) => [d.id, d]));
 
     const parsePainScore = (p: (typeof patients)[number]) => {
       const raw = Number(p.painScore);
@@ -1523,10 +1556,40 @@ export class DashboardService {
       },
     };
 
+    const mapNcdCategory = (
+      value?: NcdCategory | null,
+    ): keyof typeof ncdCategories | null => {
+      switch (value) {
+        case NcdCategory.CARDIOVASCULAR:
+          return 'cardiovascular';
+        case NcdCategory.CANCER:
+          return 'cancer';
+        case NcdCategory.DIABETES:
+          return 'diabetes';
+        case NcdCategory.NEUROLOGICAL:
+          return 'neurological';
+        case NcdCategory.RESPIRATORY:
+          return 'respiratory';
+        default:
+          return null;
+      }
+    };
+
     const classifyNcd = (p: (typeof patients)[number]) => {
+      const selectedDiagnosis = p.enrollment?.primaryDiagnosis
+        ? diagnosisMap.get(p.enrollment.primaryDiagnosis)
+        : null;
+      const structuredCategory =
+        mapNcdCategory(selectedDiagnosis?.ncdCategory) ??
+        mapNcdCategory(p.cancerDiagnosis?.ncdCategory ?? null);
+      if (structuredCategory) return structuredCategory;
       if (p.cancerDiagnosis?.isCancer) return 'cancer';
 
-      const diagnosis = p.freeTextDiagnosis ?? p.cancerDiagnosis?.label ?? null;
+      const diagnosis =
+        p.freeTextDiagnosis ??
+        selectedDiagnosis?.label ??
+        p.cancerDiagnosis?.label ??
+        null;
       if (!diagnosis) return null;
       const lower = diagnosis.toLowerCase();
       for (const [key, cat] of Object.entries(ncdCategories)) {
@@ -1536,7 +1599,15 @@ export class DashboardService {
     };
 
     const getCancerType = (p: (typeof patients)[number]) => {
-      const lower = (p.freeTextDiagnosis ?? p.cancerDiagnosis?.label ?? '').toLowerCase();
+      const selectedDiagnosis = p.enrollment?.primaryDiagnosis
+        ? diagnosisMap.get(p.enrollment.primaryDiagnosis)
+        : null;
+      const lower = (
+        p.freeTextDiagnosis ??
+        selectedDiagnosis?.label ??
+        p.cancerDiagnosis?.label ??
+        ''
+      ).toLowerCase();
       if (lower.includes('breast')) return 'Breast';
       if (lower.includes('gastric')) return 'Gastric';
       if (lower.includes('bladder')) return 'Bladder';

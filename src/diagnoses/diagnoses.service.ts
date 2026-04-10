@@ -7,10 +7,27 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateDiagnosisDto } from './dto/create-diagnosis.dto';
 import { UpdateDiagnosisDto } from './dto/update-diagnosis.dto';
+import { NcdCategory } from '@prisma/client';
 
 @Injectable()
 export class DiagnosesService {
   constructor(private prisma: PrismaService) {}
+
+  private normalizeDiagnosisPayload(
+    diagnosisDto: CreateDiagnosisDto | UpdateDiagnosisDto,
+  ) {
+    const payload: any = { ...diagnosisDto };
+
+    if (payload.ncdCategory === NcdCategory.CANCER) {
+      payload.isCancer = true;
+    } else if (payload.ncdCategory !== undefined) {
+      payload.isCancer = false;
+    } else if (payload.isCancer === true) {
+      payload.ncdCategory = NcdCategory.CANCER;
+    }
+
+    return payload;
+  }
 
   async create(createDiagnosisDto: CreateDiagnosisDto) {
     if (!createDiagnosisDto.code || createDiagnosisDto.code.length < 2) {
@@ -35,7 +52,7 @@ export class DiagnosesService {
     }
 
     return this.prisma.diagnosis.create({
-      data: createDiagnosisDto,
+      data: this.normalizeDiagnosisPayload(createDiagnosisDto),
     });
   }
 
@@ -80,7 +97,7 @@ export class DiagnosesService {
 
     return this.prisma.diagnosis.update({
       where: { id },
-      data: updateDiagnosisDto,
+      data: this.normalizeDiagnosisPayload(updateDiagnosisDto),
     });
   }
 
