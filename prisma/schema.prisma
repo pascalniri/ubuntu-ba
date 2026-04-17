@@ -223,7 +223,7 @@ model DiagnosisStage {
 }
 
 model PainSeverity {
-  id          String    @id @default(uuid())
+  id          String    @id @default(uuid()) @db.Uuid
   code        String    @unique
   name        String    @unique
   min_value   Int
