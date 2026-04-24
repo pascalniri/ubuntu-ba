@@ -9,7 +9,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreatePatientDto } from './dto/create-patient.dto';
 import { UpdatePatientDto } from './dto/update-patient.dto';
 import { FindAllPatientsDto } from './dto/find-all-patients.dto';
-import { Prisma } from '@prisma/client';
+import { Prisma, VisitType, VisitStatus } from '@prisma/client';
 import { CreateVisitDto } from './dto/create-visit.dto';
 import { UpdateVisitDto } from './dto/update-visit.dto';
 import { CreatePatientEnrollmentDto } from './dto/create-patient-enrollment.dto';
@@ -486,31 +486,47 @@ export class PatientsService {
     });
   }
 
-  async createVisit(
+
+  /**
+   * INTERNAL: Calculates the correct care episode (sequence) for a new visit
+   * Logic: Increments if transitioning from IPD back to OPD.
+   */
+  private async determineCareEpisode(
     patientId: string,
-    createVisitDto: CreateVisitDto,
-    userId: string,
-    user: any,
-  ) {
-    await this.assertCanEditCurrentFacility(patientId, user);
-    const data: any = {
-      ...createVisitDto,
-      next_follow_up_date: createVisitDto.next_follow_up_date
-        ? new Date(createVisitDto.next_follow_up_date)
-        : undefined,
-      patient_id: patientId,
-      attending_user_id: userId,
-    };
-    if (createVisitDto.discharge_datetime)
-      data.discharge_datetime = new Date(createVisitDto.discharge_datetime);
-    return this.prisma.patientVisit.create({ data });
+    newVisitType: VisitType,
+  ): Promise<number> {
+    const lastRealizedVisit = await this.prisma.patientVisit.findFirst({
+      where: {
+        patient_id: patientId,
+        status: VisitStatus.COMPLETED,
+        deleted_at: null,
+      },
+      orderBy: { visit_date: 'desc' },
+    });
+
+    const maxSequence = await this.prisma.patientVisit.aggregate({
+      where: { patient_id: patientId, deleted_at: null },
+      _max: { visit_sequence_id: true },
+    });
+
+    let currentSequence = maxSequence._max.visit_sequence_id || 1;
+
+    // RULE: Transitioning from IPD to OPD starts a new Care Episode
+    if (
+      newVisitType === VisitType.OPD &&
+      lastRealizedVisit?.visit_type === VisitType.IPD
+    ) {
+      currentSequence += 1;
+    }
+
+    return currentSequence;
   }
 
   async findAllVisits(patientId: string, user: any) {
     await this.findOne(patientId, user);
     return this.prisma.patientVisit.findMany({
       where: { patient_id: patientId, deleted_at: null },
-      orderBy: { visit_date: 'desc' },
+      orderBy: [{ visit_date: 'desc' }, { created_at: 'desc' }],
     });
   }
 
@@ -523,23 +539,97 @@ export class PatientsService {
     return visit;
   }
 
-  async updateVisit(
-    visitId: string,
-    updateVisitDto: UpdateVisitDto,
+  async createVisit(
+    patientId: string,
+    dto: CreateVisitDto,
+    userId: string,
     user: any,
   ) {
-    const existing = await this.prisma.patientVisit.findFirst({
-      where: { id: visitId, deleted_at: null },
+    await this.assertCanEditCurrentFacility(patientId, user);
+
+    // Validate visit_date is not in the past
+    if (dto.visit_date) {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      if (new Date(dto.visit_date) < today) {
+        throw new BadRequestException(
+          'Scheduled visit date cannot be in the past',
+        );
+      }
+    }
+
+    const sequenceId =
+      dto.visit_sequence_id ||
+      (await this.determineCareEpisode(patientId, dto.visit_type));
+
+    return this.prisma.patientVisit.create({
+      data: {
+        ...dto,
+        visit_date: dto.visit_date ? new Date(dto.visit_date) : new Date(),
+        next_follow_up_date: dto.next_follow_up_date
+          ? new Date(dto.next_follow_up_date)
+          : null,
+        patient_id: patientId,
+        attending_user_id: userId,
+        visit_sequence_id: sequenceId,
+        status: dto.status || VisitStatus.SCHEDULED,
+      },
     });
-    if (!existing) throw new NotFoundException('Visit not found');
-    await this.assertCanEditCurrentFacility(existing.patient_id, user);
-    if (updateVisitDto.next_follow_up_date)
-      updateVisitDto.next_follow_up_date = new Date(
-        updateVisitDto.next_follow_up_date,
-      );
-    return this.prisma.patientVisit.update({
+  }
+
+  /**
+   * The core Visit Lifecycle Engine: Handles check-ins, completions, and auto-scheduling
+   */
+  async updateVisit(visitId: string, dto: UpdateVisitDto, user: any) {
+    const existing = await this.prisma.patientVisit.findUnique({
       where: { id: visitId },
-      data: updateVisitDto,
+    });
+
+    if (!existing || existing.deleted_at)
+      throw new NotFoundException('Visit not found');
+    await this.assertCanEditCurrentFacility(existing.patient_id, user);
+
+    // Mandatory Summary on Completion
+    if (
+      dto.status === VisitStatus.COMPLETED &&
+      !dto.visit_summary &&
+      !existing.visit_summary
+    ) {
+      throw new BadRequestException(
+        'You must provide a visit summary describing what happened before completing the visit.',
+      );
+    }
+
+    // Date Lock: Cannot complete a future visit
+    if (dto.status === VisitStatus.COMPLETED) {
+      const visitDate = dto.visit_date
+        ? new Date(dto.visit_date)
+        : new Date(existing.visit_date);
+      const now = new Date();
+      if (visitDate > now) {
+        throw new BadRequestException(
+          'Cannot complete a visit scheduled for the future. Please update the visit date to today if the encounter is happening now.',
+        );
+      }
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      // 1. Update the current visit
+      const updated = await tx.patientVisit.update({
+        where: { id: visitId },
+        data: {
+          ...dto,
+          next_follow_up_date: dto.next_follow_up_date
+            ? new Date(dto.next_follow_up_date)
+            : existing.next_follow_up_date,
+          // PROTECT: Critical fields
+          patient_id: existing.patient_id,
+          visit_sequence_id: existing.visit_sequence_id,
+        },
+      });
+
+      // 2. LIFECYCLE TRIGGER: REMOVED - Manual scheduling only
+      return updated;
     });
   }
 
@@ -1099,7 +1189,17 @@ export class PatientsService {
     }
     let createdVisit: any = null;
     if (visitInfo) {
-      createdVisit = await this.createVisit(patientId, visitInfo, userId, user);
+      // Ensure initial visit is COMPLETED by default during enrollment
+      const visitPayload = {
+        ...visitInfo,
+        status: visitInfo.status || VisitStatus.COMPLETED,
+      };
+      createdVisit = await this.createVisit(
+        patientId,
+        visitPayload,
+        userId,
+        user,
+      );
     }
     return { enrollmentInfo: enrollment, visitInfo: createdVisit };
   }
@@ -1143,16 +1243,12 @@ export class PatientsService {
         );
       }
 
-      visit = await this.prisma.patientVisit.create({
-        data: {
-          ...visitInfo,
-          next_follow_up_date: visitInfo.next_follow_up_date
-            ? new Date(visitInfo.next_follow_up_date)
-            : undefined,
-          patient_id: id,
-          attending_user_id: attendingUserId,
-        },
-      });
+      // Use consistent createVisit logic for palliative care initial visits
+      const visitPayload = {
+        ...visitInfo,
+        status: visitInfo.status || VisitStatus.COMPLETED,
+      };
+      visit = await this.createVisit(id, visitPayload, attendingUserId, user);
     }
 
     try {

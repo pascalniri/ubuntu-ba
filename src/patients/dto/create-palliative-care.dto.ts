@@ -1,12 +1,13 @@
 import { IsArray, IsJSON, IsOptional, IsString } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
-import { VisitType } from '@prisma/client';
+import { VisitType, VisitStatus } from '@prisma/client';
 
 export interface VisitInfo {
   visit_type: VisitType;
   next_follow_up_date: Date;
   notes: string;
   visit_sequence_id: number;
+  status?: VisitStatus;
 }
 
 export class CreatePalliativeCareDto {

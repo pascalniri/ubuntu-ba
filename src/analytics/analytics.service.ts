@@ -36,11 +36,12 @@ export class AnalyticsService {
       },
     });
 
-    // Late followups: patients with a next_follow_up_date in the past (and not deleted)
+    // Late followups: patients with a SCHEDULED visit date in the past
     const now = new Date();
     const lateFollowupsCount = await this.prisma.patientVisit.count({
       where: {
-        next_follow_up_date: { lt: now },
+        status: 'SCHEDULED',
+        visit_date: { lt: now },
         deleted_at: null,
       },
     });
@@ -73,7 +74,8 @@ export class AnalyticsService {
 
     const lateFollowupsChange = await this.prisma.patientVisit.count({
       where: {
-        next_follow_up_date: { lt: now },
+        status: 'SCHEDULED',
+        visit_date: { lt: now },
         deleted_at: null,
         created_at: { gte: startOfMonth, lt: now },
       },

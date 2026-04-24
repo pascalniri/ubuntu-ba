@@ -138,7 +138,7 @@ model Patient {
   referredFromFacility   Facility?                      @relation("FacilityToReferredPatients", fields: [referredFromFacilityId], references: [id])
   enrollment             PatientEnrollment?
   deathInfo              PatientDeath?
-  painSeverityId         String?                        @db.Uuid
+  painSeverityId         String?
   painSeverity           PainSeverity?                  @relation(fields: [painSeverityId], references: [id])
   memberships            PatientFacilityMembership[]
   goalsOfCare            PatientGoalOfCare[]
@@ -153,7 +153,9 @@ model PatientVisit {
   visit_type                   VisitType
   visit_date                   DateTime  @default(now())
   next_follow_up_date          DateTime?
+  next_follow_up_notes         String?
   notes                        String?
+  visit_summary                String?
   attending_user_id            String
   visit_sequence_id            Int
   patient_id                   String
@@ -164,6 +166,8 @@ model PatientVisit {
   discharge_datetime           DateTime?
   discharge_follow_up_location String?
   discharge_reason             String?
+  status                       VisitStatus @default(COMPLETED)
+  check_in_time                DateTime?
   attending_user               User      @relation(fields: [attending_user_id], references: [id])
   patient                      Patient   @relation(fields: [patient_id], references: [id])
 }
@@ -223,7 +227,7 @@ model DiagnosisStage {
 }
 
 model PainSeverity {
-  id          String    @id @default(uuid()) @db.Uuid
+  id          String    @id @default(uuid())
   code        String    @unique
   name        String    @unique
   min_value   Int
@@ -541,6 +545,13 @@ enum VisitType {
   Emergency
   FollowUp
   Other
+}
+
+enum VisitStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+  MISSED
 }
 
 enum EnrollmentType {

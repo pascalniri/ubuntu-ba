@@ -102,8 +102,9 @@ export class DashboardController {
   })
   getDetailedAnalytics(
     @Query() query: DetailedAnalyticsQueryDto,
+    @Request() req,
   ): Promise<DetailedAnalyticsResponseDto> {
-    return this.dashboardService.getDetailedAnalytics(query);
+    return this.dashboardService.getDetailedAnalytics(query, req.user);
   }
 
   @Get('follow-up-status')

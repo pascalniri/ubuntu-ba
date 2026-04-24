@@ -201,7 +201,13 @@ export class GeospatialPatientDto {
   facilityLongitude: number | null;
 
   @ApiProperty({ nullable: true })
+  distanceKm: number | null;
+
+  @ApiProperty({ nullable: true })
   travelTimeMinutes: number | null;
+
+  @ApiProperty()
+  modeOfTransport: string;
 
   @ApiProperty()
   outcome: string;
@@ -262,6 +268,29 @@ export class DetailedAnalyticsResponseDto {
 
   @ApiProperty({ type: [MonthlyProgramDataDto] })
   monthlyProgramData: MonthlyProgramDataDto[];
+
+  @ApiProperty()
+  movement: {
+    monthlyOPDVisits: OutcomeItemDto[];
+    transitions: {
+      name: string;
+      value: number;
+      trend?: string;
+    }[];
+    historicalTrends: {
+      year: number;
+      spring: number;
+      summer: number;
+      autumn: number;
+      winter: number;
+    }[];
+    transportDistances: {
+      mode: string;
+      totalKm: number;
+      avgKm: number;
+      patientCount: number;
+    }[];
+  };
 
   @ApiProperty({ type: ProgramSummaryDto })
   programSummary: ProgramSummaryDto;

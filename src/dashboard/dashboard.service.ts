@@ -1,6 +1,13 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { NcdCategory, TransferStatus, UserRole, VisitType } from '@prisma/client';
+import {
+  NcdCategory,
+  TransferStatus,
+  UserRole,
+  VisitType,
+  VisitStatus,
+  Prisma,
+} from '@prisma/client';
 
 import { LostToFollowUpQueryDto } from './dto/lost-to-follow-up-query.dto';
 import { LostToFollowUpPatientDto } from './dto/lost-to-follow-up.dto';
@@ -9,11 +16,83 @@ import { DetailedAnalyticsResponseDto } from './dto/detailed-analytics.dto';
 import { HmisReportQueryDto } from './dto/hmis-report-query.dto';
 import { HmisReportResponseDto } from './dto/hmis-report.dto';
 
+export type DetailedPatient = Prisma.PatientGetPayload<{
+  include: {
+    enrollment: { select: { primaryDiagnosis: true } };
+    painSeverity: true;
+    deathInfo: true;
+    PatientTransfer: {
+      select: { id: true; requestedAt: true };
+    };
+    visits: {
+      select: {
+        visit_type: true;
+        next_follow_up_date: true;
+        visit_date: true;
+        created_at: true;
+        status: true;
+        notes: true;
+        visit_summary: true;
+        next_follow_up_notes: true;
+      };
+    };
+    facility: {
+      select: {
+        name: true;
+        latitude: true;
+        longitude: true;
+        province: true;
+      };
+    };
+    cancerDiagnosis: {
+      select: {
+        label: true;
+        isCancer: true;
+        ncdCategory: true;
+      };
+    };
+    memberships: {
+      select: {
+        facility: {
+          select: {
+            name: true;
+            latitude: true;
+            longitude: true;
+            province: true;
+          };
+        };
+      };
+    };
+  };
+}>;
+
 @Injectable()
 export class DashboardService {
   private static readonly DAY_IN_MS = 1000 * 60 * 60 * 24;
 
   constructor(private prisma: PrismaService) {}
+  private getSpeedForTransportMode(mode?: string | null): number {
+    if (!mode) return 35; // Default speed in km/h
+    const normalized = mode.toLowerCase();
+    if (normalized.includes('walk') || normalized.includes('foot')) return 5;
+    if (normalized.includes('bicycle') || normalized.includes('bike'))
+      return 15;
+    if (
+      normalized.includes('motorcycle') ||
+      normalized.includes('moto') ||
+      normalized.includes('boda')
+    )
+      return 35;
+    if (
+      normalized.includes('car') ||
+      normalized.includes('taxi') ||
+      normalized.includes('ambulance')
+    )
+      return 50;
+    if (normalized.includes('bus') || normalized.includes('transport'))
+      return 30;
+    return 35; // Default fallback
+  }
 
   private buildFacilityPatientScope(facilityId: string) {
     return {
@@ -54,31 +133,21 @@ export class DashboardService {
     asOf: Date,
     patientScope?: any,
   ): Promise<number> {
-    const latestVisitsPerPatient = await this.prisma.patientVisit.findMany({
+    const uniqueLatePatients = await this.prisma.patientVisit.findMany({
       where: {
+        status: VisitStatus.SCHEDULED,
+        visit_date: { lt: asOf },
         deleted_at: null,
-        visit_date: { lte: asOf },
         patient: {
           deleted_at: null,
           ...(patientScope ?? {}),
         },
       },
       distinct: ['patient_id'],
-      orderBy: [
-        { patient_id: 'asc' },
-        { visit_date: 'desc' },
-        { created_at: 'desc' },
-      ],
-      select: {
-        patient_id: true,
-        next_follow_up_date: true,
-      },
+      select: { patient_id: true },
     });
 
-    return latestVisitsPerPatient.filter(
-      (visit) =>
-        !!visit.next_follow_up_date && visit.next_follow_up_date < asOf,
-    ).length;
+    return uniqueLatePatients.length;
   }
 
   // async getAdminDashboard() {
@@ -640,7 +709,8 @@ export class DashboardService {
       visits: {
         some: {
           deleted_at: null,
-          next_follow_up_date: { lt: thresholdDate },
+          status: VisitStatus.SCHEDULED,
+          visit_date: { lt: thresholdDate },
         },
       },
     };
@@ -706,13 +776,16 @@ export class DashboardService {
       include: {
         palliative_care: { select: { id: true } },
         visits: {
-          where: { deleted_at: null },
-          orderBy: [{ visit_date: 'desc' }, { created_at: 'desc' }],
+          where: {
+            deleted_at: null,
+            status: VisitStatus.SCHEDULED,
+            visit_date: { lt: thresholdDate },
+          },
+          orderBy: [{ visit_date: 'asc' }],
           take: 1,
           select: {
             visit_date: true,
             created_at: true,
-            next_follow_up_date: true,
           },
         },
       },
@@ -722,20 +795,17 @@ export class DashboardService {
     const result: LostToFollowUpPatientDto[] = [];
 
     for (const patient of patients) {
-      const latestVisit = patient.visits[0];
-      if (!latestVisit?.next_follow_up_date) {
+      const lateScheduledVisit = patient.visits[0];
+      if (!lateScheduledVisit) {
         continue;
       }
 
-      if (latestVisit.next_follow_up_date >= thresholdDate) {
-        continue;
-      }
-
-      const lastVisitDate = latestVisit.visit_date || latestVisit.created_at;
+      const lastVisitDate =
+        lateScheduledVisit.visit_date || lateScheduledVisit.created_at;
       const daysLate = Math.max(
         0,
         Math.floor(
-          (now.getTime() - latestVisit.next_follow_up_date.getTime()) /
+          (now.getTime() - lateScheduledVisit.visit_date.getTime()) /
             DashboardService.DAY_IN_MS,
         ),
       );
@@ -1276,6 +1346,7 @@ export class DashboardService {
 
   async getDetailedAnalytics(
     query: DetailedAnalyticsQueryDto,
+    user: any,
   ): Promise<DetailedAnalyticsResponseDto> {
     const months = [
       'Jan',
@@ -1317,8 +1388,16 @@ export class DashboardService {
     const lostThreshold = new Date(now);
     lostThreshold.setMonth(lostThreshold.getMonth() - 6);
 
-    const patients = await this.prisma.patient.findMany({
-      where: { deleted_at: null },
+    const patientScope =
+      user?.role === 'Admin'
+        ? {}
+        : this.buildFacilityPatientScope(user?.facility_id);
+
+    const patients: DetailedPatient[] = await this.prisma.patient.findMany({
+      where: {
+        deleted_at: null,
+        ...patientScope,
+      },
       include: {
         enrollment: {
           select: {
@@ -1329,8 +1408,7 @@ export class DashboardService {
         deathInfo: true,
         PatientTransfer: {
           where: { status: TransferStatus.ACCEPTED },
-          select: { id: true },
-          take: 1,
+          select: { id: true, requestedAt: true },
         },
         visits: {
           where: { deleted_at: null },
@@ -1340,6 +1418,10 @@ export class DashboardService {
             next_follow_up_date: true,
             visit_date: true,
             created_at: true,
+            status: true,
+            notes: true,
+            visit_summary: true,
+            next_follow_up_notes: true,
           },
         },
         facility: {
@@ -1426,17 +1508,17 @@ export class DashboardService {
       : [];
     const diagnosisMap = new Map(diagnoses.map((d) => [d.id, d]));
 
-    const parsePainScore = (p: (typeof patients)[number]) => {
+    const parsePainScore = (p: DetailedPatient) => {
       const raw = Number(p.painScore);
       if (Number.isFinite(raw)) return raw;
       if (p.painSeverity?.max_value) return p.painSeverity.max_value;
       return 0;
     };
 
-    const getEventDate = (p: (typeof patients)[number]) =>
+    const getEventDate = (p: DetailedPatient) =>
       p.enrollmentDate ?? p.admissionDate ?? p.created_at;
 
-    const classifyOutcome = (p: (typeof patients)[number]) => {
+    const classifyOutcome = (p: DetailedPatient) => {
       const latestVisit = p.visits[0];
       const explicitOutcome = p.outcome?.trim();
 
@@ -1476,7 +1558,9 @@ export class DashboardService {
       (p) => classifyOutcome(p) === 'Transferred',
     ).length;
 
-    const severePainPatients = scopedPatients.filter((p) => parsePainScore(p) >= 7);
+    const severePainPatients = scopedPatients.filter(
+      (p) => parsePainScore(p) >= 7,
+    );
     const morphineUsers = severePainPatients.filter((p) =>
       (p.painMedicine ?? '').toLowerCase().includes('morphine'),
     );
@@ -1498,12 +1582,17 @@ export class DashboardService {
       active,
       retentionRate:
         scopedPatients.length > 0
-          ? Math.round(((scopedPatients.length - lostCount) / scopedPatients.length) * 100)
+          ? Math.round(
+              ((scopedPatients.length - lostCount) / scopedPatients.length) *
+                100,
+            )
           : 0,
       painManagement: {
         percentage:
           severePainPatients.length > 0
-            ? Math.round((morphineUsers.length / severePainPatients.length) * 100)
+            ? Math.round(
+                (morphineUsers.length / severePainPatients.length) * 100,
+              )
             : 0,
         morphineUsers: morphineUsers.length,
         severePainPatients: severePainPatients.length,
@@ -1528,11 +1617,24 @@ export class DashboardService {
     const ncdCategories = {
       cardiovascular: {
         name: 'Cardiovascular',
-        keywords: ['cardiopathie', 'heart', 'cardiac', 'stroke', 'cerebrovascular'],
+        keywords: [
+          'cardiopathie',
+          'heart',
+          'cardiac',
+          'stroke',
+          'cerebrovascular',
+        ],
       },
       cancer: {
         name: 'Cancer',
-        keywords: ['cancer', 'carcinoma', 'tumor', 'neoplasm', 'malignant', 'oncology'],
+        keywords: [
+          'cancer',
+          'carcinoma',
+          'tumor',
+          'neoplasm',
+          'malignant',
+          'oncology',
+        ],
       },
       diabetes: {
         name: 'Diabetes',
@@ -1575,7 +1677,7 @@ export class DashboardService {
       }
     };
 
-    const classifyNcd = (p: (typeof patients)[number]) => {
+    const classifyNcd = (p: DetailedPatient) => {
       const selectedDiagnosis = p.enrollment?.primaryDiagnosis
         ? diagnosisMap.get(p.enrollment.primaryDiagnosis)
         : null;
@@ -1598,7 +1700,7 @@ export class DashboardService {
       return null;
     };
 
-    const getCancerType = (p: (typeof patients)[number]) => {
+    const getCancerType = (p: DetailedPatient) => {
       const selectedDiagnosis = p.enrollment?.primaryDiagnosis
         ? diagnosisMap.get(p.enrollment.primaryDiagnosis)
         : null;
@@ -1611,7 +1713,8 @@ export class DashboardService {
       if (lower.includes('breast')) return 'Breast';
       if (lower.includes('gastric')) return 'Gastric';
       if (lower.includes('bladder')) return 'Bladder';
-      if (lower.includes('prostate') || lower.includes('penis')) return 'Prostate';
+      if (lower.includes('prostate') || lower.includes('penis'))
+        return 'Prostate';
       if (lower.includes('throat')) return 'Throat';
       if (lower.includes('tubal')) return 'Tubal';
       return 'Other';
@@ -1624,7 +1727,10 @@ export class DashboardService {
           k,
           { count: 0, deaths: 0, severePain: 0, morphine: 0 },
         ]),
-      ) as Record<string, { count: number; deaths: number; severePain: number; morphine: number }>,
+      ) as Record<
+        string,
+        { count: number; deaths: number; severePain: number; morphine: number }
+      >,
       cancerTypes: {} as Record<string, number>,
       ageGroups: { under20: 0, twentyTo60: 0, over60: 0 },
       outcomes: { died: 0, active: 0, other: 0 },
@@ -1721,7 +1827,9 @@ export class DashboardService {
 
       const outcome = classifyOutcome(p);
       const painScore = parsePainScore(p);
-      const morphine = (p.painMedicine ?? '').toLowerCase().includes('morphine');
+      const morphine = (p.painMedicine ?? '')
+        .toLowerCase()
+        .includes('morphine');
       const outside = !!p.referredFromFacilityId || outcome === 'Transferred';
 
       if (outside) row.newCasesOutsideCatchmentArea += 1;
@@ -1749,11 +1857,15 @@ export class DashboardService {
           : 'U';
       for (let i = idx; i < 12; i++) {
         if (age < 20) {
-          if (sex === 'F') monthlyProgramData[i].totalPatientsBeginning.under20F += 1;
-          if (sex === 'M') monthlyProgramData[i].totalPatientsBeginning.under20M += 1;
+          if (sex === 'F')
+            monthlyProgramData[i].totalPatientsBeginning.under20F += 1;
+          if (sex === 'M')
+            monthlyProgramData[i].totalPatientsBeginning.under20M += 1;
         } else {
-          if (sex === 'F') monthlyProgramData[i].totalPatientsBeginning.over20F += 1;
-          if (sex === 'M') monthlyProgramData[i].totalPatientsBeginning.over20M += 1;
+          if (sex === 'F')
+            monthlyProgramData[i].totalPatientsBeginning.over20F += 1;
+          if (sex === 'M')
+            monthlyProgramData[i].totalPatientsBeginning.over20M += 1;
         }
       }
     }
@@ -1822,12 +1934,18 @@ export class DashboardService {
       const facilityLat = getCoords(facility?.latitude);
       const facilityLng = getCoords(facility?.longitude);
 
-      const travelTimeMinutes =
+      const speed = this.getSpeedForTransportMode(p.modeOfTransport);
+      const distanceKm =
         patientLat !== null &&
         patientLng !== null &&
         facilityLat !== null &&
         facilityLng !== null
-          ? Math.max(8, Math.round((haversineKm(patientLat, patientLng, facilityLat, facilityLng) / 35) * 60 + 8))
+          ? haversineKm(patientLat, patientLng, facilityLat, facilityLng)
+          : null;
+
+      const travelTimeMinutes =
+        distanceKm !== null
+          ? Math.max(8, Math.round((distanceKm / speed) * 60 + 8))
           : null;
 
       return {
@@ -1840,7 +1958,9 @@ export class DashboardService {
         facility: facility?.name ?? 'Unknown Facility',
         facilityLatitude: facilityLat,
         facilityLongitude: facilityLng,
+        distanceKm,
         travelTimeMinutes,
+        modeOfTransport: p.modeOfTransport ?? 'Unknown',
         outcome: classifyOutcome(p),
         diagnosis: p.freeTextDiagnosis ?? null,
         age: p.age ?? null,
@@ -1850,7 +1970,12 @@ export class DashboardService {
 
     const facilityMap = new Map<
       string,
-      { patientCount: number; latitude: number | null; longitude: number | null; province: string }
+      {
+        patientCount: number;
+        latitude: number | null;
+        longitude: number | null;
+        province: string;
+      }
     >();
     geospatialPatients.forEach((p) => {
       const current = facilityMap.get(p.facility) ?? {
@@ -1904,7 +2029,8 @@ export class DashboardService {
       travelTimeDistribution: travelBins,
       summary: {
         totalPatients: geospatialPatients.length,
-        withCoordinates: geospatialPatients.filter((p) => p.hasExactCoordinates).length,
+        withCoordinates: geospatialPatients.filter((p) => p.hasExactCoordinates)
+          .length,
         withTravelTime,
         averageTravelTimeMinutes:
           withTravelTime > 0
@@ -1916,12 +2042,210 @@ export class DashboardService {
         goodAccessPercentage:
           withTravelTime > 0
             ? Math.round(
-                (travelWithTime.filter((p) => p.travelTimeMinutes <= 60).length /
+                (travelWithTime.filter((p) => p.travelTimeMinutes <= 60)
+                  .length /
                   withTravelTime) *
                   100,
               )
             : 0,
       },
+    };
+
+    const currentYear = new Date().getFullYear();
+    const historicalYears = [currentYear - 2, currentYear - 1, currentYear];
+
+    const getSeason = (date: Date) => {
+      const month = date.getMonth();
+      if (month >= 2 && month <= 4) return 'spring'; // Mar-May
+      if (month >= 5 && month <= 7) return 'summer'; // Jun-Aug
+      if (month >= 8 && month <= 10) return 'autumn'; // Sep-Nov
+      return 'winter'; // Dec-Feb
+    };
+
+    const currentYearVal = now.getFullYear();
+    const currentMonthVal = now.getMonth();
+    const currentSeason = getSeason(now);
+
+    const getPrevSeason = (s: string) => {
+      if (s === 'spring') return 'winter';
+      if (s === 'summer') return 'spring';
+      if (s === 'autumn') return 'summer';
+      return 'autumn';
+    };
+    const prevSeason = getPrevSeason(currentSeason);
+    const prevSeasonYear =
+      currentSeason === 'winter' && currentMonthVal <= 1
+        ? currentYearVal - 1
+        : currentYearVal;
+
+    const getTransitionTrend = (type: 'IPD_OPD' | 'TRANSFER') => {
+      const counts = { current: 0, previous: 0 };
+
+      patients.forEach((p) => {
+        const v = [...p.visits]
+          .filter((visit) => visit.status === VisitStatus.COMPLETED)
+          .sort(
+            (a, b) =>
+              (a.visit_date || a.created_at).getTime() -
+              (b.visit_date || b.created_at).getTime(),
+          );
+
+        v.forEach((visit, idx) => {
+          const d = visit.visit_date || visit.created_at;
+          const s = getSeason(d);
+          const y = d.getFullYear();
+
+          let isMatch = false;
+          if (type === 'IPD_OPD') {
+            if (
+              visit.visit_type === VisitType.IPD &&
+              v[idx + 1]?.visit_type === VisitType.OPD
+            ) {
+              isMatch = true;
+            }
+          } else {
+            if (
+              p.PatientTransfer?.some((t) => {
+                const td = new Date(t.requestedAt);
+                return (
+                  td.getTime() >= d.getTime() &&
+                  td.getTime() <=
+                    (
+                      v[idx + 1]?.visit_date ||
+                      v[idx + 1]?.created_at ||
+                      now
+                    ).getTime()
+                );
+              })
+            ) {
+              isMatch = true;
+            }
+          }
+
+          if (isMatch) {
+            if (y === currentYearVal && s === currentSeason) counts.current++;
+            if (y === prevSeasonYear && s === prevSeason) counts.previous++;
+          }
+        });
+      });
+
+      if (counts.previous === 0) return counts.current > 0 ? '+100%' : '0%';
+      const diff = ((counts.current - counts.previous) / counts.previous) * 100;
+      return `${diff >= 0 ? '+' : ''}${Math.round(diff)}%`;
+    };
+
+    const movement = {
+      monthlyOPDVisits: months.map((month, idx) => ({
+        name: month,
+        value: patients.reduce((sum, p) => {
+          const count = p.visits.filter(
+            (v) =>
+              v.visit_type === VisitType.OPD &&
+              v.status === VisitStatus.COMPLETED &&
+              (v.visit_date || v.created_at).getMonth() === idx &&
+              (v.visit_date || v.created_at).getFullYear() === selectedYear,
+          ).length;
+          return sum + count;
+        }, 0),
+      })),
+      transitions: [
+        {
+          name: 'Hospital to Community (IPD → OPD)',
+          value: patients.filter((p) => {
+            const v = [...p.visits]
+              .filter((visit) => visit.status === VisitStatus.COMPLETED)
+              .sort(
+                (a, b) =>
+                  (a.visit_date || a.created_at).getTime() -
+                  (b.visit_date || b.created_at).getTime(),
+              );
+
+            return v.some((visit, idx) => {
+              if (visit.visit_type !== VisitType.OPD || idx === 0) return false;
+
+              // Check if previous visit was IPD
+              const prev = v[idx - 1];
+              if (prev.visit_type !== VisitType.IPD) return false;
+
+              // Check if this transition (the OPD visit) happened in the filtered period
+              const d = visit.visit_date || visit.created_at;
+              if (d.getFullYear() !== selectedYear) return false;
+              if (monthIndexFilter >= 0 && d.getMonth() !== monthIndexFilter)
+                return false;
+
+              return true;
+            });
+          }).length,
+          trend: getTransitionTrend('IPD_OPD'),
+        },
+        {
+          name: 'Inter-facility Transfers',
+          value: patients.filter((p) => {
+            return (p.PatientTransfer || []).some((t) => {
+              const d = new Date(t.requestedAt);
+              if (d.getFullYear() !== selectedYear) return false;
+              if (monthIndexFilter >= 0 && d.getMonth() !== monthIndexFilter)
+                return false;
+              return true;
+            });
+          }).length,
+          trend: getTransitionTrend('TRANSFER'),
+        },
+      ],
+      historicalTrends: historicalYears.map((year) => {
+        const springSet = new Set();
+        const summerSet = new Set();
+        const autumnSet = new Set();
+        const winterSet = new Set();
+
+        patients.forEach((p) => {
+          p.visits.forEach((v) => {
+            if (v.status !== VisitStatus.COMPLETED) return; // Only count attended visits
+
+            const d = v.visit_date || v.created_at;
+            if (d.getFullYear() === year) {
+              const s = getSeason(d);
+              if (s === 'spring') springSet.add(p.id);
+              else if (s === 'summer') summerSet.add(p.id);
+              else if (s === 'autumn') autumnSet.add(p.id);
+              else winterSet.add(p.id);
+            }
+          });
+        });
+        return {
+          year,
+          spring: springSet.size,
+          summer: summerSet.size,
+          autumn: autumnSet.size,
+          winter: winterSet.size,
+        };
+      }),
+      transportDistances: Array.from(
+        new Set(patients.map((p) => p.modeOfTransport).filter(Boolean)),
+      ).map((mode) => {
+        const patientsInMode = geospatialPatients.filter((p) => {
+          const originalPatient = patients.find((orig) => orig.id === p.id);
+          return (
+            originalPatient?.modeOfTransport === mode &&
+            (p as any).distanceKm !== undefined
+          );
+        });
+
+        const totalKm = patientsInMode.reduce(
+          (sum, p) => sum + ((p as any).distanceKm || 0),
+          0,
+        );
+
+        return {
+          mode: mode!,
+          totalKm: Math.round(totalKm),
+          avgKm:
+            patientsInMode.length > 0
+              ? Number((totalKm / patientsInMode.length).toFixed(1))
+              : 0,
+          patientCount: patientsInMode.length,
+        };
+      }),
     };
 
     return {
@@ -1930,6 +2254,7 @@ export class DashboardService {
       monthlyProgramData: monthlyFiltered.map(({ _index, ...rest }) => rest),
       programSummary,
       geospatial,
+      movement,
     };
   }
 
@@ -2000,7 +2325,9 @@ export class DashboardService {
         return byNumber - 1;
       }
       const dateLike = new Date(trimmed);
-      return Number.isNaN(dateLike.getTime()) ? now.getMonth() : dateLike.getMonth();
+      return Number.isNaN(dateLike.getTime())
+        ? now.getMonth()
+        : dateLike.getMonth();
     };
 
     const selectedYear = parseYear(query.year);
@@ -2080,7 +2407,8 @@ export class DashboardService {
         key: 'newCasesCatchment',
       },
       {
-        indicator: 'Patients in palliative care new cases this month (hors zone)',
+        indicator:
+          'Patients in palliative care new cases this month (hors zone)',
         key: 'newCasesOutside',
       },
       {
@@ -2106,7 +2434,8 @@ export class DashboardService {
         key: 'referredOtherLevels',
       },
       {
-        indicator: 'Patients in palliative care Referred to the community levels',
+        indicator:
+          'Patients in palliative care Referred to the community levels',
         key: 'referredCommunity',
       },
       {
@@ -2151,7 +2480,10 @@ export class DashboardService {
       return null;
     };
 
-    const incrementRow = (rowKey: string, patient: (typeof patients)[number]) => {
+    const incrementRow = (
+      rowKey: string,
+      patient: (typeof patients)[number],
+    ) => {
       const row = rowMap.get(rowKey);
       if (!row) return;
       const age = getAge(patient);
@@ -2186,10 +2518,16 @@ export class DashboardService {
         .includes('morphine');
       const isOutsideCatchment =
         !!patient.referredFromFacilityId || !!patient.enrollment?.transferIn;
-      const acceptedTransferInMonth = patient.PatientTransfer.some((transfer) => {
-        const transferDate = transfer.acceptedAt ?? transfer.requestedAt;
-        return !!transferDate && transferDate >= startOfMonth && transferDate <= endOfMonth;
-      });
+      const acceptedTransferInMonth = patient.PatientTransfer.some(
+        (transfer) => {
+          const transferDate = transfer.acceptedAt ?? transfer.requestedAt;
+          return (
+            !!transferDate &&
+            transferDate >= startOfMonth &&
+            transferDate <= endOfMonth
+          );
+        },
+      );
       const deathDate = patient.deathInfo?.dateOfDeath ?? null;
 
       if (beforeReportingMonth) {
@@ -2225,9 +2563,7 @@ export class DashboardService {
         incrementRow('referredOtherLevels', patient);
       }
 
-      if (
-        monthlyVisits.some((visit) => visit.visit_type === VisitType.OPD)
-      ) {
+      if (monthlyVisits.some((visit) => visit.visit_type === VisitType.OPD)) {
         incrementRow('referredCommunity', patient);
       }
 
@@ -2331,13 +2667,14 @@ export class DashboardService {
       include: {
         palliative_care: { select: { id: true } },
         visits: {
-          where: { deleted_at: null },
+          where: { deleted_at: null, status: { not: VisitStatus.CANCELLED } },
           orderBy: [{ visit_date: 'desc' }, { created_at: 'desc' }],
           take: 1,
           select: {
             visit_date: true,
             created_at: true,
             next_follow_up_date: true,
+            status: true,
           },
         },
       },
@@ -2348,11 +2685,19 @@ export class DashboardService {
 
     for (const patient of patients) {
       const visit = patient.visits[0];
-      if (!visit?.next_follow_up_date) continue;
+      if (!visit) continue;
 
-      const followUpDate = visit.next_follow_up_date;
+      let followUpDate: Date | null = null;
 
-      if (followUpDate >= lateThreshold) continue;
+      if (visit.status === VisitStatus.SCHEDULED) {
+        // If the latest record is a scheduled visit in the past, it's late.
+        followUpDate = visit.visit_date;
+      } else if (visit.status === VisitStatus.COMPLETED) {
+        // If the latest record is a completed visit, check its next_follow_up_date.
+        followUpDate = visit.next_follow_up_date;
+      }
+
+      if (!followUpDate || followUpDate >= lateThreshold) continue;
 
       const lastVisitDate = visit.visit_date || visit.created_at;
 
